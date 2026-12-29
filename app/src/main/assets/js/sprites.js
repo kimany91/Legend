@@ -129,11 +129,12 @@ function inkOf(c, [fg, bg]) {
 // Dessine un sprite, ancré au centre-bas.
 function spr(g, c, x, y, o = {}) {
   if (!c) return;
-  const { sx = 1, sy = 1, rot = 0, flip = false, flash = 0, alpha = 1, mid = false, tint } = o;
+  const { sx = 1, sy = 1, rot = 0, flip = false, flash = 0, alpha = 1, mid = false, tint, sk = 0 } = o;
   if (alpha <= 0) return;
   g.save();
   g.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2);
   if (rot) { if (!mid) g.translate(0, -c.height / 2); g.rotate(rot); if (!mid) g.translate(0, c.height / 2); }
+  if (sk) g.transform(1, 0, -sk, 1, 0, 0);   // penché, les pieds restent au sol
   g.scale((flip ? -1 : 1) * sx, sy);
   if (alpha < 1) g.globalAlpha *= alpha;
   const ox = -c.width / 2, oy = mid ? -c.height / 2 : -c.height + 1;

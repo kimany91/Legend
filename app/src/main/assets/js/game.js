@@ -150,6 +150,7 @@ const G = {
     if (this.mode === 'sky') { FX.now += rdt; if (this.banner && (this.banner.t += rdt) > this.banner.d) this.banner = null; this.S.time += rdt; SKY.update(rdt); return; }
     this.tt += rdt; const w = FX.tick(rdt), dt = rdt * w; if (this.iris) { this.iris.t += rdt; if (this.iris.t >= this.iris.d) { const c = this.iris; this.iris = null; if (c.out) { c.cb && c.cb(); this.irisIn(); } } }
     if (this.banner && (this.banner.t += rdt) > this.banner.d) this.banner = null; if (this.say) this.say.t += rdt; this.nopeT -= rdt; this.comboPop = Math.max(0, this.comboPop - rdt * 6); this.moon = Math.max(0, this.moon - rdt); FX.update(this.mode === 'map' ? 0 : dt);
+    if (this.p && (this.mode === 'talk' || this.mode === 'raise' || this.mode === 'get' || this.mode === 'intro')) this.p.repos(rdt);
     if (this.mode === 'slide') { this.trans.t += rdt; const t = this.trans; this.p.w += rdt * 9; this.p.moving = true; if (t.t >= t.d) this.endSlide(); return; }
     if (this.mode === 'raise') { tickShake(rdt); updFalls(dt); for (const e of this.ents) if (e.kx || e.ky || e.dead) e.update(dt); this.ents = this.ents.filter(e => !e.gone); this.updRaise(dt, rdt); this.updCam(rdt); return; }
     if (this.mode === 'get') { this.get.t += rdt; if (this.get.t > 2.6 || (this.get.t > .8 && IN.tap)) { const c = this.get.cb; this.get = null; this.mode = 'play'; IN.tap = false; c && c(); } return; }

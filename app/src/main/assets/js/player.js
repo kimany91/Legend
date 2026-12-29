@@ -36,7 +36,7 @@ function wearTool(k) {
 }
 const CD = { bomb: .5, fire: 1.4, water: 1.2, ice: 1.9, elec: 1.6, wind: 1 };
 class Player {
-  constructor(x, y, hp) { this.x = x; this.y = y; this.hp = hp; this.face = Math.PI / 2; this.dir = 'D'; this.flip = false; this.kx = this.ky = 0; this.vx = this.vy = 0; this.inv = 0; this.dash = 0; this.dashCd = 0; this.sw = null; this.swCd = 0; this.comb = 0; this.combT = 0; this.w = 0; this.sx = this.sy = 1; this.vsx = this.vsy = 0; this.moving = false; this.cd = {}; this.scarf = []; for (let i = 0; i < 9; i++) this.scarf.push({ x, y }); this.flash = 0; this.after = null; this.side = 1; this.buf = 0; this.inf = null; this.glide = 0; this.z = 0; this.crit = 0; this.lift = 0; this.wet = 0; this.cold = 0; this.lean = 0; this.safe = [x, y]; }
+  constructor(x, y, hp) { this.x = x; this.y = y; this.hp = hp; this.face = Math.PI / 2; this.dir = 'D'; this.flip = false; this.kx = this.ky = 0; this.vx = this.vy = 0; this.inv = 0; this.dash = 0; this.dashCd = 0; this.sw = null; this.swCd = 0; this.comb = 0; this.combT = 0; this.w = 0; this.sx = this.sy = 1; this.vsx = this.vsy = 0; this.moving = false; this.cd = {}; this.scarf = []; for (let i = 0; i < 9; i++) this.scarf.push({ x, y }); this.flash = 0; this.after = null; this.side = 1; this.buf = 0; this.inf = null; this.glide = 0; this.z = 0; this.crit = 0; this.lift = 0; this.wet = 0; this.cold = 0; this.lean = this.vl = this.pit = this.vp = this.ex = this.ey = this.sway = this.hop = this.skT = 0; this.mv = false; this.safe = [x, y]; }
   warp(x, y) { const dx = x - this.x, dy = y - this.y; this.x = x; this.y = y; for (const s of this.scarf) { s.x += dx; s.y += dy; } this.safe = [x, y]; }
   setFace(a) { this.face = a; const c = Math.cos(a), s = Math.sin(a); if (Math.abs(c) > Math.abs(s) * .9) { this.dir = 'S'; this.flip = c < 0; } else { this.dir = s > 0 ? 'D' : 'U'; this.flip = false; } }
   target(range) { let b = null, bd = 1e9; for (const e of G.ents) if (e.hittable && !e.d.invuln && !e.d.peace && !(e.type === 'mimic' && (e.st === 'hide' || !e.woke) && this.buf <= 0)) { const d = dist(e, this) - e.r * .75; if (d < range && d < bd) { bd = d; b = e; } } return b; }
@@ -45,14 +45,14 @@ class Player {
     if (this.inf && (this.inf.t -= dt) <= 0) this.inf = null; if (this.held && (this.held.t -= dt) <= 0) this.held = null;
     for (const k in this.cd) this.cd[k] = Math.max(0, this.cd[k] - dt);
     this.vsx += ((1 - this.sx) * 420 - this.vsx * 19) * dt; this.vsy += ((1 - this.sy) * 420 - this.vsy * 19) * dt; this.sx = clamp(this.sx + this.vsx * dt, .5, 1.7); this.sy = clamp(this.sy + this.vsy * dt, .5, 1.7);
-    if (!MOB.player(this, dt)) { this.moving = false; return; }
-    let [ix, iy] = IN.axis(); if (this.conf > 0) { ix = -ix; iy = -iy; } this.moving = !!(ix || iy); this.lean = lerp(this.lean, ix * .09, 1 - Math.exp(-dt * 10));
+    if (!MOB.player(this, dt)) { this.moving = false; this.pose(dt, 0, 0); return; }
+    let [ix, iy] = IN.axis(); if (this.conf > 0) { ix = -ix; iy = -iy; } this.moving = !!(ix || iy); this.pose(dt, ix, iy);
     if (IN.tap) { IN.tap = false; this.buf = .18; }
     if (this.glide > 0) { IN.dash = null; this.updGlide(dt, ix, iy); return; }
     if (IN.dash !== null) { const a = IN.dash; IN.dash = null; if (G.S.items.glider && (this.lift > 0 || this.nearHeat())) { this.startGlide(a); return; } if (this.dashCd <= 0) this.startDash(a); }
     if (this.dash > 0) {
       this.dash -= dt; const hit = moveBox(this, Math.cos(this.dashA) * 330 * dt, Math.sin(this.dashA) * 330 * dt, 5, 'p');
-      this.gT = (this.gT || 0) - dt; if (this.gT <= 0) { this.gT = .024; FX.ghost(this.spr(), this.x, this.y + 6, { flip: this.flip, sx: this.sx, sy: this.sy }, this.inf ? EC[this.inf.el][0] : '#5cd0f0'); }
+      this.gT = (this.gT || 0) - dt; if (this.gT <= 0) { this.gT = .024; FX.ghost(this.spr(), this.x, this.y + 6, { flip: this.flip, sx: this.sx, sy: this.sy, sk: this.lean }, this.inf ? EC[this.inf.el][0] : '#5cd0f0'); }
       if (G.S.sword && !(this.poly > 0)) for (const e of G.ents) if (e.hittable && !e.d.invuln && !e.d.peace && !this.dHit.has(e) && dist(e, this) < e.r + 11) { this.dHit.add(e); this.after = { a: this.dashA, t: 0 }; hitEnemy(e, atk() * 2 * this.bonus(), this.dashA, { dash: true, el: this.inf && this.inf.el, pw: .6 }); }
       if (G.S.sword) this.cutAround(14, null);
       if (hit && this.dash > .02 && !this.dHit.size) { this.dash = .02; }
@@ -72,6 +72,22 @@ class Player {
       else if (this.moving) { const cx = Math.floor((this.x + Math.cos(this.face) * 12) / T), cy = Math.floor((this.y + Math.sin(this.face) * 12) / T), v = G.tile(cx, cy); if (v === BUSH || v === POT || v === CRATE) this.swing(Math.atan2(cy * T + 8 - this.y, cx * T + 8 - this.x)); }
     }
   }
+  // Le corps a du poids : il plonge en avant au départ, se couche dans les virages, part en arrière au freinage, puis se balance avant de se redresser
+  pose(dt, ix, iy) {
+    if (this.dash > 0) { ix = Math.cos(this.dashA) * 1.5; iy = Math.sin(this.dashA) * 1.5; } const k = 1 - Math.exp(-dt * 8), dx = ix - this.ex, dy = iy - this.ey, was = Math.hypot(this.ex, this.ey), go = this.moving && this.dash <= 0; this.ex += dx * k; this.ey += dy * k; this.skT -= dt;
+    if (this.dash <= 0 && !this.sw && this.skT <= 0 && !(this.glide > 0)) {
+      if (go && !this.mv && was < .3) { this.skT = .16; this.sx = 1.16; this.sy = .86; this.dust(-ix, -iy, 3, 26); }
+      else if (go && was > .6 && ix * this.ex + iy * this.ey < -.15 * was) { this.skT = .3; this.sx = 1.24; this.sy = .78; this.dust(this.ex, this.ey, 7, 62); AU.play('step', 1); Native.vib(6, 50); }
+      else if (!go && this.mv && was > .7) { this.skT = .16; this.sx = .9; this.sy = 1.12; this.dust(this.ex, this.ey, 4, 44); }
+    }
+    this.mv = go; const f = this.sw ? .5 : 1, tl = clamp((ix * .15 + dx * .2) * f, -.42, .42), tp = clamp((iy * .1 + dy * .17) * f, -.3, .3);
+    this.vl += ((tl - this.lean) * 330 - this.vl * 17) * dt; this.lean = clamp(this.lean + this.vl * dt, -.6, .6); this.vp += ((tp - this.pit) * 330 - this.vp * 17) * dt; this.pit = clamp(this.pit + this.vp * dt, -.4, .4);
+    const s = go ? Math.sin(Math.PI * (this.w - .5) / 2) : 0, q = 1 - Math.exp(-dt * 30); this.sway = lerp(this.sway, s * (this.dir === 'S' ? .035 : .085), q); this.hop = lerp(this.hop, s * s, q);
+  }
+  dust(x, y, n, v) { const [cx, cy] = this.cell(), wet = EL.isWet(cx, cy), c = wet ? '#a8d8f8' : G.room && G.room.inf ? BIO[BK[G.world.bio(cx, cy)]].path : '#8a86a0'; for (let i = 0; i < n; i++) FX.part({ k: 'puff', x: this.x + rnd(-3, 3), y: this.y + 6 + rnd(-1, 1), vx: x * v * rnd(.4, 1.1) + rnd(-10, 10), vy: y * v * rnd(.4, 1.1) - rnd(2, 12), d: rnd(.22, .42), c, s: rnd(1.5, 3) }); }
+  // Où se trouve le haut du corps une fois penché
+  repos(dt) { this.moving = false; this.skT = 1; this.pose(dt, 0, 0); }
+  tip(h) { return this.glide > 0 ? 0 : (this.lean + this.sway) * h; }
   cell() { return [Math.floor(this.x / T), Math.floor((this.y + 3) / T)]; }
   bonus() { if (this.crit > 0) { this.crit = 0; FX.num(this.x, this.y - 26, 'RIPOSTE !', '#ffd24a', 2); return 2.5; } return 1; }
   nearHeat() { const [x, y] = this.cell(); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (EL.hot(x + a, y + b)) return true; return false; }
@@ -94,7 +110,7 @@ class Player {
   swing(a) {
     if (this.combT <= 0) this.comb = 0; const spin = this.comb === 2; this.setFace(a); this.side = -this.side;
     this.sw = { t: 0, d: spin ? .28 : .19, a, s: this.side, spin, hit: new Set(), R: spin ? 34 : 29, b: this.bonus() }; this.swCd = spin ? .46 : .28; this.combT = .75; this.comb = (this.comb + 1) % 3;
-    this.sx = 1.22; this.sy = .84; this.kx += Math.cos(a) * (spin ? 40 : 78); this.ky += Math.sin(a) * (spin ? 40 : 78); AU.play('swing', this.comb + (spin ? 2 : 0));
+    this.sx = 1.22; this.sy = .84; this.vl += Math.cos(a) * (spin ? 2 : 4.5); this.vp += Math.sin(a) * 3; this.kx += Math.cos(a) * (spin ? 40 : 78); this.ky += Math.sin(a) * (spin ? 40 : 78); AU.play('swing', this.comb + (spin ? 2 : 0));
     if (this.hp >= G.S.maxHp && !spin) { shoot(this.x + Math.cos(a) * 14, this.y - 3 + Math.sin(a) * 14, a, 230, 'beam', atk() * .5, { friend: true, d: .55, r: 6, el: this.inf && this.inf.el }); AU.play('beam'); }
   }
   swAng() { const s = this.sw, k = easeOut(clamp(s.t / (s.d * .72), 0, 1)); return s.spin ? s.a + s.s * lerp(-1.2, TAU - .6, k) : s.a + s.s * lerp(-1.65, 1.35, k); }
@@ -146,7 +162,7 @@ class Player {
   }
   spr() { const f = this.glide > 0 ? 1 : this.moving ? [0, 1, 0, 2][(this.w | 0) % 4] : 0; return SPR['hero' + this.dir + f]; }
   updScarf(dt) {
-    const s = this.scarf, bx = this.dir === 'S' ? (this.flip ? 5 : -5) : (this.dir === 'D' ? 3 : 0); s[0].x = this.x + bx; s[0].y = this.y - 3 - this.z; const w = G.room && G.room.inf ? EL.wind : { a: 0, s: 0 };
+    const s = this.scarf, bx = this.dir === 'S' ? (this.flip ? 5 : -5) : (this.dir === 'D' ? 3 : 0); s[0].x = this.x + bx + this.tip(9); s[0].y = this.y - 3 - this.z - (this.glide > 0 ? 0 : this.hop * 2 - this.pit * 9); const w = G.room && G.room.inf ? EL.wind : { a: 0, s: 0 };
     const t = FX.now; for (let i = 1; i < s.length; i++) { s[i].x += ((this.dir === 'S' ? (this.flip ? 1 : -1) : .5) * 14 + Math.cos(w.a) * w.s * 60) * dt; s[i].y += (Math.sin(t * (7 + w.s * 6) - i * .9) * (14 + w.s * 26) + 5 + Math.sin(w.a) * w.s * 50) * dt; const dx = s[i].x - s[i - 1].x, dy = s[i].y - s[i - 1].y, d = Math.hypot(dx, dy) || 1, L = 1.9; if (d > L) { s[i].x = s[i - 1].x + dx / d * L; s[i].y = s[i - 1].y + dy / d * L; } }
   }
   drawScarf(g) { this.scarf.forEach((q, i) => { g.fillStyle = INK ? INK[1] : '#1a1226'; g.fillRect(Math.round(q.x * 2) / 2 - 2, Math.round(q.y * 2) / 2 - 2, 4, 4); }); this.scarf.forEach((q, i) => { g.fillStyle = INK ? INK[0] : i % 3 === 2 ? '#b0203c' : '#f0405a'; g.fillRect(Math.round(q.x * 2) / 2 - 1, Math.round(q.y * 2) / 2 - 1, 2, 2); }); }
@@ -156,8 +172,8 @@ class Player {
     if (!mask && !this.noSh) shadow(g, this.x, this.y + 6, 13 - Math.min(5, this.z / 6));
     if (back) this.drawScarf(g);
     if (this.sw && this.dir === 'U') this.drawSword(g);
-    const blink = this.inv > 0 && this.dash <= 0 && this.glide <= 0 && !mask && (FX.now * 22 | 0) % 2, bob = this.moving && (this.w | 0) % 2 ? 1.5 : 0;
-    spr(g, this.spr(), this.x, y - bob, { flip: this.flip, sx: this.sx, sy: this.sy * (this.moving ? 1 : 1 + Math.sin(FX.now * 4) * .02), rot: this.glide > 0 ? this.vx * .0012 : this.lean, alpha: blink ? .35 : 1, flash: this.flash > 0 || this.dash > .1 ? 1 : 0, tint: this.flash > 0 ? '#ff5a6a' : '#e0ffff' });
+    const blink = this.inv > 0 && this.dash <= 0 && this.glide <= 0 && !mask && (FX.now * 22 | 0) % 2, fl = this.glide > 0, bob = fl ? 0 : this.hop * 2;
+    spr(g, this.spr(), this.x, y - bob, { flip: this.flip, sx: this.sx, sy: this.sy * (fl ? 1 : (1 - this.pit) * (this.moving ? .97 + this.hop * .06 : 1 + Math.sin(FX.now * 4) * .02)), rot: fl ? this.vx * .0012 : 0, sk: this.tip(1), alpha: blink ? .35 : 1, flash: this.flash > 0 || this.dash > .1 ? 1 : 0, tint: this.flash > 0 ? '#ff5a6a' : '#e0ffff' });
     if (!back) this.drawScarf(g);
     if (this.glide > 0) { const k = easeBack(Math.min(1, this.glT * 5)); spr(g, SPR.glider, this.x, y - 11, { sx: 1.5 * k, sy: 1.3 * k, rot: this.vx * .0016 }); }
     if (this.sw && this.dir !== 'U') this.drawSword(g);
@@ -186,7 +202,7 @@ function hurtPlayer(dmg, ang, o = {}) {
   // Esquive parfaite : traverser une attaque en pleine ruée ralentit le temps
   if (p.dash > 0) { if (!p.pd && !o.idle) { p.pd = true; p.crit = 2; p.dashCd = .05; FX.slowmo(.2, .75); FX.flash('#a0f0ff', .35); FX.ring(p.x, p.y, 60, '#46d8e8', .5, 6); FX.num(p.x, p.y - 20, 'ESQUIVE !', '#46d8e8', 2); AU.play('dodge'); AU.muffle(.5); Native.vib(30, 180); } return false; }
   const B = G.boss && !G.boss.dead; if (p.inv > 0 || dmg <= 0) return false; if (S.shield && dmg > 1) dmg--; if (B && G.boss.lv < 3) dmg = 1;
-  p.hp -= dmg; p.inv = B ? 1.5 : 1.35; p.flash = .16; p.kx = Math.cos(ang) * 210; p.ky = Math.sin(ang) * 210; p.sx = 1.5; p.sy = .6; p.sw = null; G.combo = 0; G.kstreak = 0; if (o.el === 'ice') p.cold = 2; for (const e of G.ents) if (e.aware && !e.dead && !e.d.boss && !e.d.invuln && e.tele <= 0 && e.st === 'idle' && rnd() < .5) e.taunt = .45;
+  p.hp -= dmg; p.inv = B ? 1.5 : 1.35; p.flash = .16; p.kx = Math.cos(ang) * 210; p.ky = Math.sin(ang) * 210; p.sx = 1.5; p.sy = .6; p.vl += Math.cos(ang) * 9; p.vp += Math.sin(ang) * 5; p.sw = null; G.combo = 0; G.kstreak = 0; if (o.el === 'ice') p.cold = 2; for (const e of G.ents) if (e.aware && !e.dead && !e.d.boss && !e.d.invuln && e.tele <= 0 && e.st === 'idle' && rnd() < .5) e.taunt = .45;
   const c = o.el && EC[o.el] ? EC[o.el] : ['#f0405a', '#fff', '#b0203c']; FX.freeze(.13); FX.shake(.6, ang); FX.punch(.045, p.x, p.y); FX.hurtA = 1; FX.chroma = 2; FX.star(p.x, p.y - 4, 24, c[0], .14); FX.burst(p.x, p.y, 14, c, { ang, spread: 2, sp: 130 }); AU.play('hurt'); AU.muffle(.25); Native.vib(75, 255);
   if (p.hp <= 0) { if (S.potion) { S.potion--; p.hp = S.maxHp; p.inv = 2.2; FX.flash('#ffd0e0', .9); FX.ring(p.x, p.y, 90, '#ff8a9a', .5, 9); FX.num(p.x, p.y - 20, 'POTION !', '#ff8a9a', 1); AU.play('heal'); G.save(); } else G.die(); }
   return true;

@@ -82,6 +82,7 @@ node tests/biomes.test.js     # 407 biomes, leurs monstres et leurs monuments
 node tests/dialogues.test.js  # chaque conversation se tient et se termine
 node tests/village.test.js    # plans, dialogues, forge, boutique, vols, journée des habitants
 node tests/voix.test.js       # chaque réplique a un enregistrement lisible
+node tests/allure.test.js     # le poids du héros : départ, virage, freinage, demi-tour
 node tests/bot.js 11 22 33    # un robot joue des parties entières (Playwright requis)
 ```
 
@@ -96,7 +97,7 @@ Les voix sont synthétisées avec [Supertonic 3](https://github.com/supertone-in
 | Jardinier | M1 | Voisin prudent | M4 |
 | Fermière | F1 | Savante | F4 |
 | Ancien aventurier | M5 | Pâtissière | F5 |
-| Garçon | F4, plus haute | Fille | F2, plus haute |
+| Garçon | F4, un peu plus haute | Fille | F2, un peu plus haute |
 | Forge | M2 | Marchande | F3 |
 
 Pour les refaire : `tools/voix/jouer.py`, puis `tools/voix/paquet.py`.

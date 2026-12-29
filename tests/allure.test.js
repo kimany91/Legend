@@ -1,0 +1,22 @@
+// Le héros a-t-il du poids ? Penché en avant, dans les virages, en arrière au freinage, puis droit. Usage : node tests/allure.test.js [dossier assets] [image.png]
+const { chromium } = require('playwright'), path = require('path');
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } }); let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log((c ? '  ok   ' : '  ÉCHEC ') + m); }; p.on('pageerror', e => { bad++; console.log(e.stack); });
+  await p.goto('file://' + path.resolve(process.argv[2] || path.join(__dirname, '../app/src/main/assets')) + '/index.html'); await p.waitForTimeout(400);
+  const r = await p.evaluate(img => {
+    window.requestAnimationFrame = () => 0; G.newGame ? G.newGame(5) : G.start(5); G.mode = 'play'; G.iris = null; const P = G.p; G.S.sword = 1; const out = {}, H = 26, W = 34, Z = 5, films = []; const px = mkCanvas(W, 40);
+    // Terrain dégagé autour du héros
+    const cx = Math.floor(P.x / T), cy = Math.floor(P.y / T); for (let y = -14; y <= 14; y++) for (let x = -14; x <= 14; x++) G.put(cx + x, cy + y, FLOOR);
+    const X0 = cx * T + 8, Y0 = cy * T + 8, keys = { d: 'ArrowRight', g: 'ArrowLeft', h: 'ArrowUp', b: 'ArrowDown' };
+    const joue = (nom, seq) => { P.warp(X0, Y0); P.vx = P.vy = 0; IN.keys = {}; for (let i = 0; i < 60; i++) { G.ents = []; G.projs = []; P.update(1 / 60); } const L = [], F = []; let n = 0; for (const [k, t] of seq) { IN.keys = {}; for (const c of k) if (keys[c]) IN.keys[keys[c]] = 1; for (let i = 0; i < t * 60; i++) { G.ents = []; FX.now += 1 / 60; P.update(1 / 60); P.updScarf(1 / 60); L.push([+P.lean.toFixed(3), +P.pit.toFixed(3), P.x, P.y, P.sx, P.sy]); if (n++ % 5 === 0) { const c = mkCanvas(W * Z, H * Z), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#7ab86a'; g.fillRect(0, 0, W * Z, H * Z); g.scale(Z, Z); g.translate(W / 2 - P.x, H - 9 - P.y); P.draw(g); F.push(c); } } } films.push([nom, F]); return L; };
+    const mx = (L, i, a, z) => L.slice(a, z).reduce((m, v) => Math.max(m, v[i]), -9), mn = (L, i, a, z) => L.slice(a, z).reduce((m, v) => Math.min(m, v[i]), 9);
+    let L = joue('droite puis stop', [['d', .7], ['', .8]]); out.dep = mx(L, 0, 0, 15); out.cours = L[40][0]; out.frein = mn(L, 0, 42, 62); out.repos = Math.abs(L[89][0]); out.vit = (L[41][2] - L[11][2]) / .5;
+    L = joue('demi-tour', [['d', .6], ['g', .7]]); out.demi = mn(L, 0, 36, 60); out.ecrase = mn(L, 5, 36, 44); out.regime = L[77][0];
+    L = joue('virage : bas puis droite', [['b', .6], ['d', .7]]); out.bas = L[34][1]; out.virage = mx(L, 0, 36, 56);
+    L = joue('haut puis stop', [['h', .6], ['', .8]]); out.haut = L[34][1]; out.freinH = mx(L, 1, 36, 60);
+    joue('zigzag', [['d', .2], ['b', .2], ['g', .2], ['h', .2], ['d', .2], ['g', .2]]); let nan = 0, max = 0, s = 7; const rs = () => (s = s * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 6000; i++) { if (i % 7 === 0) { IN.keys = {}; for (const k in keys) if (rs() < .35) IN.keys[keys[k]] = 1; if (rs() < .1) IN.dash = rs() * 6.28; if (rs() < .1) IN.tap = true; if (Math.abs(P.x - X0) > 120 || Math.abs(P.y - Y0) > 120) P.warp(X0, Y0); } P.update([1 / 60, 1 / 30, 1 / 120][i % 3]); if (![P.lean, P.pit, P.hop, P.sway].every(isFinite)) nan++; max = Math.max(max, Math.abs(P.lean)); } out.nan = nan; out.max = max;
+    if (img) { const N = Math.max(...films.map(f => f[1].length)), c = mkCanvas(N * W * Z, films.length * H * Z), g = c.getContext('2d'); films.forEach((f, j) => f[1].forEach((q, i) => g.drawImage(q, i * W * Z, j * H * Z))); out.img = c.toDataURL(); } return out; }, !!process.argv[3]);
+  if (r.img) require('fs').writeFileSync(process.argv[3], Buffer.from(r.img.split(',')[1], 'base64')); delete r.img; console.log(JSON.stringify(r));
+  ok(r.dep > .2, 'plonge en avant au départ : ' + r.dep); ok(r.cours > .1 && r.cours < .22, 'reste penché en courant : ' + r.cours); ok(r.frein < -.05, 'part en arrière au freinage : ' + r.frein); ok(r.repos < .02, 'se redresse : ' + r.repos); ok(Math.abs(r.vit - 82) < 2, 'vitesse inchangée : ' + r.vit.toFixed(1));
+  ok(r.demi < -.3 && r.ecrase < .86, 'dérape au demi-tour : ' + r.demi); ok(r.virage > .2, 'se couche dans le virage : ' + r.virage); ok(r.bas > .05 && r.haut < -.05 && r.freinH > .04, 'aussi vers le bas et le haut'); ok(!r.nan && r.max <= .6, 'jamais tordu : ' + r.max);
+  await b.close(); process.exit(bad ? 1 : 0); })();
