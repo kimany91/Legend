@@ -34,19 +34,21 @@ const FX = {
     }
     for (const [L, r] of [[this.rings, 1], [this.texts, 1], [this.ghosts, 1]]) for (let i = L.length - 1; i >= 0; i--) if ((L[i].t += dt * r) >= L[i].d) L.splice(i, 1);
   },
-  part(o) { if (this.parts.length < 420) this.parts.push(Object.assign({ t: 0, d: .5, vx: 0, vy: 0, z: 0, vz: 0, g: 0, drag: 3, s: 2, c: '#fff' }, o)); },
+  part(o) { if (this.parts.length < 700) this.parts.push(Object.assign({ t: 0, d: .5, vx: 0, vy: 0, z: 0, vz: 0, g: 0, drag: 3, s: 2, c: '#fff' }, o)); },
   burst(x, y, n, cols, { sp = 90, g = 260, ang, spread = TAU, d = .6, s = 2, up = 70, z = 4 } = {}) { for (let i = 0; i < n; i++) { const a = ang === undefined ? rnd(TAU) : ang + rnd(-spread / 2, spread / 2), v = rnd(.25, 1) * sp; this.part({ x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: rnd(.2, 1) * up, g, d: d * rnd(.6, 1.3), s: rnd() < .35 ? s + 1 : rnd() < .5 ? s : Math.max(1, s - 1), c: pick(cols), drag: 2.6 }); } },
   sparks(x, y, ang, n = 7, c = ['#fff', '#fff0a0', '#ffb04a'], sp = 210) { for (let i = 0; i < n; i++) { const a = ang + rnd(-.85, .85); this.part({ k: 'line', x, y, vx: Math.cos(a) * rnd(.4, 1) * sp, vy: Math.sin(a) * rnd(.4, 1) * sp, d: rnd(.12, .26), c: pick(c), drag: 7 }); } },
   smoke(x, y, n = 5, c = ['#f4efe0', '#d8d0c8'], sp = 26, s = 5) { for (let i = 0; i < n; i++) { const a = rnd(TAU); this.part({ k: 'puff', x, y, vx: Math.cos(a) * rnd(sp), vy: Math.sin(a) * rnd(sp) - 8, d: rnd(.25, .5), c: pick(c), s: rnd(s * .6, s), drag: 3 }); } },
   ring(x, y, r, c = '#fff', d = .32, w = 5) { this.rings.push({ x, y, r, c, d, w, t: 0 }); },
   star(x, y, s, c = '#fff', d = .11) { this.stars.push({ x, y, s, c, d, t: 0, a: rnd(TAU) }); },
-  num(x, y, v, c = '#fff', sc = 1) { this.texts.push({ x: x + rnd(-4, 4), y, s: String(v), c, sc, d: .7, t: 0, vx: rnd(-14, 14) }); },
+  num(x, y, v, c = '#fff', sc = 1) { for (const t of this.texts) if (t.t < .25 && Math.abs(t.x - x) < 26 && Math.abs(t.y - y) < 8 * sc) y = t.y - 9 * Math.max(sc, t.sc); this.texts.push({ x: x + rnd(-4, 4), y, s: String(v), c, sc, d: .7, t: 0, vx: rnd(-14, 14) }); },
   ghost(c, x, y, o, tint) { this.ghosts.push({ c, x, y, o, tint, d: .24, t: 0 }); },
   drawLow(g) {
     for (const h of this.ghosts) spr(g, h.c, h.x, h.y, Object.assign({}, h.o, { flash: 1, tint: h.tint, alpha: .5 * (1 - h.t / h.d) }));
   },
   draw(g) {
+    const X0 = G.cx - 24, X1 = X0 + VW + 48, Y0 = G.cy - 24, Y1 = Y0 + VH + 80;
     for (const p of this.parts) {
+      if (p.x < X0 || p.x > X1 || p.y < Y0 || p.y > Y1) continue;
       const k = 1 - p.t / p.d; g.fillStyle = p.c;
       if (p.k === 'line') { const l = 2 + 7 * k, v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v; for (let i = 0; i < l; i++) g.fillRect(Math.round((p.x - ux * i) * 2) / 2, Math.round((p.y - uy * i) * 2) / 2, k > .4 ? 1.5 : 1, k > .4 ? 1.5 : 1); }
       else if (p.k === 'puff') disc(g, p.x, p.y, p.s * k);
@@ -67,5 +69,5 @@ function starShape(g, x, y, s, a, col, flat) {
 // Lignes de vitesse radiales, dans le style des impact frames d'anime
 function speedLines(g, x, y, col, seed, n = 34, inner = 34) {
   const R = new RNG(seed); g.fillStyle = col;
-  for (let i = 0; i < n; i++) { const a = (i + R.n() * .8) / n * TAU, w = .012 + R.n() * .05, r0 = inner + R.n() * 46, r1 = 420; g.beginPath(); g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a - w) * r1, y + Math.sin(a - w) * r1); g.lineTo(x + Math.cos(a + w) * r1, y + Math.sin(a + w) * r1); g.fill(); }
+  for (let i = 0; i < n; i++) { const a = (i + R.n() * .8) / n * TAU, w = .012 + R.n() * .05, r0 = inner + R.n() * 46, r1 = 520; g.beginPath(); g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a - w) * r1, y + Math.sin(a - w) * r1); g.lineTo(x + Math.cos(a + w) * r1, y + Math.sin(a + w) * r1); g.fill(); }
 }

@@ -1,57 +1,42 @@
-// Vérifie que chaque monde généré est finissable. Usage : node tests/gen.test.js [nb de graines]
-const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+// Vérifie que chaque monde infini est finissable et cohérent.
+// Usage : node tests/gen.test.js [nb de graines] [première graine]
+const fs = require('fs'), path = require('path'), assert = require('assert');
 const dir = path.join(__dirname, '../app/src/main/assets/js');
-const ctx = vm.createContext({ console, Math, localStorage: { getItem: () => null, setItem() { } }, window: {}, navigator: {}, document: {} });
+const env = { localStorage: { getItem: () => null, setItem() { } }, window: {}, navigator: {}, document: {} };
 const src = ['util.js', 'worldgen.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-vm.runInContext(src + ';this.X={genWorld,genScreen,genDungeon,genDunRoom,genCave,flood,at,WALKABLE,DIRS,OPP,COLS,ROWS,STAIRS,GATE,CRACK,BURN,BUSH,POT,OPEN,FLOOR,LOCKED,BOSSD,DOORPOS};', ctx);
-const X = ctx.X, N = +process.argv[2] || 300;
-let rooms = 0, screens = 0;
-for (let seed = 1; seed <= N; seed++) {
-  const w = X.genWorld(seed * 7919, 0), tag = `graine ${seed * 7919}`;
-  assert(w.S.every(s => s.dist >= 0), tag + ' : écran inaccessible');
-  const types = {}; w.S.forEach(s => s.poi && (types[s.poi.type] = (types[s.poi.type] || 0) + 1));
-  assert.deepStrictEqual([types.dungeon, types.shop, types.sword, types.heart], [4, 3, 2, 5], tag + JSON.stringify(types));
-  for (const s of w.S) {
-    screens++; const r = X.genScreen(w, s.x, s.y), t = r.tiles;
-    const pass = v => X.WALKABLE.has(v) || v === X.BUSH, reach = X.flood(t, r.hub[0], r.hub[1], pass);
-    for (const d in s.dirs) {
-      const [p, q] = s.dirs[d], n = w.get(s.x + X.DIRS[d][0], s.y + X.DIRS[d][1]);
-      assert.deepStrictEqual([...n.dirs[X.OPP[d]]], [p, q], tag + ' : ouverture désalignée');
-      for (let k = p; k <= q; k++) { const [a, b] = d === 'n' ? [k, 0] : d === 's' ? [k, X.ROWS - 1] : d === 'w' ? [0, k] : [X.COLS - 1, k]; assert(reach[X.at(a, b)], `${tag} écran ${s.x},${s.y} : sortie ${d} coupée`); }
-    }
-    for (let a = 0; a < X.COLS; a++) for (let b = 0; b < X.ROWS; b++) {
-      if (a && b && a < X.COLS - 1 && b < X.ROWS - 1 || !pass(t[X.at(a, b)])) continue;
-      const ok = Object.entries(s.dirs).some(([d, [p, q]]) => d === 'n' ? b === 0 && a >= p && a <= q : d === 's' ? b === X.ROWS - 1 && a >= p && a <= q : d === 'w' ? a === 0 && b >= p && b <= q : a === X.COLS - 1 && b >= p && b <= q);
-      assert(ok, `${tag} écran ${s.x},${s.y} : fausse sortie en ${a},${b}`);
-    }
-    if (r.stairs) { const [a, b] = r.stairs; assert(reach[X.at(a, b + 1)], `${tag} écran ${s.x},${s.y} : lieu inaccessible`); assert([X.STAIRS, X.GATE, X.CRACK, X.BURN].includes(t[X.at(a, b)]), tag + ' lieu effacé'); X.genCave(w, s.x, s.y); }
-    for (const e of r.spawns) assert(reach[X.at((e.x / 16) | 0, (e.y / 16) | 0)], tag + ' : ennemi inaccessible');
-  }
-  for (let n = 0; n < 4; n++) {
-    const D = X.genDungeon(w, n), all = [...D.rooms.values()], cnt = k => all.filter(r => r.type === k).length;
-    assert(cnt('item') === 1 && cnt('bkey') === 1 && cnt('boss') === 1, tag + ' contenu donjon');
-    // Partie simulée : prend toujours la première porte verrouillée venue
-    const flags = {}, got = new Set(), seen = new Set(); let keys = 0, bk = 0, won = false, moved = true;
-    const id = r => r.x + ',' + r.y;
-    seen.add(id(D.entry));
-    while (moved && !won) {
-      moved = false;
-      for (const r of all) {
-        if (!seen.has(id(r))) continue;
-        if (!got.has(id(r))) { got.add(id(r)); if (r.type === 'key') keys++; if (r.type === 'bkey') bk = 1; if (r.type === 'boss') won = true; moved = true; }
-        for (const d in r.doors) {
-          const k = r.doors[d], m = D.get(r.x + X.DIRS[d][0], r.y + X.DIRS[d][1]); if (!m || seen.has(id(m)) || k === 'exit' || k === 'bomb') continue;
-          if (k === 'locked') { if (!keys) continue; keys--; } if (k === 'boss' && !bk) continue;
-          seen.add(id(m)); moved = true;
-        }
-      }
-    }
-    assert(won, `${tag} donjon ${n} : gardien inatteignable`);
-    for (const r of all) {
-      rooms++; const q = X.genDunRoom(w, n, r.x, r.y, flags), re = X.flood(q.tiles, 5, 8, v => v === X.FLOOR || v === X.POT);
-      assert(q.tiles[X.at(5, 8)] === X.FLOOR, tag + ' centre bouché');
-      for (const d in q.doors) { const [a, b] = X.DOORPOS[d]; assert(re[X.at(a - X.DIRS[d][0], b - X.DIRS[d][1])], `${tag} d${n} salle ${id(r)} porte ${d} coupée`); }
-    }
-  }
+const X = new Function(...Object.keys(env), src + '\nreturn {genWorld,genDungeon,genDunRoom,flood,at,PASS,MOBWALK,BREAKABLE,DIRS,RG,BK,STAIRS,GATE,CRACK,BURN,TPAD,POT,CRATE,BARREL,FLOOR,DOORPOS,MY};')(...Object.values(env)), RG = X.RG, N = +process.argv[2] || 20, S0 = +process.argv[3] || 1; let rooms = 0, ms = 0, nreg = 0, worst = 0; const seenB = {}, touch = {};
+const free = v => X.PASS[v] || X.BREAKABLE.has(v);
+function checkDungeon(w, n, tag) {
+  const D = X.genDungeon(w, n), all = [...D.rooms.values()], cnt = k => all.filter(r => r.type === k).length, id = r => r.x + ',' + r.y;
+  assert(cnt('item') === 1 && cnt('bkey') === 1 && cnt('boss') === 1, tag + ' contenu donjon');
+  const got = new Set(), seen = new Set([id(D.entry)]); let keys = 0, bk = 0, won = false, moved = true;
+  while (moved && !won) { moved = false; for (const r of all) { if (!seen.has(id(r))) continue; if (!got.has(id(r))) { got.add(id(r)); if (r.type === 'key') keys++; if (r.type === 'bkey') bk = 1; if (r.type === 'boss') won = true; moved = true; } for (const d in r.doors) { const k = r.doors[d], m = D.get(r.x + X.DIRS[d][0], r.y + X.DIRS[d][1]); if (!m || seen.has(id(m)) || k === 'exit' || k === 'bomb') continue; if (k === 'locked') { if (!keys) continue; keys--; } if (k === 'boss' && !bk) continue; seen.add(id(m)); moved = true; } } }
+  assert(won, `${tag} donjon ${n} : gardien inatteignable`);
+  for (const r of all) { rooms++; const q = X.genDunRoom(w, n, r.x, r.y, {}), rr = X.flood(q.tiles, 5, X.MY, v => [X.FLOOR, X.POT, X.CRATE, X.BARREL].includes(v)); assert(q.tiles[X.at(5, X.MY)] === X.FLOOR, tag + ' centre bouché'); for (const d in q.doors) { const [a, b] = X.DOORPOS[d]; assert(rr[X.at(a - X.DIRS[d][0], b - X.DIRS[d][1])], `${tag} d${n} salle ${id(r)} porte ${d} coupée`); } }
 }
-console.log(`OK : ${N} mondes, ${screens} écrans, ${rooms} salles de donjon, tous finissables.`);
+for (let seed = S0; seed < S0 + N; seed++) {
+  const w = X.genWorld(seed * 7919, 0), tag = `graine ${seed * 7919}`, list = [], L = 8; assert(w.quest.length === 14, tag + ' : quête incomplète');
+  for (let ry = -L; ry <= L; ry++) for (let rx = -L; rx <= L; rx++) list.push([rx, ry]);
+  for (let i = 0; i < 6; i++) list.push([1000 * (i + 1) * (i % 2 ? -1 : 1), -777 * i]); // très loin : toujours valable
+  let towers = 0; const side = [];
+  for (const [rx, ry] of list) {
+    const t0 = process.hrtime.bigint(), r = w.region(rx, ry), dt = Number(process.hrtime.bigint() - t0) / 1e6; ms += dt; worst = Math.max(worst, dt); nreg++; const t = r.t, X0 = rx * RG, Y0 = ry * RG, T2 = `${tag} région ${rx},${ry}`, loc = (x, y) => (y - Y0) * RG + x - X0;
+    // Tout ce qui est praticable est relié au lieu principal sans quitter la région
+    const s = new Uint8Array(RG * RG), q = [loc(...r.hub)]; s[q[0]] = 1; while (q.length) { const k = q.pop(), x = k % RG; for (const [o, ok] of [[-RG, true], [RG, true], [-1, x > 0], [1, x < RG - 1]]) { const n = k + o; if (ok && n >= 0 && n < t.length && !s[n] && free(t[n])) { s[n] = 1; q.push(n); } } }
+    for (let i = 0; i < t.length; i++) { if (X.MOBWALK.has(t[i])) assert(s[i], `${T2} : poche isolée en ${i % RG},${(i / RG) | 0}`); seenB[X.BK[r.b1[i]]] = (seenB[X.BK[r.b1[i]]] || 0) + 1; }
+    // Les passages vers l'est et le sud se rejoignent
+    const ge = w.gate(rx, ry, false), gs = w.gate(rx, ry, true), E = w.region(rx + 1, ry), Z = w.region(rx, ry + 1); assert(s[ge * RG + RG - 1] && free(E.t[ge * RG]), T2 + ' : passage est'); assert(s[(RG - 1) * RG + gs] && free(Z.t[gs]), T2 + ' : passage sud');
+    for (const p of r.pois) { const [a, b] = w.front(p); assert(s[loc(a, b)], `${T2} : ${p.type} inaccessible`); const v = w.get(p.x, p.y); if (p.type === 'dungeon') { assert(v === (p.n === 3 ? X.GATE : X.STAIRS), T2 + ' entrée effacée'); if (p.n > 3) side.push(p.n); } if (p.type === 'tower') { assert(v === X.TPAD); towers++; } if (p.hidden) assert(v === (p.hidden === 'bomb' ? X.CRACK : X.BURN), T2 + ' secret effacé'); }
+    for (const g of r.groups) for (const m of g.m) assert(s[loc(m.cx, m.cy)], T2 + ' : monstre inaccessible');
+    // Continuité : quels biomes se touchent, à travers les régions aussi
+    for (let i = 0; i < t.length; i++) { const x = i % RG, y = (i / RG) | 0, a = r.b1[i], b = x < RG - 1 ? r.b1[i + 1] : E.b1[y * RG]; if (a !== b) { const k = [X.BK[a], X.BK[b]].sort().join('/'); touch[k] = (touch[k] || 0) + 1; } }
+  }
+  for (const q of w.quest) assert(w.place(q), `${tag} : lieu de quête ${q.type} absent`); assert(towers >= 30, tag + ' : tours ' + towers);
+  for (let n = 0; n < 4; n++) checkDungeon(w, n, tag); for (const n of side.slice(0, 4)) checkDungeon(w, n, tag);
+  // Même graine, ordre de visite différent : même monde
+  const w2 = X.genWorld(seed * 7919, 0); for (const [rx, ry] of [[3, -2], [-5, 4], [0, 0]]) assert.deepStrictEqual(Buffer.from(w2.region(rx, ry).base), Buffer.from(w.region(rx, ry).base), tag + ' : non déterministe');
+}
+const BAD = ['desert/snow', 'desert/taiga', 'snow/swamp', 'savanna/snow', 'desert/swamp', 'dead/meadow', 'dead/forest', 'autumn/desert']; const tot = Object.values(touch).reduce((a, b) => a + b, 0);
+for (const k of BAD) assert(!touch[k] || touch[k] / tot < .004, `frontière brutale ${k} : ${touch[k]}`);
+const S = Object.values(seenB).reduce((a, b) => a + b, 0); console.log('Biomes :', Object.entries(seenB).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / S * 100).toFixed(0)}%`).join(', '));
+console.log(`OK : ${N} mondes, ${nreg} régions (${(ms / nreg).toFixed(2)} ms, max ${worst.toFixed(1)}), ${rooms} salles, tout est relié et finissable.`);

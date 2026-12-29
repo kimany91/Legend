@@ -1,196 +1,202 @@
 'use strict';
 // Types de cases
-const FLOOR = 0, SOLID = 1, WATER = 2, BUSH = 3, ROCK2 = 4, PATH = 5, STAIRS = 6, POT = 7, CRACK = 8, WALL = 9, LAVA = 10, BLOCK = 11, TALL = 13, FLOWER = 14, BRIDGE = 15, BURN = 16, OPEN = 20, LOCKED = 21, BOSSD = 22, SHUT = 23, GATE = 24;
-const WALKABLE = new Set([FLOOR, PATH, STAIRS, TALL, FLOWER, BRIDGE, OPEN]);
-const FLYOVER = new Set([WATER, LAVA, BUSH, ROCK2, POT, BLOCK, BURN]);
+const FLOOR = 0, SOLID = 1, WATER = 2, BUSH = 3, ROCK2 = 4, PATH = 5, STAIRS = 6, POT = 7, CRACK = 8, WALL = 9, LAVA = 10, BLOCK = 11, TALL = 13, FLOWER = 14, BRIDGE = 15, BURN = 16, STUMP = 17, CRATE = 18, BARREL = 19;
+const OPEN = 20, LOCKED = 21, BOSSD = 22, SHUT = 23, GATE = 24, ICE = 25, ASH = 26, METAL = 27, FIREPIT = 28, OBSI = 29, TPAD = 30, TOWER = 31;
+const WALKABLE = new Set([FLOOR, PATH, STAIRS, TALL, FLOWER, BRIDGE, OPEN, ICE, ASH, OBSI, TPAD, STUMP]);
+const MOBWALK = new Set([FLOOR, PATH, TALL, FLOWER, BRIDGE, ICE, ASH, OBSI, TPAD, STUMP]);
+const FLYOVER = new Set([WATER, LAVA, BUSH, ROCK2, POT, BLOCK, BURN, CRATE, BARREL, METAL, FIREPIT]);
+const BREAKABLE = new Set([BUSH, POT, CRATE, BARREL, TALL]);
 const DIRS = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
-const DOORPOS = { n: [5, 0], s: [5, ROWS - 1], w: [0, 8], e: [COLS - 1, 8] };
+const MY = 11;                // rangée centrale d'une salle
+const DOORPOS = { n: [5, 0], s: [5, ROWS - 1], w: [0, MY], e: [COLS - 1, MY] };
 const at = (x, y) => y * COLS + x;
-const WW = 8, WH = 8;
+// Clé numérique d'une case du monde infini (coordonnées négatives comprises)
+const TK = (x, y) => (y + 1048576) * 2097152 + (x + 1048576), tkx = k => k % 2097152 - 1048576, tky = k => Math.floor(k / 2097152) - 1048576;
 
-const BIOME_NAMES = { meadow: 'Plaine', forest: 'Forêt', desert: 'Désert', mount: 'Montagnes', swamp: 'Marais', snow: 'Terres gelées', grave: 'Cimetière', dead: 'Terres mortes' };
-const DUN_THEMES = ['stone', 'moss', 'ember', 'void'];
-
-function worldName(seed) {
-  const R = new RNG(hash(seed, 77));
-  return R.pick(['Mor', 'Val', 'Ely', 'Dra', 'Nor', 'Bel', 'Tha', 'Os', 'Fen', 'Gal', 'Ery', 'Kal', 'Sol', 'Bru', 'Avel', 'Lun']) + R.pick(['via', 'dor', 'mire', 'garde', 'wyn', 'rion', 'thas', 'mar', 'neth', 'lande', 'goth', 'rune']);
-}
-
-function genWorld(seed, ng = 0) {
-  const R = new RNG(hash(seed, 1));
-  const S = [];
-  for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) S.push({ x, y, i: y * WW + x, dirs: {}, dist: -1, poi: null, biome: 'meadow' });
-  const get = (x, y) => x >= 0 && y >= 0 && x < WW && y < WH ? S[y * WW + x] : null;
-  const start = get(R.int(3, 4), WH - 1);
-  // Arbre couvrant aléatoire + boucles
-  const link = (a, d) => {
-    const b = get(a.x + DIRS[d][0], a.y + DIRS[d][1]);
-    const vert = d === 'n' || d === 's';
-    const w = R.int(2, vert ? 5 : 6), p = R.int(1, (vert ? COLS : ROWS) - 1 - w);
-    a.dirs[d] = b.dirs[OPP[d]] = [p, p + w - 1];
-  };
-  const seen = new Set([start.i]), front = [start];
-  while (front.length) {
-    const k = R.chance(.6) ? front.length - 1 : R.int(0, front.length - 1), a = front[k];
-    const opts = Object.keys(DIRS).filter(d => { const b = get(a.x + DIRS[d][0], a.y + DIRS[d][1]); return b && !seen.has(b.i); });
-    if (!opts.length) { front.splice(k, 1); continue; }
-    const d = R.pick(opts), b = get(a.x + DIRS[d][0], a.y + DIRS[d][1]);
-    link(a, d); seen.add(b.i); front.push(b);
-  }
-  for (const a of S) for (const d of ['e', 's']) if (!a.dirs[d] && get(a.x + DIRS[d][0], a.y + DIRS[d][1]) && R.chance(.38)) link(a, d);
-  const q = [start]; start.dist = 0;
-  while (q.length) { const a = q.shift(); for (const d in a.dirs) { const b = get(a.x + DIRS[d][0], a.y + DIRS[d][1]); if (b.dist < 0) { b.dist = a.dist + 1; q.push(b); } } }
-  const maxD = Math.max(...S.map(s => s.dist));
-  const far = S.filter(s => s.dist === maxD)[0];
-  // Biomes par Voronoï
-  const kinds = R.shuffle(['forest', 'desert', 'mount', 'swamp', 'snow', 'grave']).concat(R.shuffle(['forest', 'mount', 'meadow', 'desert', 'swamp']));
-  const sites = [{ x: start.x, y: start.y, b: 'meadow' }, { x: far.x, y: far.y, b: 'dead' }];
-  for (const b of kinds) {
-    let best = null, bd = -1;
-    for (let i = 0; i < 6; i++) { const x = R.n() * WW, y = R.n() * WH, m = Math.min(...sites.map(s => Math.hypot(s.x - x, s.y - y))); if (m > bd) { bd = m; best = { x, y, b }; } }
-    sites.push(best);
-  }
-  for (const s of S) s.biome = sites.reduce((a, b) => Math.hypot(a.x - s.x, a.y - s.y) <= Math.hypot(b.x - s.x, b.y - s.y) ? a : b).b;
-  start.biome = 'meadow';
-  // Lieux
-  const place = (type, frac, extra = {}, spread = 2) => {
-    const t = frac * maxD;
-    const c = S.filter(s => !s.poi && s !== start).map(s => ({ s, v: Math.abs(s.dist - t) + R.n() * spread })).sort((a, b) => a.v - b.v)[0].s;
-    c.poi = Object.assign({ type }, extra);
-    return c;
-  };
-  far.poi = { type: 'dungeon', n: 3 };
-  const bossOrder = R.shuffle(['kslime', 'skull', 'golem']);
-  const themes = R.shuffle(['stone', 'moss', 'ember']);
-  [.22, .5, .78].forEach((f, n) => place('dungeon', f, { n }, 1));
-  place('shop', .12, { tier: 0 }, .5); place('shop', .5, { tier: 1 }); place('shop', .8, { tier: 2 });
-  place('sword', .45, { lvl: 2, need: 10 }); place('sword', .8, { lvl: 3, need: 16 });
-  place('heart', .25, {}); place('heart', .4, { hidden: 'bomb' }); place('heart', .55, { hidden: 'bomb' }); place('heart', .7, { hidden: 'burn' }); place('heart', .9, {});
-  place('fairy', .35, {}); place('fairy', .75, {});
-  place('hint', .15, {}); place('gems', .5, { hidden: 'bomb' }); place('gems', .6, { hidden: 'burn' });
-  start.poi = { type: 'start' };
-  return { seed, ng, S, get, start, maxD, bossOrder, themes, name: worldName(seed), dun: {} };
-}
-
-// --- Écrans de surface ------------------------------------------------------
+// --- Biomes : chacun occupe une place sur la carte température / humidité ------------
+const BK = ['meadow', 'forest', 'autumn', 'taiga', 'snow', 'savanna', 'desert', 'swamp', 'mount', 'grave', 'dead'];
+const BIOME_NAMES = { meadow: 'Plaine', forest: 'Forêt', autumn: 'Bois roux', taiga: 'Taïga', snow: 'Terres gelées', savanna: 'Savane', desert: 'Désert', swamp: 'Marais', mount: 'Montagnes', grave: 'Cimetière', dead: 'Terres mortes' };
+const CLIMATE = [[.5, .42], [.52, .74], [.36, .34], [.27, .66], [.06, .5], [.74, .36], [.95, .14], [.78, .86]];
+const WOODY = new Set(['meadow', 'forest', 'autumn', 'taiga', 'swamp', 'snow', 'grave', 'savanna']); // les obstacles y sont des arbres
+const SY1 = ['Mor', 'Val', 'Ely', 'Dra', 'Nor', 'Bel', 'Tha', 'Os', 'Fen', 'Gal', 'Ery', 'Kal', 'Sol', 'Bru', 'Avel', 'Lun', 'Ist', 'Cor', 'Hel', 'Ond'], SY2 = ['via', 'dor', 'mire', 'garde', 'wyn', 'rion', 'thas', 'mar', 'neth', 'lande', 'goth', 'rune', 'ven', 'sol', 'brume', 'ciel'];
+const mkName = R => R.pick(SY1) + R.pick(SY2);
 const BIOME_ENEMIES = {
-  meadow: ['slime', 'slime', 'spit', 'bat', 'gob'], forest: ['gob', 'spit', 'slime', 'bat', 'gob'], desert: ['worm', 'worm', 'spit', 'gob', 'skel'],
-  mount: ['gob', 'spit', 'knight', 'bat', 'gob'], swamp: ['slimeB', 'spit', 'slimeB', 'wiz', 'bat'], snow: ['slimeB', 'knight', 'skel', 'bat', 'skel'],
-  grave: ['skel', 'skel', 'bat', 'wiz', 'skel'], dead: ['knight', 'wiz', 'skel', 'worm', 'slimeK'],
+  meadow: ['slime', 'slime', 'spit', 'bat', 'gob'], forest: ['gob', 'spit', 'slime', 'slimeE', 'gob'], autumn: ['gob', 'slime', 'bat', 'spit', 'skel'], taiga: ['gob', 'slimeI', 'spit', 'bat', 'gob'], snow: ['slimeI', 'knight', 'wizI', 'slimeI', 'skel'],
+  savanna: ['gob', 'worm', 'slimeF', 'spit', 'gob'], desert: ['worm', 'slimeF', 'spit', 'gob', 'worm'], swamp: ['slime', 'spit', 'slimeE', 'wizE', 'bat'], mount: ['gob', 'slimeE', 'knight', 'bat', 'wizE'], grave: ['skel', 'skel', 'bat', 'wiz', 'skel'], dead: ['knight', 'wizF', 'skel', 'slimeF', 'slimeK'],
 };
+const sstep = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+const spread = v => clamp((v - .5) * 1.75 + .5, 0, 1);
+
+const RG = 48;                // une région : 48 x 48 cases, générée à la demande
+const D4 = [-RG, 1, RG, -1];
+const PASS = new Uint8Array(32), PASSB = new Uint8Array(32);
+for (const v of WALKABLE) PASS[v] = PASSB[v] = 1; for (const v of BREAKABLE) PASSB[v] = 1;
+const _cost = new Float32Array(RG * RG), _prev = new Int32Array(RG * RG), _hk = new Int32Array(RG * RG * 6), _hf = new Float32Array(RG * RG * 6), _q = new Int32Array(RG * RG);
+
+class World {
+  constructor(seed, ng = 0) {
+    this.seed = seed; this.ng = ng; this.sd = seed % 100000; this.regs = new Map(); this.last = null; this.dun = {}; this.side = {}; this.c = { e: 0, t: 0, h: 0, k: 0 }; this.w = new Float32Array(BK.length); this.b1 = 0; this.b2 = 0; this.mix = 0;
+    const R = new RNG(hash(seed, 1)); this.name = mkName(new RNG(hash(seed, 77))); this.bossOrder = R.shuffle(['kslime', 'skull', 'golem']); this.themes = R.shuffle(['stone', 'moss', 'ember']); this.start = { x: RG / 2, y: RG / 2 };
+    // Lieux de la quête : une couronne par étape, chacun dans une direction différente
+    this.quest = []; const used = new Set(['0,0']), a0 = R.n() * TAU, turn = R.chance(.5) ? 1 : -1;
+    const put = (ring, ang, w) => { for (let i = 0; i < 60; i++) { const a = ang + (i ? (R.n() - .5) * (1 + i * .1) : 0), rx = Math.round(Math.cos(a) * ring), ry = Math.round(Math.sin(a) * ring), k = rx + ',' + ry; if (used.has(k)) continue; used.add(k); this.quest.push(Object.assign({ rx, ry }, w)); return; } };
+    put(2, a0, { type: 'dungeon', n: 0 }); put(3.6, a0 + turn * 1.9, { type: 'dungeon', n: 1 }); put(5, a0 + turn * 3.7, { type: 'dungeon', n: 2 }); put(6.6, a0 + turn * 5.2, { type: 'dungeon', n: 3 });
+    put(1, a0 + turn * 2.4, { type: 'shop', tier: 0 }); put(1.4, a0 - turn * .8, { type: 'heart' }); put(2.6, a0 + turn * 1, { type: 'elem', el: 'water' }); put(2.3, a0 - turn * 1.5, { type: 'heart', hidden: 'bomb' }); put(3.4, a0 + turn * 3, { type: 'sword', lvl: 2, need: 10 });
+    put(3.2, a0 + turn * 4.4, { type: 'heart' }); put(4, a0 + turn * 2.8, { type: 'shop', tier: 1 }); put(5.2, a0 + turn * 4.6, { type: 'sword', lvl: 3, need: 16 }); put(4.4, a0, { type: 'heart', hidden: 'burn' }); put(6, a0 + turn * 4, { type: 'shop', tier: 2 });
+    this.cit = this.quest.find(q => q.n === 3);
+  }
+  // Climat continu : tout varie en douceur, donc deux biomes incompatibles ne se touchent jamais
+  climate(x, y) {
+    const s = this.sd, c = this.c, D = Math.hypot(x - RG / 2, y - RG / 2), near = 1 - sstep(16, 62, D);
+    c.t = lerp(spread(fbm(x / 118 + 40, y / 118, s + 1)), .5, near); c.h = lerp(spread(fbm(x / 96, y / 96 + 70, s + 2)), .42, near);
+    c.e = lerp(spread(vnoise(x / 66, y / 66, s + 3) * .62 + vnoise(x / 27, y / 27, s + 4) * .25 + vnoise(x / 9, y / 9, s + 5) * .13), .47, near);
+    c.k = lerp(spread(fbm(x / 104 + 9, y / 104, s + 6)) * sstep(60, 190, D), 0, near); const q = this.cit; if (q) c.k = Math.max(c.k, 1.3 - Math.hypot(x - q.rx * RG - 24, y - q.ry * RG - 24) / 78);
+    // l'altitude refroidit
+    c.t = clamp(c.t - Math.max(0, c.e - .6) * .7, 0, 1); return c;
+  }
+  // Les deux biomes dominants et leur mélange (0 : pur, .5 : à égalité)
+  biomes(x, y) {
+    const c = this.climate(x, y), w = this.w, mt = sstep(.68, .79, c.e), kd = sstep(.86, .95, c.k), kg = sstep(.72, .81, c.k) * (1 - kd), base = (1 - mt) * (1 - kd) * (1 - kg); let sum = 0;
+    for (let i = 0; i < 8; i++) { const a = c.t - CLIMATE[i][0], b = c.h - CLIMATE[i][1]; sum += w[i] = Math.exp(-(a * a * 1.7 + b * b) / .011); }
+    for (let i = 0; i < 8; i++) w[i] = w[i] / (sum || 1) * base; w[8] = mt * (1 - kd); w[9] = kg * (1 - mt); w[10] = kd;
+    let a = 0, b = 1; if (w[1] > w[0]) { a = 1; b = 0; } for (let i = 2; i < 11; i++) if (w[i] > w[a]) { b = a; a = i; } else if (w[i] > w[b]) b = i;
+    this.b1 = a; this.b2 = b; this.mix = w[b] / (w[a] + w[b] || 1); return a;
+  }
+  // Terrain brut : fonction pure des coordonnées, sans mémoire
+  base(x, y) {
+    this.biomes(x, y); const s = this.sd, c = this.c, D = Math.hypot(x - RG / 2, y - RG / 2), bi = h2(x, y, s + 12) < this.mix ? this.b2 : this.b1, B = BK[bi], r = h2(x, y, s + 13); this.bi = bi;
+    const sw = this.w[7], lq = this.w[10] > .4 ? LAVA : WATER, riv = Math.abs(fbm(x / 58, y / 58, s + 7) - .5);
+    if (D > 11 && (c.e < .165 + sw * .14 || (riv < .017 * (1 - this.w[6] * .6) && c.e < .66) || (sw > .4 && vnoise(x / 6, y / 6, s + 8) > .74) || (this.w[10] > .5 && vnoise(x / 8, y / 8, s + 8) > .76))) return lq;
+    if (D < 6) return r < .1 ? FLOWER : r > .95 ? TALL : FLOOR;
+    const n = vnoise(x / 5.5, y / 5.5, s + 9), g = fbm(x / 8, y / 8, s + 10), rid = Math.abs(fbm(x / 17, y / 17, s + 11) - .5);
+    switch (B) {
+      case 'forest': return n > .67 || r < .09 ? SOLID : r < .13 ? BUSH : g > .5 ? TALL : r > .95 ? FLOWER : FLOOR;
+      case 'autumn': return n > .72 || r < .07 ? SOLID : r < .1 ? BUSH : g > .52 ? TALL : r > .94 ? FLOWER : FLOOR;
+      case 'taiga': return n > .7 || r < .08 ? SOLID : r < .1 ? ROCK2 : r < .12 ? BUSH : g > .6 ? TALL : FLOOR;
+      case 'meadow': return n > .85 || r < .02 ? SOLID : r < .036 ? BUSH : r < .044 ? ROCK2 : g > .5 ? TALL : r < .13 ? FLOWER : FLOOR;
+      case 'savanna': return n > .9 || r < .018 ? SOLID : r < .035 ? BUSH : r < .05 ? ROCK2 : g > .44 ? TALL : FLOOR;
+      case 'desert': return n > .82 ? ROCK2 : r < .02 ? SOLID : r < .04 ? ROCK2 : r < .048 ? BUSH : r < .06 ? FLOWER : FLOOR;
+      case 'mount': return rid < .034 || n > .84 ? SOLID : r < .04 ? ROCK2 : g > .62 ? TALL : FLOOR;
+      case 'swamp': return n > .8 || r < .04 ? SOLID : g > .48 ? TALL : r < .06 ? BUSH : FLOOR;
+      case 'snow': return n > .79 || r < .03 ? SOLID : r < .05 ? ROCK2 : g > .68 ? TALL : FLOOR;
+      case 'grave': return r < .045 || n > .89 ? SOLID : (x % 3 === 0 && y % 3 === 0 && n > .4 && r < .8) ? ROCK2 : g > .58 ? TALL : FLOOR;
+      default: return rid < .03 || n > .85 ? SOLID : r < .04 ? ROCK2 : FLOOR;
+    }
+  }
+  key(rx, ry) { return (ry + 32768) * 65536 + rx + 32768; }
+  region(rx, ry) { const l = this.last; if (l && l.rx === rx && l.ry === ry) return l; let r = this.regs.get(this.key(rx, ry)); if (!r) { r = this.gen(rx, ry); this.regs.set(this.key(rx, ry), r); if (this.onGen) this.onGen(r); } return this.last = r; }
+  has(rx, ry) { return this.regs.has(this.key(rx, ry)); }
+  get(x, y) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG); return this.region(rx, ry).t[(y - ry * RG) * RG + x - rx * RG]; }
+  set(x, y, v) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG); this.region(rx, ry).t[(y - ry * RG) * RG + x - rx * RG] = v; }
+  info(x, y) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG), r = this.region(rx, ry), i = (y - ry * RG) * RG + x - rx * RG; return { b1: r.b1[i], b2: r.b2[i], mix: r.mx[i] / 255, el: r.el[i], obj: r.ob[i] }; }
+  bio(x, y) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG); return this.region(rx, ry).ob[(y - ry * RG) * RG + x - rx * RG]; }
+  danger(x, y) { return Math.max(0, Math.hypot(x - RG / 2, y - RG / 2) - 14) / 330; }
+  // Point de passage entre deux régions voisines, identique vu des deux côtés
+  gate(rx, ry, vert) { let best = 10, bv = 9; for (let i = 0; i < 7; i++) { const g = 7 + Math.floor(h2(rx * 7 + i, ry * 3 + (vert ? 5000 : 0), this.sd + 21) * 34), x = rx * RG + (vert ? g : RG - 1), y = ry * RG + (vert ? RG - 1 : g), a = this.base(x, y), b = this.base(x + (vert ? 0 : 1), y + (vert ? 1 : 0)), c = (a === WATER || a === LAVA ? 2 : a === SOLID ? .5 : 0) + (b === WATER || b === LAVA ? 2 : b === SOLID ? .5 : 0); if (c < bv) { bv = c; best = g; } } return best; }
+  // Une tour par bloc de 3 x 3 régions
+  towerAt(bx, by) { if (!bx && !by) { const a = this.quest[0], d = Math.hypot(a.rx, a.ry); return [Math.round(a.rx / d), Math.round(a.ry / d)]; } return [bx * 3 - 1 + Math.floor(h2(bx, by, this.sd + 22) * 3), by * 3 - 1 + Math.floor(h2(bx, by, this.sd + 23) * 3)]; }
+  zoneName(bx, by) { return mkName(new RNG(hash(this.seed, 78, bx, by))); }
+  gen(rx, ry) {
+    const X0 = rx * RG, Y0 = ry * RG, N = RG * RG, R = new RNG(hash(this.seed, 2, rx, ry)), sd = this.sd;
+    const t = new Uint8Array(N), b1 = new Uint8Array(N), b2 = new Uint8Array(N), mx = new Uint8Array(N), el = new Uint8Array(N), ob = new Uint8Array(N), keep = new Uint8Array(N);
+    for (let i = 0; i < N; i++) { const x = X0 + i % RG, y = Y0 + ((i / RG) | 0); t[i] = this.base(x, y); b1[i] = this.b1; b2[i] = this.b2; mx[i] = this.mix * 255; ob[i] = this.bi; const c = this.c, mt = this.w[8]; el[i] = clamp((c.e - .165) * 135 + mt * 60, 0, 255); }
+    const I = (x, y) => y * RG + x, far = Math.hypot(rx, ry), first = !rx && !ry, dg = this.danger(X0 + 24, Y0 + 24);
+    // Ce que contient la région
+    const want = []; if (first) want.push({ type: 'start' }, { type: 'elem', el: 'fire' }, { type: 'camp' });
+    for (const q of this.quest) if (q.rx === rx && q.ry === ry) { const w = Object.assign({}, q); delete w.rx; delete w.ry; want.push(w); }
+    const bx = Math.floor((rx + 1) / 3), by = Math.floor((ry + 1) / 3), tw = this.towerAt(bx, by); if (tw[0] === rx && tw[1] === ry) want.push({ type: 'tower', name: this.zoneName(bx, by) });
+    if (!first) {
+      const side = far > 2.5 && !want.some(w => w.type === 'dungeon') && R.chance(.13); if (side) want.push({ type: 'dungeon', n: 4 + hash(this.seed, rx, ry) % 1000000 });
+      if (R.chance(.62)) want.push({ type: 'camp' }); if (R.chance(.34)) want.push({ type: 'ruin' });
+      const x = R.n(); if (x < .13) want.push({ type: 'shop', tier: Math.min(2, Math.floor(dg * 2.4)) }); else if (x < .27) want.push({ type: 'fairy' }); else if (x < .36) want.push({ type: 'hint' }); else if (x < .42 && far > 3) want.push({ type: 'heart', hidden: R.chance(.5) ? 'bomb' : null });
+      if (R.chance(.3)) want.push({ type: 'gems', hidden: R.chance(.6) ? 'bomb' : 'burn' }); if (!want.length) want.push({ type: 'camp' });
+    }
+    const pois = [], front = p => p.type === 'tower' || p.type === 'camp' || p.type === 'ruin' ? [p.x, p.y + 2] : [p.x, p.y + 1];
+    for (const w of want.slice(0, 5)) {
+      let best = null, bv = 1e9;
+      if (w.type === 'start') best = { x: this.start.x, y: this.start.y }; else for (let i = 0; i < 70; i++) {
+        const x = R.int(8, RG - 9), y = R.int(9, RG - 9); let near = 99; for (const p of pois) near = Math.min(near, Math.hypot(p.x - x, p.y - y)); const k = I(x, y);
+        let v = near < 13 ? (13 - near) * .6 : 0; if (t[k] === WATER || t[k] === LAVA) v += 1.4; if (w.hidden === 'burn' && !WOODY.has(BK[ob[k]])) v += 1; if (first && w.type === 'elem') v += Math.abs(near - 13) * .3; if (first && w.type === 'camp') v += (40 - near) * .1; if (v < bv) { bv = v; best = { x, y }; } }
+      const p = Object.assign(best, w); p.id = `${rx},${ry},${pois.length}`; if (p.type === 'dungeon' && p.n > 3) this.side[p.n] = { dg, rx, ry }; pois.push(p);
+    }
+    // Bâtiments
+    const S = (x, y, v, k) => { t[I(x, y)] = v; if (k) keep[I(x, y)] = 1; }, clear = (x, y, a0, b0, b1) => { for (let b = -b0; b <= b1; b++) for (let a = -a0; a <= a0; a++) if (x + a > 0 && y + b > 0 && x + a < RG - 1 && y + b < RG - 1 && !keep[I(x + a, y + b)]) t[I(x + a, y + b)] = FLOOR; };
+    for (const p of pois) {
+      const { x, y } = p;
+      if (p.type === 'start') { clear(x, y, 2, 2, 2); continue; }
+      if (p.type === 'dungeon') { clear(x, y, 3, 2, 3); for (let a = -1; a <= 1; a++) { S(x + a, y - 1, WALL, 1); if (a) S(x + a, y, WALL, 1); } S(x, y, p.n === 3 ? GATE : STAIRS, 1); S(x - 2, y + 1, FIREPIT, 1); S(x + 2, y + 1, FIREPIT, 1); }
+      else if (p.type === 'tower') { clear(x, y, 3, 3, 3); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) S(x + a, y + b, TPAD, 1); }
+      else if (p.type === 'camp') {
+        clear(x, y, 4, 4, 4); S(x, y, FIREPIT, 1); const sp = R.shuffle([[-3, -2], [3, -2], [-3, 2], [3, 2], [-2, -3], [2, -3], [3, 0], [-3, 0], [-4, -1], [4, 1]]);
+        sp.slice(0, 3).forEach(([a, b]) => S(x + a, y + b, BARREL)); sp.slice(3, 8).forEach(([a, b]) => S(x + a, y + b, CRATE)); if (R.chance(.5)) for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (Math.hypot(a, b) > 1.6 && t[I(x + a, y + b)] === FLOOR && R.chance(.6)) S(x + a, y + b, TALL);
+      } else if (p.type === 'ruin') { const lv = BK[ob[I(x, y)]] === 'dead' ? LAVA : WATER; clear(x, y, 4, 4, 4); for (const [a, b] of [[-3, -3], [3, -3], [-3, 3], [3, 3], [-3, 0], [3, 0], [0, -3]]) if (R.chance(.8)) S(x + a, y + b, R.chance(.45) ? METAL : WALL); for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) if (R.chance(.75)) S(x + a, y + b, lv); S(x, y, METAL, 1); }
+      else { clear(x, y, 2, 1, 2); S(x, y, p.hidden === 'bomb' ? CRACK : p.hidden === 'burn' ? BURN : STAIRS, 1); if (p.type === 'elem') { S(x - 1, y, WALL, 1); S(x + 1, y, WALL, 1); } }
+    }
+    // Chemins : le lieu principal rejoint les quatre passages, donc tout le monde infini est relié
+    const seen = new Uint8Array(N);
+    const road = (sx, sy, gx, gy, dirt) => {
+      const goal = I(gx, gy), s0 = I(sx, sy); let n = 0; _cost.fill(1e9);
+      const push = (k, f) => { let i = n++; while (i) { const p = (i - 1) >> 1; if (_hf[p] <= f) break; _hf[i] = _hf[p]; _hk[i] = _hk[p]; i = p; } _hf[i] = f; _hk[i] = k; };
+      const pop = () => { const top = _hk[0], f = _hf[--n], k = _hk[n]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && _hf[c + 1] < _hf[c]) c++; if (_hf[c] >= f) break; _hf[i] = _hf[c]; _hk[i] = _hk[c]; i = c; } _hf[i] = f; _hk[i] = k; return top; };
+      _cost[s0] = 0; _prev[s0] = -1; push(s0, 0);
+      while (n) {
+        const k = pop(); if (k === goal) break; const x = k % RG, y = (k / RG) | 0;
+        for (let d = 0; d < 4; d++) {
+          if ((d === 0 && y === 0) || (d === 1 && x === RG - 1) || (d === 2 && y === RG - 1) || (d === 3 && x === 0)) continue; const i = k + D4[d]; if (keep[i] && i !== goal) continue; const a = i % RG, b = (i / RG) | 0, v = t[i], edge = (a === 0 || b === 0 || a === RG - 1 || b === RG - 1) && i !== goal ? 4 : 0;
+          const c = _cost[k] + edge + (v === PATH || v === BRIDGE ? .45 : v === WATER || v === LAVA ? 4 : PASS[v] ? 1 + h2(X0 + a, Y0 + b, sd + 20) * 1.1 : 2.6); if (c < _cost[i]) { _cost[i] = c; _prev[i] = k; push(i, c + .45 * (Math.abs(a - gx) + Math.abs(b - gy))); }
+        }
+      }
+      const dig = i => { if (keep[i]) return; seen[i] = 1; const v = t[i]; if (v === WATER || v === LAVA) t[i] = BRIDGE; else if (v !== BRIDGE && v !== PATH) t[i] = dirt ? PATH : PASS[v] ? v : FLOOR; };
+      for (let k = goal; k >= 0; k = _prev[k]) { dig(k); if (dirt && k % RG < RG - 1 && h2(k, 3, sd) > .4 && t[k + 1] !== WATER && t[k + 1] !== LAVA) dig(k + 1); }
+    };
+    const hub = pois[0].type === 'start' ? [pois[0].x, pois[0].y + 1] : front(pois[0]), dirt = pois[0].hidden ? false : true;
+    const G4 = [[RG - 1, this.gate(rx, ry, false), rx, ry, 0], [0, this.gate(rx - 1, ry, false), rx - 1, ry, 0], [this.gate(rx, ry, true), RG - 1, rx, ry, 1], [this.gate(rx, ry - 1, true), 0, rx, ry - 1, 1]];
+    for (const [x, y, a, b, v] of G4) road(hub[0], hub[1], x, y, far < 2.3 || h2(a * 2 + v, b, sd + 24) < .62);
+    pois.forEach((p, i) => { if (i) { const [x, y] = front(p); road(hub[0], hub[1], x, y, dirt && !p.hidden); } });
+    // Poches isolées : les petites sont comblées, les grandes reliées
+    const fill = i => { let a = 0, b = 0; _q[b++] = i; seen[i] = 1; while (a < b) { const k = _q[a++], x = k % RG; for (let d = 0; d < 4; d++) { if ((d === 1 && x === RG - 1) || (d === 3 && x === 0)) continue; const n = k + D4[d]; if (n >= 0 && n < N && !seen[n] && PASSB[t[n]]) { seen[n] = 1; _q[b++] = n; } } } return b; };
+    seen.fill(0); fill(I(...hub));
+    for (let i = 0; i < N; i++) if (!seen[i] && PASSB[t[i]]) { const c = fill(i); let k = c >= 22, g = -1; for (let j = 0; j < c; j++) { if (keep[_q[j]]) k = true; else if (g < 0 || j < c / 2) g = _q[j]; } if (!k || g < 0) { for (let j = 0; j < c; j++) if (!keep[_q[j]]) t[_q[j]] = SOLID; } else road(hub[0], hub[1], g % RG, (g / RG) | 0, false); }
+    // Monstres
+    const groups = [], tier = Math.floor(Math.min(dg, 1) * 3.4 + Math.max(0, dg - 1) * 1.5) + this.ng;
+    const add = (x, y, kinds, n, rad, ex = {}) => { const m = []; for (let i = 0; i < 60 && m.length < n; i++) { const a = x + R.int(-rad, rad), b = y + R.int(-rad, rad); if (a > 0 && b > 0 && a < RG - 1 && b < RG - 1 && MOBWALK.has(t[I(a, b)]) && !m.some(q => q.cx === X0 + a && q.cy === Y0 + b)) m.push({ cx: X0 + a, cy: Y0 + b, x: (X0 + a) * T + 8, y: (Y0 + b) * T + 8, type: R.pick(kinds) }); } if (m.length) groups.push(Object.assign({ id: `${rx},${ry},g${groups.length}`, x: (X0 + x) * T + 8, y: (Y0 + y) * T + 8, tier, m }, ex)); };
+    for (const p of pois) { if (p.type === 'camp') add(p.x, p.y, dg > .6 ? ['gob', 'knight', 'gob', 'wizF'] : dg > .3 ? ['gob', 'gob', 'spit', 'knight'] : ['gob', 'gob', 'slime'], first ? 3 : 4 + Math.round(Math.min(dg, 1.5) * 2), 3, { camp: p.id }); if (p.type === 'ruin') add(p.x, p.y, ['wizE', 'skel', 'slimeE', 'skel'], 3, 4, { camp: p.id }); }
+    for (let gy = 3; gy < RG - 8; gy += 14) for (let gx = 3; gx < RG - 8; gx += 14) { const x = gx + R.int(1, 10), y = gy + R.int(1, 10); if (!R.chance(.72) || pois.some(p => Math.hypot(p.x - x, p.y - y) < (p.type === 'start' ? 15 : 9))) continue; const kinds = dg < .13 ? ['slime', 'slime', 'bat'] : R.shuffle(BIOME_ENEMIES[BK[ob[I(x, y)]]]).slice(0, 2); add(x, y, kinds, 2 + Math.floor(Math.min(dg, 1.4) * 2 + R.n() * 1.8), 3); }
+    for (const p of pois) { p.x += X0; p.y += Y0; }
+    return { rx, ry, t, base: t.slice(), b1, b2, mx, el, ob, pois, groups, hub: [hub[0] + X0, hub[1] + Y0] };
+  }
+  front(p) { return p.type === 'tower' || p.type === 'camp' || p.type === 'ruin' ? [p.x, p.y + 2] : [p.x, p.y + 1]; }
+  // Lieu de quête, avec ses coordonnées exactes
+  place(q) { return q && this.region(q.rx, q.ry).pois.find(p => p.type === q.type && p.n === q.n && p.lvl === q.lvl && p.el === q.el); }
+  dungeonPoi(n) { if (n < 4) return this.place(this.quest.find(q => q.n === n)); const s = this.side[n]; return s && this.region(s.rx, s.ry).pois.find(p => p.n === n); }
+}
+const genWorld = (seed, ng = 0) => new World(seed, ng);
 function flood(t, sx, sy, ok) {
   const seen = new Uint8Array(COLS * ROWS), q = [[sx, sy]]; seen[at(sx, sy)] = 1;
   while (q.length) { const [x, y] = q.pop(); for (const d in DIRS) { const a = x + DIRS[d][0], b = y + DIRS[d][1]; if (a < 0 || b < 0 || a >= COLS || b >= ROWS || seen[at(a, b)] || !ok(t[at(a, b)])) continue; seen[at(a, b)] = 1; q.push([a, b]); } }
   return seen;
 }
-function reconnect(t, from, to, dig) {
-  const keep = new Set([WALL, STAIRS, GATE, CRACK, BURN]), cost = new Float32Array(COLS * ROWS).fill(1e9), prev = {}, q = [from]; cost[at(...from)] = 0;
-  while (q.length) {
-    q.sort((a, b) => cost[at(...b)] - cost[at(...a)]); const [x, y] = q.pop();
-    for (const d in DIRS) {
-      const a = x + DIRS[d][0], b = y + DIRS[d][1]; if (a < 0 || b < 0 || a >= COLS || b >= ROWS) continue;
-      if ((a === 0 || b === 0 || a === COLS - 1 || b === ROWS - 1) && !WALKABLE.has(t[at(a, b)])) continue;
-      const v = t[at(a, b)]; if (keep.has(v)) continue;
-      const c = cost[at(x, y)] + (WALKABLE.has(v) ? .01 : 1); if (c < cost[at(a, b)] - 1e-6) { cost[at(a, b)] = c; prev[at(a, b)] = [x, y]; q.push([a, b]); }
-    }
-  }
-  for (let c = to; c; c = prev[at(...c)]) if (!WALKABLE.has(t[at(...c)])) dig(...c);
-}
-function genScreen(world, x, y) {
-  const s = world.get(x, y), R = new RNG(hash(world.seed, 2, x, y));
-  const t = new Uint8Array(COLS * ROWS), biome = s.biome;
-  const set = (a, b, v) => { if (a >= 0 && b >= 0 && a < COLS && b < ROWS) t[at(a, b)] = v; };
-  const g = (a, b) => a < 0 || b < 0 || a >= COLS || b >= ROWS ? SOLID : t[at(a, b)];
-  const liquid = biome === 'dead' ? LAVA : WATER;
-  const isStart = s.poi && s.poi.type === 'start';
-  // 1. Motif central
-  const pats = {
-    meadow: ['scatter', 'grid', 'lake', 'clear', 'bushes', 'scatter'], forest: ['dense', 'grid', 'dense', 'scatter', 'bushes'], desert: ['scatter', 'clear', 'ridge', 'scatter'],
-    mount: ['ridge', 'ridge', 'scatter', 'grid'], swamp: ['lake', 'lakes', 'lakes', 'scatter'], snow: ['scatter', 'lake', 'grid', 'ridge'], grave: ['tombs', 'tombs', 'scatter'], dead: ['ridge', 'lakes', 'scatter', 'lake'],
-  };
-  const pat = isStart ? 'clear' : R.pick(pats[biome]);
-  const hx = R.int(4, 6), hy = R.int(7, 9);
-  if (pat === 'scatter' || pat === 'clear') { const n = pat === 'clear' ? 4 : R.int(9, 17); for (let i = 0; i < n; i++) set(R.int(2, 8), R.int(2, 14), R.chance(.6) ? SOLID : ROCK2); }
-  if (pat === 'dense') for (let i = 0; i < 42; i++) set(R.int(1, 9), R.int(1, 15), R.chance(.85) ? SOLID : BUSH);
-  if (pat === 'grid' || pat === 'tombs') { const ox = R.int(0, 1), k = pat === 'tombs' ? ROCK2 : R.pick([SOLID, ROCK2, BUSH]); for (let b = 3; b < 15; b += pat === 'tombs' ? 2 : 3) for (let a = 2 + ox; a < 10; a += 2) if (R.chance(.85)) set(a, b, k); }
-  if (pat === 'bushes') for (let i = 0; i < 4; i++) { const a = R.int(1, 7), b = R.int(2, 12), w = R.int(2, 3), h = R.int(2, 3); for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) set(a + u, b + v, R.chance(.8) ? BUSH : TALL); }
-  if (pat === 'ridge') for (let i = 0; i < 3; i++) { let a = R.int(1, 9), b = 3 + i * 4 + R.int(0, 2); const dir = R.chance(.5) ? 1 : -1; for (let k = 0; k < R.int(4, 7); k++) { set(a, b, SOLID); a += dir; if (R.chance(.3)) b += R.pick([-1, 1]); } }
-  if (pat === 'lake' || pat === 'lakes') for (let i = 0; i < (pat === 'lake' ? 1 : 3); i++) {
-    const cx = pat === 'lake' ? 5 : R.int(2, 8), cy = pat === 'lake' ? 8 : R.int(3, 13), rx = pat === 'lake' ? R.int(2, 3) + .4 : R.int(1, 2) + .4, ry = pat === 'lake' ? R.int(3, 4) + .4 : R.int(1, 2) + .4;
-    for (let b = 0; b < ROWS; b++) for (let a = 0; a < COLS; a++) if (((a - cx) / rx) ** 2 + ((b - cy) / ry) ** 2 < 1 + (hash(a, b, world.seed) % 10) / 40) set(a, b, liquid);
-  }
-  // 2. Bordure
-  for (let a = 0; a < COLS; a++) for (let b = 0; b < ROWS; b++) {
-    const e = Math.min(a, b, COLS - 1 - a, ROWS - 1 - b);
-    if (e === 0 || (e === 1 && R.chance(isStart ? .12 : .3))) set(a, b, SOLID);
-  }
-  // 3. Chemins : chaque ouverture rejoint le centre
-  const dig = (a, b) => { const v = g(a, b); if (v === WATER || v === LAVA) set(a, b, BRIDGE); else if (v !== BRIDGE) set(a, b, PATH); };
-  const carve = (a, b) => {
-    const first = Math.abs(a - hx) > Math.abs(b - hy);
-    let guard = 60;
-    // On quitte d'abord le bord : longer la bordure ouvrirait une fausse sortie
-    dig(a, b); a = clamp(a, 1, COLS - 2); b = clamp(b, 1, ROWS - 2);
-    while ((a !== hx || b !== hy) && guard--) {
-      dig(a, b);
-      const horiz = b === hy ? true : a === hx ? false : R.chance(first ? .7 : .3);
-      if (horiz) a += Math.sign(hx - a); else b += Math.sign(hy - b);
-      dig(a, b);
-    }
-    dig(hx, hy);
-  };
-  for (const d in s.dirs) {
-    const [p, q] = s.dirs[d], m = (p + q) >> 1;
-    for (let k = p; k <= q; k++) for (let e = 0; e < 2; e++) { const [a, b] = d === 'n' ? [k, e] : d === 's' ? [k, ROWS - 1 - e] : d === 'w' ? [e, k] : [COLS - 1 - e, k]; set(a, b, FLOOR); }
-    const [a, b] = d === 'n' ? [m, 0] : d === 's' ? [m, ROWS - 1] : d === 'w' ? [0, m] : [COLS - 1, m];
-    carve(a, b);
-  }
-  // 4. Lieu particulier
-  const objs = []; let stairs = null;
-  const p = s.poi;
-  if (p && p.type !== 'start') {
-    const sx = R.int(3, 7), sy = R.int(3, 5);
-    const big = p.type === 'dungeon';
-    for (let b = -1; b <= 2; b++) for (let a = -1; a <= 1; a++) if (sx + a > 0 && sx + a < COLS - 1 && g(sx + a, sy + b) !== PATH) set(sx + a, sy + b, FLOOR);
-    let a = sx, b = sy + 1, guard = 60; while ((a !== hx || b !== hy) && guard--) { dig(a, b); if (b !== hy) b += Math.sign(hy - b); else a += Math.sign(hx - a); }
-    if (big) { set(sx - 1, sy, WALL); set(sx + 1, sy, WALL); set(sx - 1, sy - 1, WALL); set(sx, sy - 1, WALL); set(sx + 1, sy - 1, WALL); set(sx, sy, p.n === 3 ? GATE : STAIRS); }
-    else set(sx, sy, p.hidden === 'bomb' ? CRACK : p.hidden === 'burn' ? BURN : STAIRS);
-    stairs = [sx, sy];
-  }
-  // Le lieu a pu couper un chemin : on recreuse au plus court en le contournant
-  for (const d in s.dirs) { const [p0, q0] = s.dirs[d], m = (p0 + q0) >> 1; reconnect(t, d === 'n' ? [m, 0] : d === 's' ? [m, ROWS - 1] : d === 'w' ? [0, m] : [COLS - 1, m], [hx, hy], dig); }
-  if (isStart) { for (let b = 5; b < 10; b++) for (let a = 3; a < 8; a++) if (g(a, b) !== PATH) set(a, b, FLOOR); }
-  // 5. Tout ce qui est inaccessible devient plein (les buissons et trésors cachés se traversent)
-  const ok = v => WALKABLE.has(v) || v === BUSH || v === CRACK || v === BURN || v === GATE;
-  const reach = flood(t, hx, hy, ok);
-  for (let i = 0; i < t.length; i++) if (ok(t[i]) && !reach[i]) t[i] = SOLID;
-  // 6. Décor
-  for (let i = 0; i < t.length; i++) if (t[i] === FLOOR) { const r = R.n(); if (r < .07) t[i] = TALL; else if (r < .13) t[i] = FLOWER; else if (r < .15 && !isStart) t[i] = BUSH; }
-  // 7. Ennemis
-  const spawns = [];
-  const danger = s.dist / world.maxD;
-  if (!isStart) {
-    const n = Math.min(7, 2 + Math.floor(danger * 3.5 + R.n() * 2)), tier = Math.floor(danger * 3.2) + world.ng;
-    const cells = [];
-    for (let b = 3; b < ROWS - 3; b++) for (let a = 2; a < COLS - 2; a++) if (WALKABLE.has(t[at(a, b)]) && t[at(a, b)] !== STAIRS) cells.push([a, b]);
-    const kinds = R.shuffle(BIOME_ENEMIES[biome]).slice(0, 2);
-    if (s.dist <= 2) { kinds[0] = 'slime'; kinds[1] = R.pick(['slime', 'bat', 'spit']); }
-    for (const [a, b] of R.shuffle(cells).slice(0, n)) spawns.push({ type: R.pick(kinds), x: a * T + 8, y: b * T + 8, tier });
-  }
-  return { id: `o:${x},${y}`, kind: 'over', x, y, biome, tiles: t, spawns, objs, stairs, poi: p, exits: s.dirs, light: 1, hub: [hx, hy], danger };
-}
+// Surface jouable : le monde infini vu comme une salle
+function overRoom(world) { return { id: 'over', kind: 'over', inf: true, light: 1, x: 0, y: 0, get: (x, y) => world.get(x, y), put: (x, y, v) => world.set(x, y, v) }; }
+// Salle fermée (donjon ou grotte)
+function boxRoom(o) { o.w = COLS; o.h = ROWS; o.get = (x, y) => x < 0 || y < 0 || x >= COLS || y >= ROWS ? -1 : o.tiles[at(x, y)]; o.put = (x, y, v) => { o.tiles[at(x, y)] = v; }; return o; }
 
 // --- Donjons ----------------------------------------------------------------
 const DN = 7;
-const DUN_ITEMS = ['boom', 'bow', 'staff', 'cont'];
-const DUN_ENEMIES = [['slime', 'bat', 'skel', 'gob'], ['skel', 'bat', 'spit', 'slimeR', 'gob'], ['knight', 'wiz', 'skel', 'slimeR', 'bat'], ['knight', 'wiz', 'slimeK', 'skel', 'bat']];
+const DUN_ITEMS = ['wind', 'ice', 'elec', 'cont'];
+const DUN_ENEMIES = [['slime', 'bat', 'skel', 'gob'], ['skel', 'slimeE', 'spit', 'slimeR', 'gob'], ['knight', 'wizI', 'skel', 'slimeF', 'slimeI'], ['knight', 'wizF', 'slimeK', 'wizE', 'skel']];
+// Un donjon de quête (0 à 3) ou un donjon annexe, dont la difficulté suit la distance
+function dunSpec(world, n) {
+  if (n < 4) return { lvl: n, tier: n + world.ng, theme: n === 3 ? 'void' : world.themes[n], boss: n === 3 ? 'king' : world.bossOrder[n], item: DUN_ITEMS[n] };
+  const R = new RNG(hash(world.seed, 61, n)), dg = (world.side[n] || { dg: .5 }).dg; return { lvl: Math.min(2, Math.floor(dg * 2.6)), tier: Math.floor(dg * 3) + world.ng, theme: R.pick(['stone', 'moss', 'ember']), boss: R.pick(['kslime', 'skull', 'golem']), item: 'cont' };
+}
 function genDungeon(world, n) {
   if (world.dun[n]) return world.dun[n];
   for (let tr = 0; ; tr++) { const d = tryDungeon(world, n, hash(world.seed, 3, n, tr)); if (d) return world.dun[n] = d; }
 }
 function tryDungeon(world, n, seed) {
-  const R = new RNG(seed), regions = [2, 3, 3, 4][n], total = [9, 12, 14, 17][n];
+  const sp = dunSpec(world, n), L = sp.lvl, R = new RNG(seed), regions = n > 3 ? 2 : [2, 3, 3, 4][L], total = n > 3 ? 8 + L : [9, 12, 14, 17][L];
   const rooms = new Map(), key = (x, y) => y * DN + x;
   const free = r => Object.keys(DIRS).filter(d => { const x = r.x + DIRS[d][0], y = r.y + DIRS[d][1]; return x >= 0 && y >= 0 && x < DN && y < DN && !rooms.has(key(x, y)); });
   const add = (x, y, reg) => { const r = { x, y, reg, doors: {}, type: 'fight', n: rooms.size }; rooms.set(key(x, y), r); return r; };
@@ -224,32 +230,34 @@ function tryDungeon(world, n, seed) {
   if (rest.length > 2) rest[0].type = 'gems';
   if (rest.length > 4 && n > 0) rest[1].type = 'fairy';
   for (const a of rooms.values()) { a.dark = n > 0 && a.type !== 'entry' && a.type !== 'boss' && a.type !== 'fairy' && R.chance(.25); a.seed = R.int(0, 1e9); }
-  return { n, rooms, get: (x, y) => rooms.get(key(x, y)), entry, boss, theme: n === 3 ? 'void' : world.themes[n], bossType: n === 3 ? 'king' : world.bossOrder[n] };
+  return { n, rooms, get: (x, y) => rooms.get(key(x, y)), entry, boss, theme: sp.theme, bossType: sp.boss, spec: sp };
 }
 function genDunRoom(world, n, x, y, flags) {
-  const D = genDungeon(world, n), r = D.get(x, y), R = new RNG(hash(r.seed, 9));
+  const D = genDungeon(world, n), L = D.spec.lvl, r = D.get(x, y), R = new RNG(hash(r.seed, 9));
   const t = new Uint8Array(COLS * ROWS), liquid = D.theme === 'ember' ? LAVA : WATER;
   const set = (a, b, v) => { t[at(a, b)] = v; };
   for (let b = 0; b < ROWS; b++) for (let a = 0; a < COLS; a++) if (a === 0 || b === 0 || a === COLS - 1 || b === ROWS - 1) set(a, b, WALL);
-  const pats = ['empty', 'pillars', 'grid', 'moat', 'diag', 'bars', 'ring', 'pots', 'cross', 'corners'];
+  const pats = ['empty', 'pillars', 'grid', 'moat', 'diag', 'bars', 'ring', 'pots', 'cross', 'corners', 'canal', 'depot'];
   let pat = r.type === 'entry' ? 'pillars' : r.type === 'boss' ? 'empty' : r.type === 'fairy' ? 'ring' : R.pick(pats);
-  const base = t.slice();
+  const base = t.slice(), open = v => v === FLOOR || v === POT || v === CRATE || v === BARREL;
   for (let tr = 0; tr < 6; tr++) {
     t.set(base);
     // quart de salle, puis symétrie
-    const m = (a, b, v) => { for (const [u, w] of [[a, b], [10 - a, b], [a, 16 - b], [10 - a, 16 - b]]) set(u, w, v); };
-    if (pat === 'pillars') { m(3, 4, BLOCK); if (R.chance(.5)) m(2, 7, BLOCK); }
-    if (pat === 'grid') for (let b = 3; b <= 7; b += 2) for (let a = 2; a <= 4; a += 2) m(a, b, BLOCK);
-    if (pat === 'moat') { for (let b = 4; b <= 6; b++) for (let a = 2; a <= 3; a++) m(a, b, liquid); }
-    if (pat === 'diag') { m(2, 3, BLOCK); m(3, 4, BLOCK); m(4, 5, BLOCK); }
-    if (pat === 'bars') { for (let a = 1; a <= 3; a++) m(a, 4, BLOCK); m(4, 7, BLOCK); }
-    if (pat === 'ring') { for (let a = 3; a <= 4; a++) m(a, 5, liquid); m(3, 6, liquid); m(3, 7, liquid); }
-    if (pat === 'pots') { m(1, 1, POT); m(2, 1, POT); m(1, 2, POT); m(3, 5, POT); }
-    if (pat === 'cross') { m(4, 6, BLOCK); m(4, 5, BLOCK); m(3, 6, BLOCK); m(2, 6, liquid); }
-    if (pat === 'corners') { m(1, 1, liquid); m(2, 1, liquid); m(1, 2, liquid); m(2, 2, liquid); m(1, 3, liquid); m(4, 4, BLOCK); }
-    if (pat !== 'pots' && R.chance(.4) && r.type !== 'boss') for (const [a, b] of [[1, 1], [9, 1], [1, 15], [9, 15]]) if (t[at(a, b)] === FLOOR && R.chance(.6)) set(a, b, POT);
-    const reach = flood(t, 5, 8, v => v === FLOOR || v === POT);
-    if (t[at(5, 8)] === FLOOR && reach[at(5, 1)] && reach[at(5, 15)] && reach[at(1, 8)] && reach[at(9, 8)]) break;
+    const m = (a, b, v) => { for (const [u, w] of [[a, b], [10 - a, b], [a, 22 - b], [10 - a, 22 - b]]) set(u, w, v); };
+    if (pat === 'pillars') { m(3, 5, BLOCK); m(3, 9, BLOCK); if (R.chance(.5)) m(2, 7, METAL); }
+    if (pat === 'grid') for (let b = 3; b <= 9; b += 3) for (let a = 2; a <= 4; a += 2) m(a, b, R.chance(.2) ? METAL : BLOCK);
+    if (pat === 'moat') for (let b = 4; b <= 8; b++) for (let a = 2; a <= 3; a++) m(a, b, liquid);
+    if (pat === 'diag') for (let k = 0; k < 4; k++) m(1 + k, 3 + k * 2, k === 2 ? CRATE : BLOCK);
+    if (pat === 'bars') { for (let a = 1; a <= 3; a++) m(a, 5, BLOCK); m(4, 9, BLOCK); m(1, 8, BARREL); }
+    if (pat === 'ring') { for (let a = 3; a <= 4; a++) m(a, 7, liquid); for (let b = 8; b <= 10; b++) m(3, b, liquid); }
+    if (pat === 'pots') { for (const [a, b] of [[1, 1], [2, 1], [1, 2], [3, 6], [1, 9]]) m(a, b, R.chance(.7) ? POT : CRATE); }
+    if (pat === 'cross') { m(4, 8, BLOCK); m(4, 7, BLOCK); m(3, 8, BLOCK); m(2, 8, liquid); m(2, 4, BARREL); }
+    if (pat === 'corners') { for (const [a, b] of [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [1, 3], [1, 4]]) m(a, b, liquid); m(4, 6, METAL); }
+    if (pat === 'canal') { for (let a = 1; a <= 3; a++) { m(a, 6, liquid); m(a, 7, liquid); } m(2, 3, METAL); }
+    if (pat === 'depot') { m(1, 3, CRATE); m(2, 3, CRATE); m(1, 4, BARREL); m(3, 8, BARREL); m(4, 5, CRATE); }
+    if (pat !== 'pots' && R.chance(.4) && r.type !== 'boss') for (const [a, b] of [[1, 1], [9, 1], [1, 21], [9, 21]]) if (t[at(a, b)] === FLOOR && R.chance(.6)) set(a, b, POT);
+    const reach = flood(t, 5, MY, open);
+    if (t[at(5, MY)] === FLOOR && reach[at(5, 1)] && reach[at(5, 21)] && reach[at(1, MY)] && reach[at(9, MY)]) break;
     pat = 'empty';
   }
   const id = `d${n}:${x},${y}`;
@@ -261,24 +269,23 @@ function genDunRoom(world, n, x, y, flags) {
     doors[d] = k;
     set(a, b, k === 'locked' ? LOCKED : k === 'boss' ? BOSSD : k === 'bomb' ? CRACK : OPEN);
   }
-  const spawns = [], tier = n + world.ng;
+  const spawns = [], tier = D.spec.tier;
   const cells = [];
-  for (let b = 3; b < ROWS - 3; b++) for (let a = 2; a < COLS - 2; a++) if (t[at(a, b)] === FLOOR && Math.hypot(a - 5, b - 8) > 1.5) cells.push([a, b]);
+  for (let b = 3; b < ROWS - 3; b++) for (let a = 2; a < COLS - 2; a++) if (t[at(a, b)] === FLOOR && Math.hypot(a - 5, b - MY) > 1.5) cells.push([a, b]);
   if (!['entry', 'boss', 'fairy'].includes(r.type)) {
-    const cnt = r.type === 'gems' ? 2 : R.int(3, 4 + Math.min(2, n)), kinds = R.shuffle(DUN_ENEMIES[n]).slice(0, 2);
+    const cnt = r.type === 'gems' ? 2 : R.int(3, 4 + Math.min(2, L)), kinds = R.shuffle(DUN_ENEMIES[L]).slice(0, 2);
     for (const [a, b] of R.shuffle(cells).slice(0, cnt)) spawns.push({ type: R.pick(kinds), x: a * T + 8, y: b * T + 8, tier });
-    if (r.type === 'fight' && R.chance(.3)) for (const [a, b] of [[1, 1], [9, 1], [1, 15], [9, 15]]) if (t[at(a, b)] === FLOOR) spawns.push({ type: 'trap', x: a * T + 8, y: b * T + 8, tier });
+    if (r.type === 'fight' && R.chance(.3)) for (const [a, b] of [[1, 1], [9, 1], [1, 21], [9, 21]]) if (t[at(a, b)] === FLOOR) spawns.push({ type: 'trap', x: a * T + 8, y: b * T + 8, tier });
   }
   const shut = r.type === 'boss' || (['key', 'item', 'bkey'].includes(r.type)) || (r.type === 'fight' && R.chance(.4));
-  return { id, kind: 'dun', dun: n, x, y, biome: D.theme, tiles: t, spawns, objs: [], doors, type: r.type, shut, light: r.dark ? .12 : r.type === 'boss' ? .7 : .62, dark: r.dark, torches: [[2, 0], [8, 0], [2, 16], [8, 16]] };
+  return boxRoom({ id, kind: 'dun', dun: n, x, y, biome: D.theme, tiles: t, spawns, objs: [], doors, type: r.type, shut, light: r.dark ? .12 : r.type === 'boss' ? .7 : .62, dark: r.dark, torches: [[2, 0], [8, 0], [2, 22], [8, 22]] });
 }
 function dunEdge(n, x, y, d) { const a = x + DIRS[d][0], b = y + DIRS[d][1]; const p = [`${x}.${y}`, `${a}.${b}`].sort(); return `e${n}:${p[0]}-${p[1]}`; }
 
-function genCave(world, sx, sy) {
-  const t = new Uint8Array(COLS * ROWS), R = new RNG(hash(world.seed, 5, sx, sy));
-  for (let b = 0; b < ROWS; b++) for (let a = 0; a < COLS; a++) if (a === 0 || b < 2 || a === COLS - 1 || b >= 13 || (R.chance(.35) && (a === 1 || a === 9 || b === 12))) t[at(a, b)] = WALL;
-  for (let b = 11; b < ROWS; b++) t[at(5, b)] = b === ROWS - 1 ? OPEN : FLOOR;
-  for (let a = 2; a < 9; a++) for (let b = 3; b < 12; b++) t[at(a, b)] = FLOOR;
-  const p = world.get(sx, sy).poi;
-  return { id: `c:${sx},${sy}`, kind: 'cave', x: sx, y: sy, biome: 'cave', tiles: t, spawns: [], objs: [], poi: p, light: .6, doors: { s: 'exit' }, torches: [[3, 1], [7, 1]] };
+function genCave(world, p) {
+  const t = new Uint8Array(COLS * ROWS), R = new RNG(hash(world.seed, 5, p.x, p.y));
+  for (let b = 0; b < ROWS; b++) for (let a = 0; a < COLS; a++) if (a === 0 || b < 4 || a === COLS - 1 || b >= 16 || (R.chance(.35) && (a === 1 || a === 9 || b === 15))) t[at(a, b)] = WALL;
+  for (let b = 14; b < ROWS; b++) t[at(5, b)] = b === ROWS - 1 ? OPEN : FLOOR;
+  for (let a = 2; a < 9; a++) for (let b = 5; b < 15; b++) t[at(a, b)] = FLOOR;
+  return boxRoom({ id: 'c:' + p.id, kind: 'cave', x: 0, y: 0, biome: 'cave', tiles: t, spawns: [], objs: [], poi: p, light: .6, doors: { s: 'exit' }, torches: [[3, 3], [7, 3]] });
 }

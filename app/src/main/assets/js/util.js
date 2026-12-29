@@ -2,9 +2,9 @@
 // Constantes partagées, maths, hasard déterministe.
 const TAU = Math.PI * 2;
 const T = 16;                 // taille d'une case
-const COLS = 11, ROWS = 17;   // cases par écran
-const VW = COLS * T;          // largeur logique : 176
-const RH = ROWS * T;          // hauteur d'une salle : 272
+const COLS = 11, ROWS = 23;   // cases d'une salle de donjon
+const VW = COLS * T;          // largeur logique de l'écran : 176
+const RH = ROWS * T;          // hauteur d'une salle : 368
 const RS = 2;                 // échelle de rendu interne
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -33,13 +33,14 @@ class RNG {
   shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = this.int(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 }
 
-// Bruit de valeur lissé, pour les nuances du sol.
-function vnoise(x, y, seed) {
-  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
-  const h = (a, b) => hash(a, b, seed) / 4294967296;
-  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-  return lerp(lerp(h(xi, yi), h(xi + 1, yi), u), lerp(h(xi, yi + 1), h(xi + 1, yi + 1), u), v);
+// Hachage 2D rapide et bruit de valeur lissé
+function h2(a, b, s) { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1103515245); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+function vnoise(x, y, s) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = h2(xi, yi, s), b = h2(xi + 1, yi, s), c = h2(xi, yi + 1, s), d = h2(xi + 1, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
+const fbm = (x, y, s) => vnoise(x, y, s) * .65 + vnoise(x * 2.1, y * 2.1, s + 9) * .35;
 
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; c.g = g; return c; }
 

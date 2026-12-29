@@ -31,9 +31,6 @@ const SRC = {
   key: ['F', '.yyy.', 'yy.yy', 'y...y', 'yy.yy', '.yyy.', '..y..', '..yy.', '..y..', '..yyy'],
   bkey: ['F', 'y.yRy.y', 'yyyyyyy', 'yR...Ry', 'yy...yy', '.yyyyy.', '...y...', '...yyy.', '...y...', '...yyyy', '...y...'],
   bomb: ['F', '......yw.', '.....N.y.', '....NN...', '..DDDD...', '.DwDDDD..', 'DwDDDDDD.', 'DDDDDDDk.', 'DDDDDDkk.', '.DDDDkk..', '..kkkk...'],
-  boom: ['F', 'qqqqqqqq..', 'qwwwwwwqq.', '.qqqqqqwq.', '.....qqwq.', '......qwq.', '......qwq.', '......qwq.', '......qwq.', '......qqq.', '.......q..'],
-  bow: ['F', '..NNN....', '....NNw..', '.....Nw..', '......Nw.', 'yyyyyyNwR', '......Nw.', '.....Nw..', '....NNw..', '..NNN....'],
-  staff: ['F', '......OO..', '.....OyyO.', '.....OyyO.', '...N..OO..', '....NNN...', '....NN....', '...NN.....', '..NN......', '.NN.......', 'NN........'],
   potion: ['F', '..nn..', '..ww..', '..ww..', '.wRRw.', 'wRRRRw', 'wRwRRw', 'wRRRRw', '.wwww.'],
   shield: ['F', 'yyyyyyyyy', 'yBBByBBBy', 'yBBByBBBy', 'yyyyyyyyy', 'yBBByBBBy', '.yBByBBy.', '..yByBy..', '...yyy...', '....y....'],
   cont: ['F', '.yyy...yyy.', 'yRRRy.yRRRy', 'yRwwRyRRRRy', 'yRwRRRRRRry', 'yRRRRRRRRry', '.yRRRRRRry.', '..yRRRRry..', '...yRRry...', '....yry....', '.....y.....'],
@@ -45,8 +42,13 @@ const SRC = {
   seed: ['F', '.OOO.', 'OwOOo', 'OOOOo', 'OOOoo', '.ooo.'],
   bone: ['F', 'WW....WW', 'WWWWWWWW', 'HHWWWWHH', 'HH....HH'],
   orb: ['F', '.vvv.', 'vwwvv', 'vwwvP', 'vvvPP', '.PPP.'],
+  glider: ['H', '......OO', '...OOOyy', '..OyyOyy', '.OyyOOyR', 'OyyOoOyR', 'OyOo.oOy', 'Ooo...oO', 'n......n', '.n.....n', '..n....n', '...nn.n.', '.....nn.'],
+  i_fire: ['F', '....O.....', '...OO..O..', '..OOO.OO..', '..OOyOOO..', '.OOyyOOOo.', '.OyyyyOOo.', '.OywwyyOo.', '.OywwwyOo.', '..OywwyO..', '...OOOO...'],
+  i_water: ['F', '....q.....', '...qqq....', '...qqqq...', '..qwqqqc..', '..qwqqqc..', '.qwqqqqqc.', '.qwqqqqqc.', '.qqqqqqcc.', '..qqqqcc..', '...cccc...'],
+  i_ice: ['F', '....w.....', 'w...w...w.', '.ww.w.ww..', '..wwqww...', '...qwq....', 'wwwwqwwww.', '...qwq....', '..wwqww...', '.ww.w.ww..', 'w...w...w.', '....w.....'],
+  i_elec: ['F', '.....yyyy.', '....yyyy..', '...yyyy...', '..yyyy....', '.yyyyyyy..', '.wwwyyy...', '...yyy....', '..yyy.....', '..yy......', '.yy.......', '.y........'],
+  i_wind: ['F', '....wwww..', '...w....w.', '........w.', 'wwwwwwwww.', '..........', 'wwwwwwwwww', '.........w', '.wwwww...w', '......w.w.', '....ww....'],
   fire: ['F', '...O...', '..OO.O.', '.OOyOO.', '.OyyyO.', 'OOywyyO', 'OyywwyO', '.OywyO.', '..OOO..'],
-  arrow: ['F', 'R........A..', 'RNNNNNNNNAAw', 'R........A..'],
 };
 const LEGS = {
   heroD: [['....nnn..nnn....', '....nnn..nnn....'], ['....nnn..nnn....', '....nnn.........'], ['....nnn..nnn....', '.........nnn....']],
@@ -68,10 +70,9 @@ const unfold = d => d[0] === 'H' ? d.slice(1).map(r => r + [...r].reverse().join
 const SPR = {};
 const SWAPS = {
   slimeR: ['slime', { G: '#ff6a5c', g: '#b8323c' }], slimeB: ['slime', { G: '#5cb8ff', g: '#2f68c8' }], slimeK: ['slime', { G: '#a070e0', g: '#5a34a0' }],
-  batR: null, gobR: ['gob', { E: '#e0705a', C: '#4a4a7a' }], skelR: ['skel', { W: '#ffc0a0', H: '#d07060' }], knightR: ['knight', { A: '#d8a040', a: '#96602a', R: '#4a86e8' }],
-  wizR: ['wiz', { V: '#c8323c', v: '#ff8a5c' }], spitB: ['spit', { O: '#58a8e8', o: '#2f68b0', L: '#8ce0c8' }], wormR: ['worm', { M: '#d85a6a', d: '#8a2a4a' }],
+  gobR: ['gob', { E: '#e0705a', C: '#4a4a7a' }], skelR: ['skel', { W: '#ffc0a0', H: '#d07060' }], knightR: ['knight', { A: '#d8a040', a: '#96602a', R: '#4a86e8' }],
+  slimeF: ['slime', { G: '#ff8a3c', g: '#d0402c', w: '#fff0a0' }], slimeI: ['slime', { G: '#a8e4ff', g: '#5ca8e0' }], slimeE: ['slime', { G: '#ffe45c', g: '#c89a20' }], wizF: ['wiz', { V: '#c8323c', v: '#ff8a5c' }], wizI: ['wiz', { V: '#3a8ed0', v: '#c8f0ff' }], wizE: ['wiz', { V: '#c08a1c', v: '#fff08a' }], spitB: ['spit', { O: '#58a8e8', o: '#2f68b0', L: '#8ce0c8' }], wormR: ['worm', { M: '#d85a6a', d: '#8a2a4a' }],
   sword2: ['sword', { w: '#c8f8ff', A: '#5cd0f0', a: '#2f88c0', y: '#e8e8f0' }], sword3: ['sword', { w: '#fffbd0', A: '#ffd24a', a: '#f08a2c', y: '#f0405a' }],
-  flower: null,
 };
 function initSprites() {
   for (const k in SRC) {
@@ -80,6 +81,8 @@ function initSprites() {
     else SPR[k] = buildSprite(rows);
   }
   for (const k in SWAPS) if (SWAPS[k]) SPR[k] = buildSprite(unfold(SRC[SWAPS[k][0]]), SWAPS[k][1]);
+  // Cycles de marche fabriqués à partir de la pose de repos : une jambe se lève, l'autre pousse
+  for (const [k, n] of [['gob', 2], ['skel', 2], ['knight', 2], ['spit', 2], ['wiz', 0]]) if (n) for (const f of [1, 2]) { const r = unfold(SRC[k]), w = r[0].length, h = r.length, mid = w / 2, o = r.map(q => q.split('')); for (let x = 0; x < w; x++) if ((x < mid) === (f === 1)) { for (let y = h - n; y < h; y++) o[y][x] = y === h - n ? r[h - 1][x] : '.'; } SPR[k + '_' + f] = buildSprite(o.map(q => q.join(''))); }
   SPR.kslime = buildKingSlime();
   SPR.shadow = {};
 }

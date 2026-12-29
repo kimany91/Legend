@@ -19,7 +19,7 @@ const GLYPH = (() => {
 })();
 const ACC = { É: ['E', [[2, -2], [1, -1]]], È: ['E', [[1, -2], [2, -1]]], Ê: ['E', [[1, -1], [2, -2], [3, -1]]], À: ['A', [[1, -2], [2, -1]]], Â: ['A', [[0, -1], [1, -2], [2, -2], [3, -1]]], Ù: ['U', [[1, -2], [2, -1]]], Û: ['U', [[0, -1], [1, -2], [2, -2], [3, -1]]], Ô: ['O', [[0, -1], [1, -2], [2, -2], [3, -1]]], Î: ['I', [[-1, -1], [0, -2], [1, -1]]], Ï: ['I', [[-1, -2], [1, -2]]], Ç: ['C', [[2, 5], [1, 6]]] };
 
-function textW(s) { let w = 0; for (const ch of s) { const a = ACC[ch]; w += (GLYPH[a ? a[0] : ch] || GLYPH['?'])[0].length + 1; } return Math.max(0, w - 1); }
+function textW(s) { let w = 0; for (const ch of String(s).toUpperCase()) { const a = ACC[ch]; w += (GLYPH[a ? a[0] : ch] || GLYPH['?'])[0].length + 1; } return Math.max(0, w - 1); }
 const _tc = new Map();
 function textCanvas(s, col, out) {
   const k = s + '|' + col + '|' + out;
