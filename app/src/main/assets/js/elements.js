@@ -25,7 +25,7 @@ const EL = {
   hot(x, y) { return this.fire.has(TK(x, y)) || (G.tile(x, y) === FIREPIT && this.pit(x, y)); },
   react(k, x, y, sc = 1) {
     const r = RX[k]; if (FX.now - this.lab < .22) return; this.lab = FX.now; FX.num(x, y - 14, r[0], r[1], 1.5 * sc); const S = G.S; if (!S.rx) S.rx = {};
-    if (!S.rx[k]) { S.rx[k] = 1; const n = Object.keys(S.rx).length; G.banner = { s: r[0], t: 0, d: 2.2, sub: 'Réaction ' + n + ' sur ' + Object.keys(RX).length }; AU.play('secret'); S.gems = Math.min(999, S.gems + 5); FX.num(x, y - 28, '+5', '#46d8e8'); G.rxN = n; }
+    if (!S.rx[k]) { S.rx[k] = 1; G.banner = { s: r[0], t: 0, d: 2.2 }; AU.play('secret'); S.gems = Math.min(999, S.gems + 5); FX.num(x, y - 28, '+5', '#46d8e8'); }
   },
   // --- Cases ---
   ignite(x, y, gen = 0, foe = false) {
@@ -44,7 +44,7 @@ const EL = {
   thaw(k) { const i = this.ice.get(k), x = tkx(k), y = tky(k); if (i) { this.ice.delete(k); G.put(x, y, i.v); } else if (G.tile(x, y) === ICE) G.put(x, y, WATER); },
   // Effet d'un élément sur une zone, en pixels
   area(el, X, Y, r, o = {}) {
-    PUZ.el(el, X, Y, r, o); PAY.el(el, X, Y, r);
+    PUZ.el(el, X, Y, r, o); PAY.el(el, X, Y, r); MAT.el(el, X, Y, r, o);
     let hot = 0, any = false; const x0 = Math.floor((X - r) / T), x1 = Math.floor((X + r) / T), y0 = Math.floor((Y - r) / T), y1 = Math.floor((Y + r) / T);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const cx = x * T + 8, cy = y * T + 8; if (Math.hypot(cx - X, cy - Y) > r + 5) continue; const v = G.tile(x, y), k = TK(x, y), f = this.fire.get(k); if (v === -1) continue;
@@ -66,7 +66,7 @@ const EL = {
   shock(cx, cy, dmg, friend) {
     let s = null; for (const [a, b] of [[0, 0], ...NB]) if (this.conductive(cx + a, cy + b)) { s = [cx + a, cy + b]; break; } if (!s) return false;
     const cells = [], seen = new Set([TK(...s)]), q = [[...s, 0]]; while (q.length && cells.length < 60) { const [x, y, d] = q.shift(); cells.push([x, y, d]); if (d < 9) for (const [a, b] of NB) { const k = TK(x + a, y + b); if (!seen.has(k) && this.conductive(x + a, y + b)) { seen.add(k); q.push([x + a, y + b, d + 1]); } } }
-    this.arcs.push({ cells, t: 0, d: .55 }); PUZ.shock(cells); AU.play('zap'); FX.flash('#fff8b0', .25); let n = 0;
+    this.arcs.push({ cells, t: 0, d: .55 }); PUZ.shock(cells); MAT.shock(cells); AU.play('zap'); FX.flash('#fff8b0', .25); let n = 0;
     for (const e of G.ents) if (e.hittable && !e.shk) { const x = Math.floor(e.x / T), y = Math.floor((e.y + 4) / T); if (cells.some(c => Math.abs(c[0] - x) + Math.abs(c[1] - y) < 1)) { e.shk = true; hitEnemy(e, dmg, rnd(TAU), { el: 'elec', noImpact: true, pierce: true, kb: .3, cond: true }); n++; } } for (const e of G.ents) e.shk = false;
     if (!friend) { const p = G.p, x = Math.floor(p.x / T), y = Math.floor((p.y + 4) / T); if (cells.some(c => c[0] === x && c[1] === y)) hurtPlayer(1, rnd(TAU), { el: 'elec' }); }
     if (n) this.react('cond', cells[0][0] * T + 8, cells[0][1] * T + 8); return true;

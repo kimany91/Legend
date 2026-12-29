@@ -95,6 +95,6 @@ function drawSite(g, w, p, nt, still) {
 }
 const SITE = {
   near(cx, cy, m, f) { if (G.room.kind !== 'over') return; const w = G.world, a = Math.floor((cx - m) / T / RG), b = Math.floor((cy - m) / T / RG), c = Math.floor((cx + VW + m) / T / RG), d = Math.floor((cy + VH + 150) / T / RG); for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) if (w.has(x, y)) for (const p of w.region(x, y).pois) if (p.th) { const X = p.x * T + 8 - cx, Y = p.y * T - cy; if (X > -m && X < VW + m && Y > -50 && Y < VH + 150) f(p); } },
-  tall(L, cx, cy) { const nt = G.night(); this.near(cx, cy, 66, p => { const q = G.p, X = p.x * T + 8, Y = (p.y - 1) * T, hid = Math.abs(q.x - X) < 54 && q.y < Y - 26 && q.y > Y - 118; p.fa = lerp(p.fa === undefined ? 1 : p.fa, hid ? .35 : 1, .14); L.push({ y: Y - 2, d: g => { if (p.fa < .98) g.globalAlpha = p.fa; drawSite(g, G.world, p, nt, p.fa < .9); g.globalAlpha = 1; } }); }); },
-  lights(li, cx, cy) { this.near(cx, cy, 66, p => { for (const [a, b, r] of siteOf(G.world, p).lights) if (r > 15) li(p.x * T + 8 + a, (p.y - 1) * T + b, r * 1.3); }); },
+  tall(L, cx, cy) { const nt = G.night(); this.near(cx, cy, 66, p => { const q = G.p, X = p.x * T + 8, Y = (p.y - 1) * T, hid = Math.abs(q.x - X) < 54 && q.y < Y - 26 && q.y > Y - 118; p.fa = lerp(p.fa === undefined ? 1 : p.fa, hid ? .35 : 1, .14); L.push({ y: Y - 2, d: g => { if (p.fa < .98) g.globalAlpha = p.fa; const o = MAT.site(p); MAT.draw(g, o, q => drawSite(q, G.world, p, o.z && MAT.off(o) ? 0 : nt, p.fa < .9)); g.globalAlpha = 1; } }); }); },
+  lights(li, cx, cy) { this.near(cx, cy, 66, p => { if (!MAT.off(MAT.site(p))) for (const [a, b, r] of siteOf(G.world, p).lights) if (r > 15) li(p.x * T + 8 + a, (p.y - 1) * T + b, r * 1.3); }); },
 };

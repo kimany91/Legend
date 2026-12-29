@@ -106,7 +106,7 @@ class Player {
       // Bombes et tonneaux volent, les tirs repartent
       for (const q of G.projs) if ((q.k === 'bomb' || q.k === 'barrel') && !s.hit.has(q) && this.inArc(q.x, q.y, 5)) { s.hit.add(q); q.vx = Math.cos(s.a) * 330; q.vy = Math.sin(s.a) * 330; q.kick = true; q.t = Math.min(q.t, .3); FX.freeze(.05); FX.star(q.x, q.y, 18, '#ffd24a'); AU.play('clang'); }
       for (const q of G.projs) if (!q.friend && !s.hit.has(q) && !['rock', 'fire', 'bomb'].includes(q.k) && this.inArc(q.x, q.y, 3)) { s.hit.add(q); const sp = Math.hypot(q.vx, q.vy) * 2; q.friend = true; q.dmg = 1 + atk(); q.big = true; q.a = s.a; q.vx = Math.cos(s.a) * sp; q.vy = Math.sin(s.a) * sp; q.t = 0; FX.star(q.x, q.y, 18, '#46d8e8'); FX.freeze(.06); FX.sparks(q.x, q.y, s.a, 8); if (!s.rv) { s.rv = true; FX.num(q.x, q.y - 8, 'RENVOI', '#46d8e8'); } AU.play('clang'); Native.vib(18, 160); }
-      PUZ.blow(this, s); DP.blow(this, s); if (!s.cut && s.t > s.d * .3) { s.cut = true; this.cutAround(s.R - 5, s); }
+      PUZ.blow(this, s); DP.blow(this, s); if (this.inf && !s.mt) { s.mt = 1; const el = this.inf.el, q = [this.x + Math.cos(s.a) * 15, this.y + Math.sin(s.a) * 15]; if (el !== 'water') MAT.el(el, q[0], q[1], 14, { a: s.a }); } if (!s.cut && s.t > s.d * .3) { s.cut = true; this.cutAround(s.R - 5, s); }
     }
     if (s.t >= s.d) this.sw = null;
   }
@@ -142,7 +142,7 @@ class Player {
     AU.play('zap'); FX.flash('#fff8b0', .35); FX.shake(.3, a); FX.freeze(.03); let from = { x: this.x, y: this.y - 6 }; const seen = new Set();
     for (let i = 0; i < 5; i++) { let b = null, bd = i ? 78 : 125; for (const e of G.ents) if (e.hittable && !e.d.invuln && !seen.has(e)) { const d = dist(e, from); if (d < bd && (i || Math.abs(angDiff(angTo(from, e), a)) < 1)) { bd = d; b = e; } } if (!b) break; seen.add(b); EL.zap(from.x, from.y, b.x, b.y - 5, '#fff27a', .26, 3); hitEnemy(b, D * (1.2 - i * .12), angTo(from, b), { el: 'elec', noImpact: true, pierce: true, kb: .4 }); EL.shock(Math.floor(b.x / T), Math.floor((b.y + 4) / T), D * .7, true); from = { x: b.x, y: b.y - 5 }; }
     const pm = !seen.size && PUZ.aim('elec'); if (pm && Math.abs(angDiff(angTo(this, pm), a)) < .5) { EL.zap(from.x, from.y, pm.x, pm.y - 4, '#fff27a', .3, 4); PUZ.hit(pm, pm.z, 'elec'); return; }
-    if (!seen.size) { let X = from.x, Y = from.y; for (let i = 0; i < 14; i++) { X += Math.cos(a) * 8; Y += Math.sin(a) * 8; const cx = Math.floor(X / T), cy = Math.floor(Y / T), v = G.tile(cx, cy); if (EL.conductive(cx, cy)) { EL.shock(cx, cy, D, true); break; } if (v === TALL || v === BUSH || v === BURN || v === BARREL) { EL.ignite(cx, cy); break; } if (blocked(X, Y, 'f')) break; } EL.zap(from.x, from.y, X, Y, '#fff27a', .24, 3); FX.sparks(X, Y, a, 8, EC.elec); }
+    if (!seen.size) { let X = from.x, Y = from.y; for (let i = 0; i < 14; i++) { X += Math.cos(a) * 8; Y += Math.sin(a) * 8; const cx = Math.floor(X / T), cy = Math.floor(Y / T), v = G.tile(cx, cy); const ob = MAT.near(X, Y, 3)[0]; if (ob) { MAT.touch(ob, 'elec', a); break; } if (EL.conductive(cx, cy)) { EL.shock(cx, cy, D, true); break; } if (v === TALL || v === BUSH || v === BURN || v === BARREL) { EL.ignite(cx, cy); break; } if (blocked(X, Y, 'f')) break; } EL.zap(from.x, from.y, X, Y, '#fff27a', .24, 3); FX.sparks(X, Y, a, 8, EC.elec); }
   }
   spr() { const f = this.glide > 0 ? 1 : this.moving ? [0, 1, 0, 2][(this.w | 0) % 4] : 0; return SPR['hero' + this.dir + f]; }
   updScarf(dt) {

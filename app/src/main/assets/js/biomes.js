@@ -54,7 +54,6 @@ const HARD = new Set(['cristal', 'verre', 'os', 'corail', 'rouille', 'jade', 'fo
     BIOME_NAMES[n] = FNOM[f][(i + j * 3) % 4] + ' ' + H.s.replace('’', "'");
   }));
 })();
-const BIOTOT = BK.length;
 // --- La carte des pays : cellules irrégulières, bords ondulés et fondus -------------------------------
 const PAYS = 92;
 Object.assign(World.prototype, {
