@@ -46,9 +46,9 @@ function drawMini(g, x, y, w, h) {
 function drawDun(g, x, y, cw, ch, big) {
   const r = G.room, S = G.S, D = G.world.dun[r.dun];
   for (const q of D.rooms.values()) {
-    const seen = S.vis[`d${r.dun}:${q.x},${q.y}`], X = x + q.x * cw, Y = y + q.y * ch; if (!seen && q.type !== 'boss') { if (big) { g.fillStyle = '#2c2440'; g.fillRect(X, Y, cw - 1, ch - 1); } continue; }
+    const seen = S.vis[`d${r.dun}:${q.x},${q.y}`], X = x + q.x * cw, Y = y + q.y * ch; if (!seen && q.type !== 'boss' && !(DUN.lost > 0 && q.type === (S.bk[r.dun] ? 'key' : 'bkey') && !DUN.took(r.dun, q))) { if (big) { g.fillStyle = '#2c2440'; g.fillRect(X, Y, cw - 1, ch - 1); } continue; }
     g.fillStyle = q.type === 'boss' ? '#b0203c' : '#8c94c8'; g.fillRect(X, Y, cw - 1, ch - 1); if (!big) continue; g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(X, Y, cw - 1, 1);
-    for (const d in q.doors) { const k = q.doors[d]; if (k === 'exit' || k === 'bomb') continue; g.fillStyle = k === 'locked' ? '#ffd24a' : k === 'boss' ? '#f0405a' : '#e8ecff'; const [a, b] = DIRS[d]; g.fillRect(X + (cw - 1) / 2 - 1 + a * (cw / 2 - 1), Y + (ch - 1) / 2 - 1 + b * (ch / 2 - 1), 3, 3); } if (q.type === 'boss') spr(g, SPR.skull, X + cw / 2, Y + ch / 2, { mid: true, sx: .5, sy: .5 });
+    for (const d in q.doors) { const k = q.doors[d]; if (k === 'exit' || k === 'bomb') continue; g.fillStyle = k === 'locked' ? '#ffd24a' : k === 'boss' ? '#f0405a' : '#e8ecff'; const [a, b] = DIRS[d]; g.fillRect(X + (cw - 1) / 2 - 1 + a * (cw / 2 - 1), Y + (ch - 1) / 2 - 1 + b * (ch / 2 - 1), 3, 3); } if (q.type === 'boss') spr(g, SPR.skull, X + cw / 2, Y + ch / 2, { mid: true, sx: .5, sy: .5 }); const lt = !DUN.took(r.dun, q) && ({ key: 'key', bkey: 'bkey', item: 'chest', gems: 'chest' })[q.type]; if (lt) spr(g, SPR[lt], X + cw / 2, Y + ch / 2, { mid: true, sx: .8, sy: .8 });
   }
   if ((G.tt * 2.5 % 1) < .65) { const m = big ? cw * .3 : cw * .25; g.fillStyle = '#fff'; g.fillRect(x + r.x * cw + m, y + r.y * ch + m, cw - 1 - m * 2, ch - 1 - m * 2); }
 }

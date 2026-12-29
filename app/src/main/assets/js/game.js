@@ -57,8 +57,8 @@ const G = {
   // --- Salles ---
   setRoom(r) {
     const S = this.S; if (this.room) EL.settle(); EL.reset(); this.room = r; this.ents = []; this.projs = []; this.drops = []; this.props = []; this.falls = []; this.clear = false; this.say = null; this.boss = null; LATER.length = 0; FX.clear(); Ground.reset(r); SHK.clear(); this.act.clear(); if (r.kind === 'cave') this.banner = null;
-    if (r.kind === 'over') { this.clear = true; return; } if (r.kind === 'cave') { this.setCave(r); return; } S.vis[r.id] = 1;
-    const cleared = S.f['cl:' + r.id]; for (const s of r.spawns) if (!cleared || s.type === 'trap') this.ents.push(new Enemy(s.type, s.x, s.y, s.tier));
+    if (r.kind === 'over') { this.clear = true; return; } if (r.kind === 'cave') { this.setCave(r); return; } DUN.enter(r); S.vis[r.id] = 1;
+    const cleared = S.f['cl:' + r.id]; if (cleared) r.light = Math.max(r.light, .62); for (const s of r.spawns) if (!cleared || s.type === 'trap') this.ents.push(new Enemy(s.type, s.x, s.y, s.tier));
     this.fightN = this.ents.filter(e => !e.d.invuln).length; if (!this.fightN) this.clear = true; const x = VW / 2, y = RH / 2;
     if (cleared || r.type === 'gems') this.roomReward(true); if (r.type === 'fairy') this.props.push({ k: 'fairy', x, y });
     if (r.type === 'boss' && !cleared) { const D = genDungeon(this.world, r.dun), e = new Enemy(D.bossType, VW / 2, 110, 0); e.hp = e.max = Math.round([44, 66, 95, 150][D.spec.lvl] * (1 + .35 * S.ng)); e.appear = 0; e.tm = 1; e.aware = true; this.boss = e; this.ents.push(e); this.clear = false; this.fightN = 1; }
@@ -92,10 +92,10 @@ const G = {
   },
   endSlide() { const t = this.trans, r = this.room; this.p.warp(t.x1, t.y1); this.cam = t.c1; this.thin(); this.trans = null; this.mode = 'play'; this.showZone(); if (r.lock) this.shut(true); if (r.type === 'boss' && !this.S.f['cl:' + r.id]) { this.mode = 'intro'; this.intro = { t: 0, e: this.boss }; AU.play('roar'); FX.shake(.5); } this.save(); },
   shut(on) { const r = this.room; for (const d in r.doors) if (r.doors[d] === 'open') { const [a, b] = DOORPOS[d]; this.put(a, b, on ? SHUT : OPEN); FX.smoke(a * T + 8, b * T + 8, 4); } AU.play('door'); FX.shake(.2); r.lock = on; },
-  onClear() { this.clear = true; const r = this.room, S = this.S; if (r.kind !== 'dun') return; S.f['cl:' + r.id] = 1; if (r.lock) this.shut(false); if (r.type !== 'gems') this.roomReward(false); this.save(); },
+  onClear() { this.clear = true; const r = this.room, S = this.S; if (r.kind !== 'dun') return; S.f['cl:' + r.id] = 1; r.light = Math.max(r.light, .62); if (r.lock) this.shut(false); if (r.type !== 'gems') this.roomReward(false); this.save(); },
   tryDoor(d) {
     const r = this.room, S = this.S, [a, b] = DOORPOS[d], k = r.doors[d]; if (r.lock) return; const n = r.dun;
-    if (k === 'locked') { if (!(S.keys[n] > 0)) { this.nope('Il faut une clé'); return; } S.keys[n]--; } else if (k === 'boss') { if (!S.bk[n]) { this.nope('Il faut la grande clé'); return; } } else return;
+    if (k === 'locked') { if (!(S.keys[n] > 0)) { DUN.need(); return; } S.keys[n]--; } else if (k === 'boss') { if (!S.bk[n]) { DUN.need(true); return; } } else return;
     S.f[dunEdge(n, r.x, r.y, d)] = 1; r.doors[d] = 'open'; this.put(a, b, OPEN); FX.smoke(a * T + 8, b * T + 8, 9); FX.freeze(.07); FX.shake(.3); FX.flash('#ffd24a', .3); AU.play('unlock'); Native.vib(30, 180); this.save();
   },
   nope(s) { if (this.nopeT > 0) return; this.nopeT = 1.3; FX.num(this.p.x, this.p.y - 18, s, '#ffd24a'); AU.play('no'); },
@@ -153,7 +153,7 @@ const G = {
     for (const q of this.projs) { updProj(q, dt); if (this.mode !== 'play') return; } this.projs = this.projs.filter(q => !q.gone); for (const d of this.drops) updDrop(d, dt); this.drops = this.drops.filter(d => !d.gone);
     for (const o of this.props.slice()) { this.touchProp(o, dt); if (this.mode !== 'play') break; } this.props = this.props.filter(o => !o.gone); if (this.mode !== 'play') return;
     if (over) { const aw = this.ents.reduce((n, e) => n + (e.aware && !e.dead ? 1 : 0), 0); this.fightN = aw ? Math.max(this.fightN, aw) : 0; this.aw = aw; this.actT = (this.actT || 0) - dt; if (this.actT <= 0) { this.actT = .35; this.activate(); this.reveal(Math.floor(p.x / T), Math.floor(p.y / T), 12); const b = BK[this.world.info(Math.floor(p.x / T), Math.floor(p.y / T)).b1]; this.zt = b === this.biome ? 0 : (this.zt || 0) + 1; if (this.zt > 5) { this.zt = 0; this.showZone(); } } this.savT = (this.savT || 0) + dt; if (this.savT > 12 && !aw) { this.savT = 0; this.save(); } this.updTowers(dt); if (this.mode !== 'play') return; } else { this.aw = this.ents.filter(e => !e.d.invuln && !e.dead).length; if (!this.clear && !this.bdie && !this.ents.some(e => !e.d.invuln)) this.onClear(); }
-    this.ambient(dt); this.checkExit(); this.tutorial();
+    DUN.tick(dt); this.ambient(dt); this.checkExit(); this.tutorial();
   },
   // --- Caméra ---
   camGoal() { const p = this.p, R = this.raise; if (R) return { x: R.x - VW / 2, y: R.y - VH * .62 }; if (this.room.kind === 'over') return { x: p.x - VW / 2 + Math.cos(p.face) * 10, y: p.y - VH * .5 + Math.sin(p.face) * 14 - 4 }; const m0 = HY + 14, m1 = 44; return { x: 0, y: VH >= RH + m0 + m1 ? -(VH - RH) / 2 : clamp(p.y - VH * .5, -m0, RH - VH + m1) }; },
@@ -231,7 +231,7 @@ const G = {
     cx = Math.round(cx * RS) / RS; cy = Math.round(cy * RS) / RS; this.cx = cx; this.cy = cy; g.save(); g.translate(PAD - cx, PAD - cy); let x0 = Math.floor((cx - PAD) / T), y0 = Math.floor((cy - PAD) / T), x1 = Math.floor((cx + VW + PAD) / T), y1 = Math.floor((cy + VH + PAD) / T); if (!over) { x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(COLS - 1, x1); y1 = Math.min(ROWS - 1, y1); }
     Ground.draw(g, r, cx - PAD, cy - PAD, cx + VW + PAD, cy + VH + PAD); if (over && this.mode === 'play') Ground.ahead(r, cx - 60, cy - 90, cx + VW + 60, cy + VH + 90);
     const LP = over ? null : liquidPal(r); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const v = r.get(x, y); if (v === WATER || v === LAVA) drawLiquidAt(g, LP || (v === LAVA ? BIO.dead.water : waterPal(BK[this.world.bio(x, y)])), x, y, this.tt); }
-    EL.drawLow(g, x0, y0, x1, y1); this.drawPads(g); FX.drawLow(g); for (const o of this.props) if (o.x > cx - 40 && o.x < cx + VW + 40 && o.y > cy - 40 && o.y < cy + VH + 60) drawProp(g, o);
+    EL.drawLow(g, x0, y0, x1, y1); this.drawPads(g); FX.drawLow(g); for (const o of this.props) if (o.x > cx - 40 && o.x < cx + VW + 40 && o.y > cy - 40 && o.y < cy + VH + 60) drawProp(g, o); DUN.draw(g);
     const L = [], see = o => o.x > cx - 40 && o.x < cx + VW + 40 && o.y > cy - 60 && o.y < cy + VH + 70; for (const e of this.ents) if (see(e)) L.push({ y: e.y + 6, d: g => e.draw(g) }); for (const d of this.drops) if (see(d)) L.push({ y: d.y + 2, d: g => drawDrop(g, d) }); if (this.mode !== 'get' && this.mode !== 'dead') L.push({ y: p.glide > 0 ? 1e9 : p.y + 6, d: g => p.draw(g) }); for (const f of this.falls) L.push({ y: f.y, d: g => drawFall(g, f) }); if (over) for (const q of this.towers) if (this.S.tw[q.id]) L.push({ y: (q.y + 2) * T - 2, d: g => this.drawTower(g, q) });
     L.sort((a, b) => a.y - b.y); this.drawTiles(g, r, x0, y0, x1, y1 + 2, L);
     for (const e of this.ents) if (e.orbs && !e.dead) for (const o of e.orbs) spr(g, SPR.fire, o.x, o.y, { mid: true, sx: 1.2, sy: 1.2 }); for (const q of this.projs) drawProj(g, q);
