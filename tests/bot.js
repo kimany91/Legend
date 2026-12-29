@@ -31,6 +31,7 @@ function botMain([seed, god, maxMin]) {
       if (!flown && S().known.fire && S().gems >= G.price()) { let b = null, bd = 1e9; for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const rx = Math.floor(p.x / T / RG) + x, ry = Math.floor(p.y / T / RG) + y, [tx, ty] = G.world.towerAt(Math.floor((rx + 1) / 3), Math.floor((ry + 1) / 3)); if (tx !== rx || ty !== ry) continue; const d = Math.hypot(x, y); if (d < bd) { bd = d; b = G.world.region(rx, ry).pois.find(q => q.type === 'tower'); } } if (b) { const x = b.x * T + 8, y = b.y * T + 8; if (Math.hypot(p.x - x, p.y - y - 30) < 8 && !S().tw[b.id]) return; if (S().tw[b.id] && Math.abs(p.x - x) < 7 && p.y < y + 40) { IN.vy = -1; return; } if (!travel(b.x, b.y + 2)) { log.push('PAS DE CHEMIN vers la tour'); flown = true; } return; } }
       const t = targetDungeon(); if (!t) return; if (!travel(t.x, t.y)) throw new Error('pas de chemin vers ' + JSON.stringify(t) + ' depuis ' + [p.x / T | 0, p.y / T | 0, G.tile(Math.floor(p.x / T), Math.floor(p.y / T)), (frames / 3600).toFixed(1) + 'min', JSON.stringify(G.world.region(Math.floor(p.x / T / RG), Math.floor(p.y / T / RG)).pois.filter(q => Math.abs(q.x - p.x / T) < 9 && Math.abs(q.y - p.y / T) < 9))]); return;
     }
+    if (DP.Z && !DP.Z.done) return;
     if (r.kind === 'dun') { const ex = G.props.find(o => o.k === 'exit'); if (r.type === 'boss' && ex) { go(ex.x, ex.y); return; } const d = dunDir() || dunDir(true); exit(d || 's'); return; }
     exit('s');
   };
@@ -39,6 +40,8 @@ function botMain([seed, god, maxMin]) {
     if (G.mode === 'win') { log.push('VICTOIRE'); break; }
     if (G.mode === 'sky') { if (SKY.st === 'view' && SKY.t > 1) { if (!S().items.glider) { const a = Math.atan2(SKY.Y - 10 - G.p.y, SKY.X - G.p.x); IN.vx = Math.cos(a); IN.vy = Math.sin(a); } else { IN.vx = 0; IN.vy = -1; } } if (SKY.st === 'fly' && !flown) { log.push(`${(frames / 3600).toFixed(1)}min tour, paravoile ${S().items.glider ? 'oui' : 'non'}`); flown = true; route = null; } if (SKY.st === 'fly') { IN.vx = 0; IN.vy = -.5; } }
     if (G.mode === 'dead') { if (G.dt > 2) { log.push('mort ' + G.room.id); G.respawn(); } }
+    // Les énigmes ont leur propre test (enigmes.test.js) : ici, elles cèdent tout de suite
+    if (G.mode === 'play' && DP.Z && !DP.Z.done && DP.Z.t > .5) DP.solve('robot'); if (G.mode === 'talk') VIL.close();
     if (G.mode === 'play' && !G.iris) { think(); if (G.p.hp < ph) dmg += ph - G.p.hp; if (god && G.p.hp < 4) G.p.hp = G.S.maxHp; ph = G.p.hp; if (Math.hypot(G.p.x - lp[0], G.p.y - lp[1]) < .1 && !FX.stop && !FX.imp) stuck++; else stuck = Math.max(0, stuck - 3); lp = [G.p.x, G.p.y]; if (stuck > 90) { wig = 25; wa = Math.random() * 7; stuck = 0; route = null; } }
     if (G.mode === 'play' && S().known.fire && G.aw && Math.random() < .006) { const L = ['fire', 'water', 'ice', 'elec', 'wind', 'bomb'].filter(k => k === 'bomb' ? S().bombs : S().items[k]); if (L.length) G.p.use(L[Math.random() * L.length | 0]); }
     G.update(1 / 60); if (frames % 90 === 0) G.render();

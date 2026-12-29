@@ -63,7 +63,7 @@ class Player {
     if (this.vx || this.vy) { const h = moveBox(this, this.vx * dt, this.vy * dt, 5, 'p'); if (h & 1) this.vx = 0; if (h & 2) this.vy = 0; }
     if (this.moving) { const o = this.w; this.w += dt * 9 * Math.hypot(ix, iy); if ((o | 0) !== (this.w | 0) && (this.w | 0) % 2) { const [cx, cy] = this.cell(), v = G.tile(cx, cy); if (v === TALL) { shakeTile(cx, cy, 0, .6); AU.play('rustle'); FX.part({ x: this.x, y: this.y + 4, vx: rnd(-20, 20), vy: -20, d: .4, c: BIO[BK[G.world.bio(cx, cy)]].hi, s: 1 }); } else { FX.part({ k: 'puff', x: this.x, y: this.y + 6, vx: -ix * 14, vy: -iy * 14 - 4, d: .26, c: EL.isWet(cx, cy) ? '#a8d8f8' : G.room.inf ? BIO[BK[G.world.bio(cx, cy)]].path : '#8a86a0', s: 2 }); AU.play('step', EL.isWet(cx, cy) ? 1 : 0); } } } else this.w = 0;
     if (Math.abs(this.kx) + Math.abs(this.ky) > 4) { moveBox(this, this.kx * dt, this.ky * dt, 5, 'p'); const f = Math.exp(-dt * 10); this.kx *= f; this.ky *= f; }
-    if (this.after && (this.after.t += dt) > .2) this.after = null; this.ground();
+    if (this.after && (this.after.t += dt) > .2) this.after = null; this.unjam(dt); this.ground();
     // Épée
     if (this.sw) this.updSwing(dt);
     else if (G.S.sword && this.swCd <= 0 && !(this.poly > 0)) {
@@ -76,6 +76,8 @@ class Player {
   bonus() { if (this.crit > 0) { this.crit = 0; FX.num(this.x, this.y - 26, 'RIPOSTE !', '#ffd24a', 2); return 2.5; } return 1; }
   nearHeat() { const [x, y] = this.cell(); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (EL.hot(x + a, y + b)) return true; return false; }
   // Le sol se dérobe (glace fondue) : retour au dernier appui sûr
+  // Coincé contre un bord (glace fondue, bloc poussé...) : on glisse vers le milieu de sa case
+  unjam(dt) { if (!boxHit(this.x, this.y, 5, 'p')) { this.jam = 0; return; } const [cx, cy] = this.cell(), dx = cx * T + 8 - this.x, dy = cy * T + 8 - this.y, m = Math.hypot(dx, dy); this.jam = (this.jam || 0) + dt; if (PASS[G.tile(cx, cy)] && m > .1) { const k = Math.min(1, 80 * dt / m); this.x += dx * k; this.y += dy * k; } else if (this.jam > .5 && G.tile(cx, cy) !== WATER && G.tile(cx, cy) !== LAVA) { this.jam = 0; G.unstick(); } }
   ground() { const v = G.tile(...this.cell()); if (v === WATER || v === LAVA) { splash(this.x, this.y, 16); const [x, y] = this.safe; hurtPlayer(1, angTo(this, { x, y }), { el: v === LAVA ? 'fire' : 'water' }); this.warp(x, y); this.vx = this.vy = this.kx = this.ky = 0; this.inv = Math.max(this.inv, 1); } else if (v !== ICE && v !== OBSI && !boxHit(this.x, this.y, 5, 'p')) this.safe = [this.x, this.y]; }
   startDash(a) { if (this.conf > 0) a += Math.PI; if (this.poly > 0) { FX.num(this.x, this.y - 16, 'COT !', '#fff'); FX.burst(this.x, this.y - 4, 7, ['#fff', '#e8e8f0'], { sp: 60, d: .9 }); } const L = this.leech; if (L) { L.shk2 = (L.shk2 || 0) + 1; L.sx = 1.5; if (L.shk2 >= 2) { L.ride = 0; this.leech = null; L.st = 'idle'; L.tm = 1.5; L.stun = 1; L.kx = -Math.cos(a) * 260; L.ky = -Math.sin(a) * 260; L.lau = .4; L.vz = 120; FX.num(this.x, this.y - 22, 'PLOP !', '#ff8ad0', 2); AU.play('pop'); } } this.dash = .17; this.dashA = a; this.dashCd = .46; this.dHit = new Set(); this.pd = false; this.sw = null; this.setFace(a); this.sx = Math.abs(Math.cos(a)) > .7 ? 1.45 : .7; this.sy = Math.abs(Math.cos(a)) > .7 ? .72 : 1.4; FX.smoke(this.x, this.y + 5, 7, undefined, 40, 5); FX.kx -= Math.cos(a) * 2; FX.ky -= Math.sin(a) * 2; AU.play('dash'); Native.vib(8, 70); G.tutDash = true; }
   // Paravoile au sol : la chaleur ou une rafale te soulève

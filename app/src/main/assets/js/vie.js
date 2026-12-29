@@ -16,7 +16,7 @@ const VIL = {
   actor(n, p, o) { const look = villager(n.v, n.sd); return Object.assign({ n, p, v: n.v, id: n.id, home: p.v.houses[n.h], look, d: 'D', flip: false, w: rnd(6), st: 'idle', tm: rnd(.5, 3), path: null, sp: n.v === 'gar' || n.v === 'fil' ? 46 : n.v === 'papi' || n.v === 'mamie' ? 19 : 27, sx: 1, sy: 1, z: 0, vz: 0, emo: null, inn: false, rng: 74, hitT: -99, t: rnd(9) }, o); },
   // Peuple le village où l'on arrive
   settle(p) {
-    this.near = p; this.id = p.id; this.ac = p.v.npcs.map(n => { const H = p.v.houses[n.h], a = this.actor(n, p, { x: H.x * T + 8, y: (H.y + 1) * T + 10 }); a.inn = this.wantsIn(a); if (!a.inn) { const s = this.spot(a), q = G.nearGround(s[0] * T + 8, s[1] * T + 8, 'e'); a.x = q[0]; a.y = q[1]; } return a; });
+    if (this.vu !== p.id) { this.vu = p.id; G.S.seen[p.id] = 1; const s = p.name; G.banner = { s, t: 0, d: 2.6, sub: 'Village ' + ({ bois: 'des bois', neige: 'des neiges', sable: 'des sables', marais: 'du marais', roche: 'des hauteurs', lune: 'de la brume' }[p.v.st] || 'des prairies') }; G.zone = null; } this.near = p; this.id = p.id; this.ac = p.v.npcs.map(n => { const H = p.v.houses[n.h], a = this.actor(n, p, { x: H.x * T + 8, y: (H.y + 1) * T + 10 }); a.inn = this.wantsIn(a); if (!a.inn) { const s = this.spot(a), q = G.nearGround(s[0] * T + 8, s[1] * T + 8, 'e'); a.x = q[0]; a.y = q[1]; } return a; });
     const H = p.v.houses[2 + (p.v.houses[0].sd % (p.v.houses.length - 2))]; this.cat = { x: (p.x + 3) * T, y: (p.y + 4) * T, H, st: 'sit', tm: 3, d: 1, c: ['#e8a040', '#5a5470', '#f0ece0', '#2a2438'][H.sd % 4], pur: 0 }; VOX.want(p.v.npcs.map(n => n.v));
   },
   wantsIn(a) { const t = this.tod(), late = h2(a.n.sd, Math.floor(G.S.time / DAY), 5); if (a.v === 'forge' || a.v === 'shop') return t > .62 && t < .97; if (t > .7 + late * .06 - (a.v === 'gar' || a.v === 'fil' || a.v === 'mamie' ? .08 : 0) && t < .955 + late * .04) return !(a.v === 'f2' && late > .4 && t < .85); if (EL.wx.k === 'storm' && EL.wx.a > .4) return a.v !== 'gar'; if ((EL.wx.k === 'rain' || EL.wx.k === 'snow') && EL.wx.a > .4) return late > .5 && a.v !== 'fil'; return !!a.nap; },
@@ -41,7 +41,7 @@ const VIL = {
   // --- Une image de plus dans la vie du village ---
   update(dt) {
     const p = G.p, r = G.room; this.cool -= dt; this.passT -= dt; this.prompt = null; for (const b of this.bub) b.t += dt; this.bub = this.bub.filter(b => b.t < b.d && !(b.a && b.a.inn)); VOX.update(dt);
-    if (r.kind === 'over') { this.evT -= dt; if (this.evT <= 0) { this.evT = .5; const v = this.village(p.x, p.y); if (v && v.id !== this.id) this.settle(v); else if (!v && this.id) { this.ac = []; this.id = ''; this.near = null; this.cat = null; this.duo = null; } if (this.near) this.watch(); } if (!this.near) return; } else if (!r.house) { if (this.ac.length) this.reset(); return; }
+    if (r.kind === 'over') { this.evT -= dt; if (this.evT <= 0) { this.evT = .5; const v = this.village(p.x, p.y); if (v && v.id !== this.id) this.settle(v); else if (!v && this.id) { this.ac = []; this.id = ''; this.near = null; this.cat = null; this.duo = null; this.vu = ''; } if (this.near) this.watch(); } if (!this.near) return; } else if (!r.house) { if (this.ac.length) this.reset(); return; }
     for (const a of this.ac) this.live(a, dt); if (r.house) this.inside(r, dt); else { this.kitty(dt); this.chat(dt); this.doors(); }
     this.reach(dt);
   },
