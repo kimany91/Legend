@@ -1,15 +1,18 @@
 'use strict';
 // Seconde fournée : les grands, les petits, et ceux qui attendent qu'on s'approche.
 Object.assign(SRC, {
-  surchauffe: ['H', '......yO', '......nn', '.....DDD', '...DDDDD', '..DDwDDD', '.DDwDDDD', '.DDDDDDD', 'DDDyyDDD', 'DDDkyDDD', 'DDDDDDDD', 'DDDDkkkk', '.DDDkOOO', '.DDDDkkk', '..DDDDDD', '...aDDDD', '..aa.aaa', '..kk....'],
-  fondrak: ['H', '.......O', '.....OOO', '....OOOO', 'c...OwkO', 'cc..OOOO', 'ccc.OOyy', 'cqcccOyy', 'cqqccccy', '.cqqcccc', '.ccqqccc', '..cccWWW', '...ccWWW', '....cWWW', '.....ccc', '....yy.y'],
-  rocaille: ['H', '....HHHH', '...HSSSS', '..HSSSSS', '..SSSSSS', '..SkkkSS', '..SkOkSS', '..SSSSSS', 'HH.SSkkk', 'SSHSSSSS', 'SSSSSSSS', 'aSSaSSSS', 'aSS.aSSS', '.aa.aSSS', '...HSSa.', '...SSSa.', '...aaaa.'],
+  surchauffe: ['H', '.....yOO', '.....aAA', '.....DDD', '...DDDDD', '..DAADDD', '.DAADDDD', '.DADDDDD', 'DDkkDDDD', 'DDDOkkDD', 'DDDOyODD', 'DDDDDDDD', 'DDkkkkkk', 'DDkyOyOy', 'DDkOOOOO', '.DDkkkkk', '.aDDDDDD', '..aaDDDD', '..kkk...'],
+  fondrak: ['H', '.....O.y', '.....OOy', '....OOOO', '...kkOOO', '...OwkkO', '...OwkOy', '...OOOyy', '..ccOOOy', '.ccccWWW', '.cqccWnW', '.cqqcWWW', '.ccqcWnW', '..cccWWW', '...ccWWW', '....cccc', '....yy..'],
+  rocaille: ['H', '...gLLLL', '..gLGGLL', '..HHHLSS', '..HSSSSS', '..Skkkkk', '..SkOOkk', '..SkkkkS', '..aSSSSS', 'HHHaaaaa', 'HSSSHHSS', 'SSSSHSSS', 'SSaSSSSk', 'SSaaSSkS', 'aSS.aaaa', 'aaa.HSSa', '....SSSa', '....aaaa'],
   bouleroc: ['H', '....HHHH', '..HHSSSS', '.HSSSSSS', '.HSSaSSS', 'HSSSSSSS', 'HSSSSSaa', 'SSSSSSSS', 'SSaSSSSS', 'SSSSSSSS', 'SSSSSaSS', 'aSSSSSSS', '.aSSSaSS', '.aaSSSSS', '...aaaaa'],
-  fourmi: ['H', '.k...', '..k..', '..rRR', '..RwR', 'k.RkR', '.k.RR', 'k..rr', '.kRRR', 'k.RRR', '..rRR', '...rr'],
-  guepe: ['H', '..k..', '...kk', '..yyy', '..wky', 'ww.yy', 'www.k', '.wwyy', '..wkk', '...yy', '...kk', '....y'],
+  fourmi: ['F', '............k..k.', '.............kk..', '............RRRR.', '...RRR.....RRRRRR', '..RwwRR....RRRwkR', '.RRwRRRR.RRRRRwkR', '.RRRRRRrRRRRrRRRR', '.rRRRRr.rRRr.rRk.', '..rrrr.k.rk.k.r..', '......k..k...k...', '.....k...k....k..'],
+  fourmi_1: ['F', '............k..k.', '.............kk..', '............RRRR.', '...RRR.....RRRRRR', '..RwwRR....RRRwkR', '.RRwRRRR.RRRRRwkR', '.RRRRRRrRRRRrRRRR', '.rRRRRr.rRRr.rRk.', '..rrrr.k.rk.k.r..', '.....k...k..k....', '.....k..k....k...'],
+  fourmi_2: ['F', '............k..k.', '.............kk..', '............RRRR.', '...RRR.....RRRRRR', '..RwwRR....RRRwkR', '.RRwRRRR.RRRRRwkR', '.RRRRRRrRRRRrRRRR', '.rRRRRr.rRRr.rRk.', '..rrrr.k.rk.k.r..', '.......k.k....k..', '......k...k...k..'],
+  guepe: ['F', '....www...k.k..', '...wwwqw.k.k...', '...wwqqw.yyyy..', '....wqqwyyyyyy.', '..ykyywkyyywky.', '.yykyykkyyywkyO', 'kyykyykyyyyyyy.', '.Yykyykk.YyykY.', '..YkYY.k.k.....', '......k..k.....'],
+  guepe2: ['F', '..........k.k..', '.........k.k...', '.........yyyy..', '........yyyyyy.', '..ykyyk.yyywky.', '.wwwyykkyyywkyO', 'kwqqwykyyyyyyy.', '.wwqqwkk.YyykY.', '..YwwY.k.k.....', '......k..k.....'],
   ruche: ['H', '......nn', '.....nyy', '...nyyyy', '..nyyyyy', '.nnnnnnn', '.yyyyyyy', 'nyyyyyyy', 'nnnnnnnn', 'yyyyyykk', 'yyyyykkk', 'nnnnnnkk', '.yyyyyyy', '.nnnnnnn', '..yyyyyy', '...nnnnn'],
-  fleurot: ['H', '.......', '.......', '.......', '...RR..', '..RRRRr', '..RRRyy', '...rryY', '..RRRyy', '..RRRRr', '...RR..', '....g.g', '..gGg.g', '...gggg'],
-  gobeuse: ['H', '...R..RR', '..RRRRRR', '.RRwRRRR', 'RRRRRRwR', 'RwRRRRRR', 'RRwkwkwk', 'Rwkkkkkk', 'Rkkkmmmm', 'Rwkkmmmm', 'RRwkwkwk', '.RRRRRRR', '...rrrrr', '......gG', '..GG..gG', '.GGGG.gG', '..ggGGgG', '....gggG'],
+  fleurot: ['H', '.....RRR', '..RR.RRR', '.RRRRrRR', '.RRRrryy', '..RRryyY', '..RRryyY', '.RRRrryy', '.RRRRrRR', '..RR.RRR', '.......g', '.GGG...G', 'GGgGG..G', '.gGGGG.G', '...gggGG'],
+  gobeuse: ['H', '....RRRRRR', '..RRRwwRRR', '.RRRRwwRRR', '.RwRRRRRRw', 'RRRRRRRRRR', 'RRwwwwwwww', 'RwkwkkwkkW', 'wkkkkkkkkk', 'wkkkrrrrrr', 'wkkwkkwkkw', 'RwwwwwwwwW', '.RRRRRRRRR', '..rrRRRRRR', '....rrrrgG', '.GG.....gG', 'GGGGG...gG', 'gGGGGGG.gG', '..gggGGGgG', '......gggg'],
 });
 Object.assign(ED, {
   moblin: { spr: 'gob', hp: 13, dmg: 1, r: 12, ai: 'moblin', lourd: true, nm: 'Moblok', c: ['#c0605c', '#7a3040', '#f0a890', '#e8d8b0'] },
@@ -74,7 +77,7 @@ Object.assign(AI, {
     e.tm -= dt; const d = dist(e, p); if (e.fuit > 0) { e.fuit -= dt; e.go(angTo(p, e), 60, dt); return; } if (d < 30 && p.inv > .3) { e.fuit = rnd(1.2, 1.9); return; } let c = e.suit; while (c && (c.dead || c.gone)) c = e.suit = c.suit; e.sy = 1 + Math.sin(e.t * 26) * .08; if (c && d > 46 && dist(c, e) > 9) e.go(angTo(e, c), 74, dt); else if (!c || d < 46) e.go(angTo(e, p) + Math.sin(e.t * 5 + (e.n || 0) * 2) * .8, d < 46 ? 50 : 58, dt);
   },
   ruche(e, dt) { e.sx = 1 + Math.sin(e.t * 9) * .02; if ((e.bz = (e.bz || 0) - dt) <= 0) { e.bz = rnd(.5, 1.1); e.ab = rnd(TAU); } if (e.burn > 0) { e.hp = 0; e.feu = 1; killEnemy(e, rnd(TAU), e.x, e.y, { quiet: true, el: 'fire' }); } },
-  guepe(e, dt, p) {
+  guepe(e, dt, p) { e.skin = (e.t * 24 | 0) % 2 ? 'guepe2' : null;
     e.tm -= dt; e.vie = (e.vie === undefined ? rnd(8, 10) : e.vie) - dt; e.z = 7 + Math.sin(e.t * 9 + (e.n || 0)) * 3; const d = dist(e, p); if (e.vie <= 0) { e.z += 30 * dt; e.alpha -= dt * 2; e.go(angTo(p, e), 90, dt); if (e.alpha <= 0) { e.gone = true; e.dead = { t: 0, d: 0, hit: new Set(), end: true }; } return; }
     if (e.st === 'pique') { e.go(e.dir, 172, dt); if (e.tm <= 0) { e.st = 'idle'; e.tm = rnd(.7, 1.5); } return; } e.st = 'idle'; if (d < 14 && p.inv > .3) e.tm = Math.max(e.tm, 1); const a = angTo(e, p) + (d < 44 ? 1.6 : .3) * Math.sin(e.t * 2 + (e.n || 0) * 1.9); e.go(a, d < 44 ? 66 : 96, dt); if (e.tm <= 0 && d < 62 && G.tt - (BES.gp || 0) > .35 && p.inv <= .2) { BES.gp = G.tt; e.st = 'pique'; e.tm = .42; e.dir = angTo(e, p); e.flash = .08; AU.play('alert'); }
   },
@@ -108,12 +111,10 @@ Object.assign(SOL, {
 });
 const eventail = (g, e, r, sp, k) => { g.save(); g.translate(e.x, e.y); g.rotate(e.dir); g.fillStyle = '#ff4a4a'; g.globalAlpha = .14 + k * .2; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, -sp, sp); g.fill(); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r * k, -sp, sp); g.fill(); g.restore(); };
 Object.assign(PAINT, {
-  fondrak(g, e, x, y) { if (e.st === 'plante') return; const v = e.st === 'vise' && e.tm < .42, u = v ? -13 : Math.sin(e.t * 10) * 8; for (const s of [-1, 1]) { pp(g, '#1a1226', x + s * 4, y - 9, x + s * 14, y - 13 + u * .6, x + s * (v ? 12 : 26), y - 9 + u, x + s * 11, y - 2); pp(g, '#1f8fb0', x + s * 5, y - 8, x + s * 14, y - 11 + u * .6, x + s * (v ? 11 : 23), y - 8 + u, x + s * 11, y - 3); pl(g, '#46d8e8', 1, x + s * 6, y - 8, x + s * (v ? 11 : 20), y - 8 + u); } },
+  fondrak(g, e, x, y) { if (e.st !== 'plante') ailes(g, 'aile', x, y, e.st === 'vise' && e.tm < .42 || Math.sin(e.t * 10) > 0); },
   surchauffe(g, e, x, y) { const k = e.st === 'charge' ? clamp(e.ch / 2, 0, 1) : 0; if (k) { g.globalAlpha = k * .6; spr(g, SPR.surchauffe, x, y, { flash: 1, tint: '#ff5a2c', sx: e.sx * e.sc, sy: e.sy * e.sc }); g.globalAlpha = 1; } },
   ruche(g, e, x, y) { if (!e.dead) for (let i = 0; i < 3; i++) { const a = e.t * (2 + i * .6) + i * 2.1, X = x + Math.cos(a) * 13, Y = y - 9 + Math.sin(a * 1.7) * 7; rc(g, '#1a1226', X - 1, Y - 1, 3, 3); rc(g, '#ffd24a', X, Y, 2, 1); } },
-  fourmi(g, e, x, y) { const k = Math.sin(e.t * 30); for (const s of [-1, 1]) rc(g, '#1a1226', x + s * 5 - 1, y - 4 + k * s, 3, 1); },
-  guepe(g, e, x, y) { g.globalAlpha = .6; for (const s of [-1, 1]) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x + s * 5, y - 7, 4, 2 + Math.abs(Math.sin(e.t * 50)) * 2, s * -.5, 0, TAU); g.fill(); } g.globalAlpha = 1; },
-  gobeuse(g, e, x, y) { if (G.p.stuck === e) { const a = Math.sin(e.t * 22) * .5; for (const s of [-1, 1]) { rc(g, '#1a1226', x + s * 4 - 2 + a * 4, y - 23 * e.sy - 3, 4, 6); rc(g, '#7a4a2c', x + s * 4 - 1 + a * 4, y - 23 * e.sy - 2, 2, 4); } } },
+  gobeuse(g, e, x, y) { if (G.p.stuck === e) { const a = Math.sin(e.t * 22) * .5; for (const s of [-1, 1]) { rc(g, '#1a1226', x + s * 4 - 2 + a * 4, y - 18 * e.sy - 3, 4, 6); rc(g, '#7a4a2c', x + s * 4 - 1 + a * 4, y - 18 * e.sy - 2, 2, 4); } } },
 });
 Object.assign(BIGD, {
   moblin(g, e, x, y, o) {
