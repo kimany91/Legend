@@ -1,0 +1,11 @@
+// Chaque réplique a-t-elle son enregistrement, lisible, audible et de la bonne durée ? Usage : node tests/voix.test.js [dossier assets]
+const { chromium } = require('playwright'), path = require('path');
+(async () => { const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage(); let bad = 0; p.on('pageerror', e => { bad++; console.log(e.stack); });
+  await p.goto('file://' + path.resolve(process.argv[2] || path.join(__dirname, '../app/src/main/assets')) + '/index.html'); await p.waitForTimeout(300);
+  const r = await p.evaluate(async () => { AU.init(); const V = Object.keys(SAY).filter(k => k !== 'duos'), out = [], J = []; let n = 0, tot = 0;
+    for (const v of V) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/voix/' + v + '.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    for (const v of V) for (const k in SAY[v]) { const L = VOXD[v][k] || []; if (L.length !== SAY[v][k].length) out.push(`${v}.${k} : ${L.length} sons pour ${SAY[v][k].length} répliques`); SAY[v][k].forEach((t, i) => J.push([v, t, L[i]])); }
+    SAY.duos.forEach((d, i) => d.forEach(([v, t], k) => J.push([v, t, VOXD[v].duo[i + ':' + k]])));
+    const one = async ([v, t, c]) => { if (!c) { out.push(`${v} sans voix : ${t}`); return; } try { const a = await AU.ctx.decodeAudioData(VOX.bytes(c[1])), x = a.getChannelData(0); let m = 0; for (let i = 0; i < x.length; i += 7) m = Math.max(m, Math.abs(x[i])); n++; tot += a.duration; if (Math.abs(a.duration - c[0]) > .15) out.push(`${v} durée ${a.duration.toFixed(2)} au lieu de ${c[0]} : ${t}`); if (m < .15) out.push(`${v} presque muet : ${t}`); if (a.duration > 1.2 + t.length * .17) out.push(`${v} trop long : ${t}`); } catch (e) { out.push(`${v} illisible : ${t} ${e}`); } };
+    let i = 0; await Promise.all([1, 2, 3, 4].map(async () => { while (i < J.length) await one(J[i++]); })); return { out, n, total: J.length, min: +(tot / 60).toFixed(1) }; });
+  r.out.slice(0, 30).forEach(l => console.log(l)); console.log(`${r.n}/${r.total} répliques lues, ${r.min} minutes de voix, ${r.out.length} en défaut`); await b.close(); process.exit(bad || r.out.length ? 1 : 0); })();

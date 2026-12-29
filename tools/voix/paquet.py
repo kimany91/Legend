@@ -14,9 +14,9 @@ with ThreadPoolExecutor(3) as P:
     for v in sys.argv[2:] or [k for k in F if k != 'duos']:
         o = {}
         for k, L in F[v].items():
-            o[k] = list(P.map(clip, [(v, t) for t in L])); miss += o[k].count(None)
+            o[k] = list(P.map(clip, [(v, t) for t in L])); miss += o[k].count(None); o[k] = [c or 0 for c in o[k]]
         J = [(f'{i}:{j}', t) for i, S in enumerate(F['duos']) for j, (a, t) in enumerate(S) if a == v]; C = list(P.map(clip, [(v, t) for _, t in J])); miss += C.count(None); o['duo'] = {k: c for (k, _), c in zip(J, C) if c}
-        s = 'VOXD.' + v + ' = ' + json.dumps(o, separators=(',', ':')).replace('null', '0') + ';\n'; open(os.path.join(OUT, v + '.js'), 'w').write(s); print(v, round(len(s) / 1e6, 2), 'Mo', flush=True)
+        s = 'VOXD.' + v + ' = ' + json.dumps(o, separators=(',', ':')) + ';\n'; open(os.path.join(OUT, v + '.js'), 'w').write(s); print(v, round(len(s) / 1e6, 2), 'Mo', flush=True)
 o = ['// Ce que disent les habitants. Fichier fabriqué par tools/voix/paquet.py à partir de tools/voix/repliques.json.', 'const SAY = {']
 for v, c in F.items():
     if v != 'duos': o.append(' %s: {' % v); o += ['  %s: %s,' % (k, json.dumps(l, ensure_ascii=False)) for k, l in c.items()]; o.append(' },')

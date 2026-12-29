@@ -70,6 +70,7 @@ node tests/mobs.test.js       # la mécanique de chaque nouveau monstre
 node tests/enigmes.test.js    # chaque énigme de donjon résolue avec les vraies commandes
 node tests/boss.test.js       # un joueur moyen affronte chaque gardien à chaque niveau
 node tests/village.test.js    # plans, dialogues, forge, boutique, vols, journée des habitants
+node tests/voix.test.js       # chaque réplique a un enregistrement lisible
 node tests/bot.js 11 22 33    # un robot joue des parties entières (Playwright requis)
 ```
 
