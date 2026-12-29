@@ -7,7 +7,7 @@ import numpy as np, soundfile as sf, scipy.signal as ss, num2words
 from supertonic import TTS
 from lib import *; from asr import listen; from emotion import jouer
 # voix, hauteur et timbre, débit, dosage de l'émotion
-CAST = {'h1': ('M1', 1, 1.05, .8), 'h2': ('M4', 1.03, 1.07, .8), 'f1': ('F1', 1, 1.05, .8), 'f2': ('F4', 1, 1.05, .8), 'papi': ('M5', 1.02, .9, .75), 'mamie': ('F5', 1, .9, .7), 'gar': ('F4', 1.2, 1.0, .6), 'fil': ('F2', 1.18, 1.0, .6), 'forge': ('M2', .98, 1.03, .8), 'shop': ('F3', 1.02, 1.08, .8)}
+CAST = {'h1': ('M1', 1, 1.05, .8), 'h2': ('M4', 1.03, 1.07, .8), 'f1': ('F1', 1, 1.05, .8), 'f2': ('F4', 1, 1.05, .8), 'papi': ('M5', 1.02, .9, .75), 'mamie': ('F5', 1, .9, .7), 'gar': ('F4', 1.14, 1.03, .5), 'fil': ('F2', 1.09, 1.0, .5), 'forge': ('M2', .98, 1.03, .8), 'shop': ('F3', 1.02, 1.08, .8)}
 CTX = {'hit': 'colere', 'smash': 'colere', 'arson': 'peur', 'foe': 'peur', 'bomb': 'surprise', 'hen': 'peur', 'chicken': 'surprise', 'caught': 'colere', 'wake': 'surprise', 'spam': 'malice', 'glider': 'surprise', 'saved': 'joie', 'grudge': 'colere', 'home': 'tendre', 'offer': 'fier', 'fix': 'fier', 'up': 'fier', 'ok': 'joie', 'max': 'fier', 'poor': 'triste', 'bye': 'tendre', 'buy': 'joie', 'look': 'malice', 'full': 'surprise', 'eteint': 'joie', 'feu_merci': 'joie', 'feu_toi': 'colere', 'feu_ordre': 'colere', 'feu_jet': 'colere'}
 def humeur(t, k):
     if k in CTX: return CTX[k]
