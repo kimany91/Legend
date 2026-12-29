@@ -20,17 +20,18 @@ Au clavier (navigateur) : flèches ou ZQSD, Espace, Maj, 1 à 6, Échap.
 
 ## Contenu
 
-- **Monde infini** : 11 biomes tirés d'un climat continu (altitude, température, humidité), donc fondus les uns dans les autres.
-- **Éléments** : le feu se propage avec le vent, l'eau éteint et conduit, la glace fait des ponts, la foudre court dans l'eau et le métal, le vent projette et attise. 12 réactions à découvrir.
+- **Monde infini** : 407 biomes tirés d'un climat continu (altitude, température, humidité), donc fondus les uns dans les autres. 36 pays (cristal, bonbon, foudre, papier, lanternes…) croisent les climats, chacun avec sa flore, ses monstres et leurs pouvoirs, et ses monuments gardés.
+- **Éléments** : le feu se propage avec le vent, l'eau éteint et conduit, la glace fait des ponts, la foudre court dans l'eau et le métal, le vent projette et attise. 12 réactions à découvrir. **Tout objet a une matière** : cheminées, lampes, meubles, étals, potagers, torches, entrées de donjon et monuments s'éteignent, brûlent, gèlent, conduisent ou poussent, et les habitants réagissent.
 - **Tours** plus hautes que l'écran, à éveiller contre des gemmes. On marche au sommet et le vrai monde défile sous le rebord, en fausse 3D.
 - **Paravoile** : on saute, on plane, on perd de l'altitude et on finit par toucher terre.
 - **24 structures à énigmes** (cercle de braises, géant enrhumé, coffres menteurs, îlot de lave…) à résoudre avec les éléments. Aucun panneau, aucun objet prêté : on observe, et on revient avec ce qu'il faut. Dont 6 secrets qui cachent des graines : quatre graines rendent tous les objets plus solides.
 - **16 drôles de monstres** qui changent chacun la règle du jeu : coffre qui avale, bombe qu'on renvoie, poule à ne surtout pas frapper, voleur, fossoyeur, sorcière qui transforme en poulet…
 - **Aucun blocage** : une clé perdue est rendue, des flèches dorées guident dans les donjons, un passage s'ouvre si l'on se retrouve enfermé dehors.
 - **Villages** générés un par un, dans 7 architectures selon le climat : maisons où l'on entre, forge qui répare et renforce les objets, marchand, jardins, poules, chat. Les habitants ont leur journée (travail, repas, jeux, sommeil), se parlent entre eux et réagissent aux monstres, au feu, à l'heure, à la météo et à ce que tu viens de faire.
-- **Plus de 2 000 répliques parlées** en français, avec une voix différente par personnage : hommes, femmes, enfants, anciens. La musique s'efface pendant qu'ils parlent. Bouton « Voix » dans les options.
+- **578 conversations à choix** : chaque réponse mène à une suite différente, selon la personne, le lieu et ce que tu as fait.
+- **Plus de 4 000 répliques parlées** en français, jouées avec une émotion, avec une voix différente par personnage : hommes, femmes, enfants, anciens. La musique s'efface pendant qu'ils parlent. Bouton « Voix » dans les options.
 - **Vols** : dans certaines maisons traîne quelque chose à prendre. Encore faut-il ne pas être dans le champ de vision du propriétaire, ou attendre qu'il dorme.
-- **Donjons sans fin**, chacun avec son thème, son plan, ses pièges et ses salles à énigmes, dont la solution est vérifiée à la génération.
+- **Donjons sans fin**, chacun avec son entrée monumentale, son thème, son plan, ses pièges et ses salles à énigmes, dont la solution est vérifiée à la génération.
 - **12 gardiens** avec leurs propres attaques, annoncées avant de partir, et une difficulté qui suit la progression.
 - 4 donjons de quête, donjons oubliés, camps, ruines, sources, secrets.
 - Jour, nuit, pluie, orages, lune de sang qui ranime les monstres.
@@ -45,15 +46,19 @@ Le jeu est en JavaScript pur, sans dépendance ni étape de build, dans `app/src
 
 | Fichier | Rôle |
 | --- | --- |
+| `biomes.js`, `pays.js` | Les 36 pays, leur flore, leurs monstres et leurs monuments |
 | `worldgen.js` | Monde infini par régions de 48 x 48 cases, donjons, grottes |
 | `elements.js` | Feu, eau, glace, foudre, vent, météo et leurs réactions |
+| `matiere.js` | Réaction des meubles, foyers, lampes, décors et façades aux éléments |
 | `sky.js` | Sommet des tours et vol, en perspective du monde réel |
 | `dungeon.js` | Garantie que chaque donjon reste finissable |
 | `puzzles.js` | Structures à énigmes et secrets |
 | `mobs.js` | Les 16 monstres à mécanique propre |
+| `entrees.js` | Façades des donjons, une par thème |
 | `donjons.js`, `enigmes.js`, `boss.js` | Thèmes et plans de donjons, salles à énigmes, gardiens |
 | `village.js`, `vie.js`, `maison.js` | Plans des villages, vie des habitants, intérieurs et dialogues |
-| `repliques.js`, `voix.js`, `voix/` | Textes, lecture des voix, enregistrements (fabriqués par `tools/voix/`) |
+| `dialogues.js`, `dialogue.js` | Conversations à choix et leur déroulement |
+| `repliques.js`, `voix.js`, `voix/` | Phrases lancées en passant, lecture des voix, enregistrements (fabriqués par `tools/voix/`) |
 | `fx.js` | Gel d'image, impact frames, ralenti, secousses, particules |
 | `entities.js` | Ennemis, boss, projectiles, calcul des coups |
 | `player.js` | Contrôles tactiles, épée, ruée |
@@ -69,6 +74,9 @@ node tests/puzzles.test.js    # chaque énigme résolue avec les vrais objets
 node tests/mobs.test.js       # la mécanique de chaque nouveau monstre
 node tests/enigmes.test.js    # chaque énigme de donjon résolue avec les vraies commandes
 node tests/boss.test.js       # un joueur moyen affronte chaque gardien à chaque niveau
+node tests/matiere.test.js    # chaque meuble, foyer, lampe, façade réagit aux éléments
+node tests/biomes.test.js     # 407 biomes, leurs monstres et leurs monuments
+node tests/dialogues.test.js  # chaque conversation se tient et se termine
 node tests/village.test.js    # plans, dialogues, forge, boutique, vols, journée des habitants
 node tests/voix.test.js       # chaque réplique a un enregistrement lisible
 node tests/bot.js 11 22 33    # un robot joue des parties entières (Playwright requis)

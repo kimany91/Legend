@@ -181,7 +181,7 @@ const FAIR = {
     const bs = m => m.type.split('@')[0], easy = bs(L.find(m => !RETORS.has(bs(m)) && m.type !== 'trap' && !m.champ) || { type: tier > 1 ? 'skel' : 'slime' }), out = [];
     for (const m of [...L].sort((p, q) => (q.champ || 0) - (p.champ || 0))) { let k = bs(m); const t0 = k, th = m.type.slice(k.length); if (k === 'trap' || !this.cost(k)) { out.push(m); continue; } if (RETORS.has(k) && !m.champ && --sly < 0) k = easy; if (n && this.cost(k) > b) continue; if (!n && near.length > 1 && this.cost(k) > b) continue; b -= this.cost(k); n++; out.push(k === t0 ? m : Object.assign({}, m, { type: k + (THMOB.has(k) ? th : '') })); } return out;
   },
-  sees(e, m = 6) { return e.x > G.cx + m && e.x < G.cx + VW - m && e.y > G.cy + HY + m && e.y < G.cy + VH - m; },
+  sees(e, m = 6) { const c = G.cam; return e.x > c.x + m && e.x < c.x + VW - m && e.y > c.y + HY + m && e.y < c.y + VH - m; },
   // Demande la parole : renvoie vrai si ce monstre peut lancer son attaque maintenant
   turn(e) {
     if (e.d.boss) return true; if (!this.sees(e) || G.p.stuck || G.p.inv > .25) return false; const t = G.tt, sh = TIREUR.has(e.type), hard = e.tier >= 4, soft = this.calm || G.p.hp <= 2; if (t < this.any) this.any = this.last = -9;

@@ -11,8 +11,12 @@ def clip(a):
     d0, v, t = a; f = os.path.join(d0, v + '_' + hashlib.md5(t.encode()).hexdigest()[:10] + '.wav')
     if not os.path.exists(f): return None
     with wave.open(f) as w: d = w.getnframes() / w.getframerate()
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-c:a', 'libopus', '-b:a', '16k', '-application', 'voip', '-ac', '1', '-map_metadata', '-1', '-f', 'webm', '-'], capture_output=True); assert r.returncode == 0, r.stderr
-    return [round(d, 2), base64.b64encode(r.stdout).decode()]
+    # L'encodage est gardé à côté du son : seules les prises nouvelles ou refaites sont encodées
+    c = f[:-4] + '.webm'
+    if not os.path.exists(c) or os.path.getmtime(c) < os.path.getmtime(f):
+        r = subprocess.run(['ffmpeg', '-v', 'error', '-threads', '1', '-i', f, '-c:a', 'libopus', '-b:a', '16k', '-application', 'voip', '-ac', '1', '-map_metadata', '-1', '-f', 'webm', '-y', c + '.tmp'], capture_output=True); assert r.returncode == 0, r.stderr
+        os.replace(c + '.tmp', c)
+    return [round(d, 2), base64.b64encode(open(c, 'rb').read()).decode()]
 def write(n, o): s = 'VOXD[' + json.dumps(n) + '] = ' + json.dumps(o, separators=(',', ':')) + ';\n'; open(os.path.join(OUT, n + '.js'), 'w').write(s); return len(s)
 for f in glob.glob(os.path.join(OUT, '*.js')): os.remove(f)
 S2 = {v: {k: l for k, l in c.items() if k not in TREE or k in GARDE} for v, c in F.items() if v != 'duos'}

@@ -8,7 +8,7 @@ for(let s=S0;s<S0+N;s++)for(const sab of [0,1]){ G.newGame(s*7919); const w=G.wo
  for(const n of L){ st.donjons++; G.S.sword=3; G.p.hp=G.S.maxHp=32; const q=w.dungeonPoi(n); G.enterDungeon(n); G.iris=null; let ok=false,step=0,log='';
   while(step++<90){ st.salles++; const r=G.room,D=w.dun[n]; let t=0; G.p.hp=32;
    if(sab&&R()<.3){ const e=G.ents.find(e=>!e.d.invuln&&!e.dead); if(e&&!e.d.boss){ st.sab++; if(R()<.5){e.x=-30;e.y=-30;}else{e.x=8;e.y=8;} } }
-   while((!G.clear||G.mode!=='play'||G.bdie)&&t<120){ t+=1/30; G.p.hp=32; G.p.inv=1; if(DP.Z&&!DP.Z.done&&t>3)DP.Z.t=Math.max(DP.Z.t,239.9); if(G.mode==='get')IN.tap=true; if(G.mode==='win')break; if(G.mode==='play'&&R()<.1){const e=G.ents.find(e=>e.hittable&&!e.d.invuln&&e.x>0&&e.x>14); if(e)hitEnemy(e,e.d.boss?20:3,R()*6.28,{heavy:true});} G.update(1/30); }
+   while((!G.clear||G.mode!=='play'||G.bdie)&&t<120){ t+=1/30; G.p.hp=32; G.p.inv=1; if(DP.Z&&!DP.Z.done&&t>3)DP.Z.t=Math.max(DP.Z.t,419.9); if(G.mode==='get')IN.tap=true; if(G.mode==='win')break; if(G.mode==='play'&&R()<.1){const e=G.ents.find(e=>e.hittable&&!e.d.invuln&&e.x>0&&e.x>14); if(e)hitEnemy(e,e.d.boss?20:3,R()*6.28,{heavy:true});} G.update(1/30); }
    if(t>=120){ log='salle jamais finie '+r.type+' '+G.mode+' '+G.ents.map(e=>e.d.spr+(e.x|0)+','+(e.y|0)+e.st+e.hp).join('/'); break; }
    if(r.type==='boss'){ ok=true; break; }
    for(let i=0;i<4;i++){ const o=G.props.find(o=>o.k==='chest'&&!o.open)||G.drops.find(d=>d.k==='key'&&!d.gone); if(!o)break; G.p.warp(o.x,o.y); for(let j=0;j<40;j++){ if(G.mode==='get')IN.tap=true; G.update(1/30);} for(let j=0;j<90&&G.mode!=='play';j++){IN.tap=true;G.update(1/30);} }
