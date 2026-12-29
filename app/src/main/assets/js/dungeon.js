@@ -35,7 +35,7 @@ const DUN = {
     if (G.clear && !r.lock && !G.iris) this.rescue(r);
   },
   // Flèches dorées vers la bonne porte, dès qu'on s'est heurté à une serrure ou qu'on tourne en rond
-  need(big) { if (this.lost <= 0) G.banner = { s: big ? 'Il faut la grande clé' : 'Il faut une clé', t: 0, d: 3, sub: 'Suis les flèches dorées' }; this.lost = 60; AU.play('no'); },
+  need(big) { if (this.lost <= 0) G.banner = { s: big ? 'Il faut la grande clé' : 'Il faut une clé', t: 0, d: 2 }; this.lost = 60; AU.play('no'); },
   draw(g) {
     const r = G.room; if (r.kind !== 'dun' || !this.dir || !G.clear || this.lost <= 0) return; const [a, b] = DOORPOS[this.dir], [dx, dy] = DIRS[this.dir], X = a * T + 8 - dx * 13, Y = b * T + 8 - dy * 13, t = G.tt * 5; for (let i = 0; i < 3; i++) { const q = 2 - i, k = (t + i * 1.2) % 4, x = X - dx * q * 8, y = Y - dy * q * 8; g.save(); g.translate(x, y); g.rotate(Math.atan2(dy, dx)); g.globalAlpha = k < 2 ? 1 : .3; g.fillStyle = '#3a2410'; g.beginPath(); g.moveTo(-4, -7); g.lineTo(5, 0); g.lineTo(-4, 7); g.lineTo(-1, 0); g.fill(); g.fillStyle = '#ffd24a'; g.beginPath(); g.moveTo(-2.5, -5); g.lineTo(3.5, 0); g.lineTo(-2.5, 5); g.lineTo(0, 0); g.fill(); g.restore(); }
   },

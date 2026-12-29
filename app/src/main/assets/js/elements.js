@@ -6,9 +6,9 @@ const EC = {
 };
 const ENAME = { fire: 'Feu', water: 'Eau', ice: 'Glace', elec: 'Foudre', wind: 'Vent', bomb: 'Bombe' };
 const RX = {
-  steam: ['VAPEUR', '#e8f4ff', 'Feu + eau : la vapeur aveugle'], cond: ['CONDUCTION', '#fff27a', "Eau + foudre : le courant se propage"], flash: ['GEL ÉCLAIR', '#a8ecff', 'Mouillé + glace : gelé sur le coup'], melt: ['FONTE', '#ffb04a', 'Glace + feu : dégâts triplés'],
-  shatter: ['BRISÉ', '#c8f4ff', 'Frappe un ennemi gelé'], over: ['SURCHARGE', '#ff9a4a', 'Feu + foudre : ça explose'], supra: ['SUPRACHOC', '#b0d8ff', 'Glace + foudre : éclats partout'], blaze: ['BRASIER', '#ff8a3c', 'Feu + vent : la flamme court'],
-  slide: ['GLISSADE', '#c8f4ff', 'Gelé + élan : une vraie boule de quille'], obsi: ['OBSIDIENNE', '#c0a0e0', 'Lave + eau : un sol pour passer'], drown: ['PLOUF', '#62b4f4', "Envoie-les dans l'eau"], rod: ['PARATONNERRE', '#fff27a', "Le métal attire l'éclair"],
+  steam: ['VAPEUR', '#e8f4ff'], cond: ['CONDUCTION', '#fff27a'], flash: ['GEL ÉCLAIR', '#a8ecff'], melt: ['FONTE', '#ffb04a'],
+  shatter: ['BRISÉ', '#c8f4ff'], over: ['SURCHARGE', '#ff9a4a'], supra: ['SUPRACHOC', '#b0d8ff'], blaze: ['BRASIER', '#ff8a3c'],
+  slide: ['GLISSADE', '#c8f4ff'], obsi: ['OBSIDIENNE', '#c0a0e0'], drown: ['PLOUF', '#62b4f4'], rod: ['PARATONNERRE', '#fff27a'],
 };
 // Durée de combustion et chance de propagation
 const FUEL = { [TALL]: [1.5, .5], [FLOWER]: [.8, .3], [BUSH]: [2.2, .42], [CRATE]: [2.2, .5], [BARREL]: [.22, 1], [BURN]: [1.1, 1], [SOLID]: [4.5, .1], [FLOOR]: [.7, 0], [PATH]: [.45, 0], [ASH]: [.4, 0], [STUMP]: [1.4, .1] };
@@ -25,7 +25,7 @@ const EL = {
   hot(x, y) { return this.fire.has(TK(x, y)) || (G.tile(x, y) === FIREPIT && this.pit(x, y)); },
   react(k, x, y, sc = 1) {
     const r = RX[k]; if (FX.now - this.lab < .22) return; this.lab = FX.now; FX.num(x, y - 14, r[0], r[1], 1.5 * sc); const S = G.S; if (!S.rx) S.rx = {};
-    if (!S.rx[k]) { S.rx[k] = 1; const n = Object.keys(S.rx).length; G.banner = { s: r[0], t: 0, d: 2.6, sub: r[2] }; AU.play('secret'); S.gems = Math.min(999, S.gems + 5); FX.num(x, y - 28, '+5', '#46d8e8'); G.rxN = n; }
+    if (!S.rx[k]) { S.rx[k] = 1; const n = Object.keys(S.rx).length; G.banner = { s: r[0], t: 0, d: 2.2, sub: 'Réaction ' + n + ' sur ' + Object.keys(RX).length }; AU.play('secret'); S.gems = Math.min(999, S.gems + 5); FX.num(x, y - 28, '+5', '#46d8e8'); G.rxN = n; }
   },
   // --- Cases ---
   ignite(x, y, gen = 0, foe = false) {

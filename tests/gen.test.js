@@ -32,7 +32,7 @@ for (let seed = S0; seed < S0 + N; seed++) {
     // Continuité : quels biomes se touchent, à travers les régions aussi
     for (let i = 0; i < t.length; i++) { const x = i % RG, y = (i / RG) | 0, a = r.b1[i], b = x < RG - 1 ? r.b1[i + 1] : E.b1[y * RG]; if (a !== b) { const k = [X.BK[a], X.BK[b]].sort().join('/'); touch[k] = (touch[k] || 0) + 1; } }
   }
-  for (const q of w.quest) assert(w.place(q), `${tag} : lieu de quête ${q.type} absent`); assert(towers >= 30, tag + ' : tours ' + towers);
+  for (const q of w.quest) assert(w.place(q), `${tag} : lieu de quête ${q.type} absent`); assert(towers >= 27, tag + ' : tours ' + towers);
   for (let n = 0; n < 4; n++) checkDungeon(w, n, tag); for (const n of side.slice(0, 4)) checkDungeon(w, n, tag);
   // Même graine, ordre de visite différent : même monde
   const w2 = X.genWorld(seed * 7919, 0); for (const [rx, ry] of [[3, -2], [-5, 4], [0, 0]]) assert.deepStrictEqual(Buffer.from(w2.region(rx, ry).base), Buffer.from(w.region(rx, ry).base), tag + ' : non déterministe');

@@ -176,7 +176,7 @@ class World {
     for (const p of pois) {
       const { x, y } = p;
       if (p.type === 'puz' || p.type === 'village') continue; if (p.type === 'start') { clear(x, y, 2, 2, 2); continue; }
-      if (p.type === 'dungeon') { clear(x, y, 3, 2, 3); for (let a = -1; a <= 1; a++) { S(x + a, y - 1, WALL, 1); if (a) S(x + a, y, WALL, 1); } S(x, y, p.n === 3 ? GATE : STAIRS, 1); S(x - 2, y + 1, FIREPIT, 1); S(x + 2, y + 1, FIREPIT, 1); }
+      if (p.type === 'dungeon') { clear(x, y, 5, 4, 4); for (let a = -3; a <= 3; a++) { S(x + a, y - 1, THING, 1); if (a) S(x + a, y, THING, 1); if (Math.abs(a) < 3) S(x + a, y - 2, THING, 1); } S(x, y, p.n === 3 ? GATE : STAIRS, 1); S(x - 3, y + 2, FIREPIT, 1); S(x + 3, y + 2, FIREPIT, 1); }
       else if (p.type === 'tower') { clear(x, y, 3, 3, 3); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) S(x + a, y + b, TPAD, 1); }
       else if (p.type === 'camp') {
         clear(x, y, 4, 4, 4); S(x, y, FIREPIT, 1); const sp = R.shuffle([[-3, -2], [3, -2], [-3, 2], [3, 2], [-2, -3], [2, -3], [3, 0], [-3, 0], [-4, -1], [4, 1]]);

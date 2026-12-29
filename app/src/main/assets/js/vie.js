@@ -5,7 +5,7 @@ const VIC = { // Butin des maisons : [nom, valeur en gemmes, dessin]
 };
 const VLIEU = { h1: 'cultive', f1: 'cultive', h2: 'inquiet', f2: 'observe', papi: 'banc', mamie: 'banc', gar: 'joue', fil: 'joue', forge: 'forge', shop: 'vend' };
 const VIL = {
-  ac: [], id: '', near: null, talk: null, bub: [], cool: 0, passT: 0, duoT: 6, duo: null, prompt: null, cat: null, evT: 0, boomT: 0, fireT: 0, tapT: 0,
+  ac: [], id: '', near: null, talk: null, bub: [], foy: 0, cool: 0, passT: 0, duoT: 6, duo: null, prompt: null, cat: null, evT: 0, boomT: 0, fireT: 0, tapT: 0,
   st() { const S = G.S; if (!S.vi) S.vi = { n: {}, c: {}, g: {}, ev: {}, k: 0, so: {}, fr: {} }; return S.vi; },
   tod() { return (G.S.time / DAY) % 1; }, noct() { const t = this.tod(); return t > .66 && t < .95; },
   // Ce qui s'est passé dans le monde, et que les gens commentent une fois chacun
@@ -81,37 +81,6 @@ const VIL = {
   // Choisit une réplique jamais entendue tant qu'il en reste
   line(a, ctx) { const A = SAY[a.v] && SAY[a.v][ctx]; if (!A || !A.length) return null; const S = this.st(), k = a.v + '.' + ctx, c = S.c[k] || 0; S.c[k] = c + 1; const n = A.length; const ok = i => (a.p.v.can || !VCITE.test(A[i])) && !(a.v === 'forge' && /Gaspard/.test(A[i])); if (ctx === 'story') return c < n ? { s: A[c], i: c, ctx } : null; const rd = Math.floor(c / n), O = new RNG(hash(G.S.seed, rd, k.length, k.charCodeAt(k.length - 1), k.charCodeAt(0))).shuffle([...Array(n).keys()]), i0 = c % n; let i = O[i0]; for (let k = 0; k < n && !ok(i); k++) { i = O[(i0 + k + 1) % n]; S.c[a.v + '.' + ctx]++; } return { s: A[i], i, ctx }; },
   has(a, c) { return !!(SAY[a.v] && SAY[a.v][c]); },
-  // Le sujet le plus naturel, là, maintenant
-  topic(a, more) {
-    const S = G.S, s = this.st(), m = s.n[a.id] || (s.n[a.id] = { c: 0, t: -1e9, ev: 0 }), p = G.p, H = c => this.has(a, c), now = S.time, W = EL.wx, L = [], add = (c, w) => { if (H(c)) L.push([c, w]); }; const g = s.g[a.p.id] || 0;
-    if (!more) {
-      if (p.poly > 0 && H('chicken')) return 'chicken'; if (g > 0 && H('grudge') && !(a.gr > now - 60)) { a.gr = now; return 'grudge'; } if (this.arson > 8 && H('arson')) return 'arson'; if (this.foeN && H('foe')) return 'foe'; if (a.hitT > G.tt - 7 && H('hit')) return 'hit'; if (a.boom > 0 && H('bomb')) return 'bomb'; if (a.smash > 0 && H('smash')) return 'smash'; if (a.wakeT > 0 && H('wake')) return 'wake';
-      if (!m.c) return 'first'; if (this.hero > 0 && H('saved')) return 'saved'; a.sp3 = (a.sp3 || []).filter(t => t > now - 40); a.sp3.push(now); if (a.sp3.length > 4 && H('spam')) return 'spam'; if (G.moon > 0 && H('moon')) return 'moon'; if (p.hp <= 2 && H('lowhp') && !(a.low > now - 60)) { a.low = now; return 'lowhp'; } if (now - m.t > DAY * 1.3 && H('back')) return 'back';
-    }
-    if (!more && now - m.t < 45 && rnd() < .3 && H('again')) return 'again'; let ev = null, eb = m.ev; for (const k in s.ev) if (s.ev[k] > eb && H(k)) { eb = s.ev[k]; ev = k; } if (ev) { m.ev = eb; return ev; }
-    const owner = s.so[a.v] || (s.so[a.v] = a.id), sc = s.c[a.v + '.story'] || 0; if (owner === a.id && H('story') && sc < SAY[a.v].story.length && m.c > 0 && (m.sy || 0) < m.c - 1 && rnd() < .5) { m.sy = m.c; return 'story'; }
-    const t = this.tod(), D = S.done; add('day', 5); add('gossip', 2.4); add('tip', 3); if (t < .16) add('morning', 1.8); if (t > .5 && t < .64) add('evening', 1.8); if (t > .64 && t < .96) add('night', 4); if (W.a > .3) { if (W.k === 'storm') add('storm', 5); if (W.k === 'rain') add('rain', 4); } const b = a.p.v.bio; if (b === 'snow' || b === 'taiga') add('snow', 2); if (b === 'desert') add('desert', 2); if (b === 'forest' || b === 'autumn') add('forest', 2); if (b === 'swamp') add('swamp', 2); if (b === 'mount') add('mount', 2); if (b === 'meadow' || b === 'savanna') add('plain', 2); if (b === 'grave' || b === 'dead') add('spooky', 2);
-    if (S.gems > 150) add('rich', 1.2); if (S.gems < 1) add('broke', 1.6); if (!S.sword) add('nosword', 3); if (S.items.glider) add('glider', .8); for (const k of ['fire', 'water', 'ice', 'elec', 'wind']) if (S.items[k]) add(k, S.last === k ? 1.6 : .5); if (p.wet > 0 || EL.rain && rnd() < .3) add('wet', 1.5); if (S.f['dn:3']) add('win', 1.4); else add('done' + Math.min(3, D), 1);
-    let x = rnd(L.reduce((q, l) => q + l[1], 0)); for (const [c, w] of L) if ((x -= w) <= 0) return c; return 'day';
-  },
-  // --- Boîte de dialogue ---
-  open(a, ctx, o = {}) {
-    const m = this.st().n; if (!m[a.id]) m[a.id] = { c: 0, t: -1e9, ev: 0 }; const c = ctx || this.topic(a, o.more), L = this.line(a, c) || this.line(a, 'day'), M = m[a.id]; if (!L) return; M.c++; M.t = G.S.time; const p = G.p; G.mode = 'talk'; IN.reset(); IN.tap = false; IN.dash = null; p.moving = false; p.sw = null; p.vx = p.vy = 0; if (!a.sleep && a.st !== 'sit') this.face(a, p.x, p.y); p.setFace(angTo(p, a)); p.dash = 0; this.duo = null; this.bub.length = 0;
-    const old = this.talk; this.talk = { a, s: L.s, W: wrap(L.s, VW - 24), t: 0, k: old ? old.k : 0, d: 0, ctx: c, opt: null, cb: o.cb, last: o.last, n: 0, more: (old && old.a === a ? old.more : 0) + (o.more ? 1 : 0) }; this.talk.d = VOX.play(a.v, L.ctx, L.i, 1, 0) || 0; this.talk.vox = this.talk.d > 0; if (!this.talk.d) this.talk.d = clamp(L.s.length * .034, .5, 5); if (!old) AU.play('open'); VOX.base = .72, VOX.rise(1); if (a.v === 'forge' && !o.cb && !o.last) this.talk.opt = this.forgeOpt(a); else if (a.v === 'shop' && !o.cb && !o.last) this.talk.opt = this.shopOpt(a); else if (!o.cb && !o.last) this.talk.opt = this.chatOpt(a);
-  },
-  close() { const t = this.talk; this.talk = null; VOX.stop(); VOX.base = 1, VOX.rise(1); G.mode = 'play'; IN.reset(); IN.tap = false; IN.dash = null; this.tapT = .35; this.cool = 2.5; if (t && t.cb) t.cb(); },
-  chatOpt(a) { const g = this.st().g[a.p.id] || 0, L = []; if (g > 0) L.push(["M'excuser (" + this.fine(a) + ')', () => { const c = this.fine(a); if (G.S.gems < c) { AU.play('no'); return; } G.S.gems -= c; delete this.st().g[a.p.id]; AU.play('buy'); this.open(a, 'day', { last: 1 }); }]); if (this.talk && this.talk.more < 3) L.push(['Et sinon ?', () => this.open(a, null, { more: 1 })]); L.push(['À plus !', () => this.close()]); return L; },
-  fine(a) { return 10 + 8 * (this.st().g[a.p.id] || 0); },
-  fixCost() { const S = G.S; let c = 0; for (const k in S.known) c += (1 - (S.dur[k] || 0) / toolMax(k)) * 9; return Math.ceil(c); }, tierCost() { return 60 + 45 * (G.S.tier || 0); }, over() { return 1 + .25 * Math.min(4, this.st().g[(this.near || {}).id] || 0); },
-  forgeOpt(a) {
-    const S = G.S, any = Object.keys(S.known).length, L = [], f = Math.ceil(this.fixCost() * this.over()), u = Math.ceil(this.tierCost() * this.over()); if (any) { L.push([f ? 'Réparer (' + f + ')' : 'Réparer', () => { if (!f) return this.open(a, 'ok', { more: 1 }); if (S.gems < f) return this.open(a, 'poor', { more: 1 }); S.gems -= f; for (const k in S.known) giveTool(k); this.strike(a, '#ffd24a'); this.open(a, 'fix', { more: 1 }); G.save(); }]); L.push([(S.tier || 0) >= 5 ? 'Renforcer' : 'Renforcer (' + u + ')', () => { if ((S.tier || 0) >= 5) return this.open(a, 'max', { more: 1 }); if (S.gems < u) return this.open(a, 'poor', { more: 1 }); S.gems -= u; S.tier = (S.tier || 0) + 1; for (const k in S.known) giveTool(k); this.strike(a, '#8cf0ff'); G.banner = { s: 'Objets renforcés', t: 0, d: 3, sub: '20 % plus solides' }; this.open(a, 'up', { more: 1 }); G.save(); }]); } if (!any) L.push(['Et sinon ?', () => this.open(a, null, { more: 1 })]); L.push(['À plus !', () => this.open(a, 'bye', { last: 1 })]); return L;
-  },
-  strike(a, c) { AU.play('enclume'); G.durT = 1; FX.flash(c, .4); FX.shake(.35); FX.ring(a.x, a.y - 8, 40, c, .5, 7); FX.burst(a.x, a.y - 14, 26, [c, '#fff', '#ff8a3c']); a.sy = .7; a.sx = 1.3; },
-  shopOpt(a) { const L = [['Et sinon ?', () => this.open(a, null, { more: 1 })]]; if (!G.room.house) L.unshift(['Entrer', () => { this.close(); this.enter(a.home); }]); L.push(['À plus !', () => this.open(a, 'bye', { last: 1 })]); return L; },
-  tap() { const t = this.talk; if (!t) return; if (t.t < t.d && t.n < t.s.length) { t.t = Math.max(t.t, t.d * .98); t.skip = 1; return; } if (t.opt && !t.sure) { t.sure = 1; if (t.t - t.d < .5) return; } if (t.a.v === 'forge' && !t.cb && !t.last) return this.open(t.a, 'bye', { last: 1 }); this.close(); },
-  talkUpd(dt) {
-    const t = this.talk; if (!t) { G.mode = 'play'; return; } t.t += dt; t.k = Math.min(1, t.k + dt * 5); const c = t.s.length, q = t.skip ? c : Math.min(c, Math.ceil(clamp(t.t / t.d * 1.04, 0, 1) * c)); if (q !== t.n) { if (!t.vox && q % 3 === 0 && !t.skip) AU.play('text'); t.n = q; } VOX.update(dt); G.S.time += dt * .2; for (const a of this.ac) this.live(a, dt); if (!G.room.house) this.kitty(dt); G.updCam(dt);
-  },
   // --- Ce qui est à portée de main ---
   reach(dt) {
     const p = G.p; this.tapT -= dt; if (this.talk || p.glide > 0 || p.stuck || G.mode !== 'play') return; if (G.ents.some(e => !e.dead && !e.d.peace && !e.d.invuln && dist(e, p) < 58)) return; let b = null, bd = 27; const fc = (x, y) => Math.abs(angDiff(Math.atan2(y - p.y, x - p.x), p.face)) < 1.2 ? 0 : 6;

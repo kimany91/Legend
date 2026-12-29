@@ -23,23 +23,23 @@ const MWALK = [['chap', 2], ['toro', 2], ['fosso', 2], ['boumbo', 2], ['chef', 2
 const cry = (e, s, c = '#fff', k = 1) => FX.num(e.x, e.y - 24, s, c, k);
 const wild = () => G.room.inf;
 Object.assign(ED, {
-  mimic: { spr: 'mimic', hp: 6, dmg: 1, r: 8, ai: 'mimic', still: true, nm: 'Coffre-dent', say: 'Un coffre qui cligne des yeux ? Méfie-toi', c: ['#a86c3c', '#7a4a2c', '#f0405a'] },
-  boumbo: { spr: 'boumbo', hp: 3, dmg: 1, r: 7, ai: 'boumbo', nm: 'Boumbo', say: 'Frappe-le pour le renvoyer. Mouillé, il pleure', c: ['#4a5078', '#ff8a3c', '#ffd24a'] },
-  chap: { spr: 'chap', hp: 4, dmg: 0, r: 7, ai: 'chap', nm: 'Chapardeur', say: 'Il vole et il file. Rattrape-le !', c: ['#9a94a8', '#66779a', '#ffd24a'] },
-  cocotte: { spr: 'cocotte', hp: 99, dmg: 0, r: 6, ai: 'cocotte', peace: true, nm: 'Cocotte', say: 'Une gentille poule. Ne la touche surtout pas', c: ['#ffffff', '#f0405a', '#ff8a3c'] },
+  mimic: { spr: 'mimic', hp: 6, dmg: 1, r: 8, ai: 'mimic', still: true, nm: 'Coffre-dent', c: ['#a86c3c', '#7a4a2c', '#f0405a'] },
+  boumbo: { spr: 'boumbo', hp: 3, dmg: 1, r: 7, ai: 'boumbo', nm: 'Boumbo', c: ['#4a5078', '#ff8a3c', '#ffd24a'] },
+  chap: { spr: 'chap', hp: 4, dmg: 0, r: 7, ai: 'chap', nm: 'Chapardeur', c: ['#9a94a8', '#66779a', '#ffd24a'] },
+  cocotte: { spr: 'cocotte', hp: 99, dmg: 0, r: 6, ai: 'cocotte', peace: true, nm: 'Cocotte', c: ['#ffffff', '#f0405a', '#ff8a3c'] },
   poule: { spr: 'poule', hp: 1, dmg: 1, r: 5, ai: 'poule', fly: true, small: true, sc: .85, c: ['#ffffff', '#f0405a', '#ff8a3c'] },
-  reflet: { spr: 'heroD0', hp: 5, dmg: 1, r: 7, ai: 'reflet', nm: 'Reflet', say: "Il avance quand tu avances, frappe quand tu frappes", c: ['#5a34a0', '#a05cd8', '#e0c0ff'] },
-  fosso: { spr: 'fosso', hp: 5, dmg: 1, r: 7, ai: 'fosso', nm: 'Fossoyeur', say: 'Il déterre ceux que tu viens de vaincre', c: ['#6a34a4', '#3a1f70', '#46d8e8'] },
-  glouton: { spr: 'glouton', hp: 7, dmg: 1, r: 9, ai: 'glouton', nm: 'Glouton', say: 'Il avale tout et grossit. Même les bombes', c: ['#a05cd8', '#6a34a4', '#f0405a'] },
-  sangsue: { spr: 'sangsue', hp: 1, dmg: 1, r: 5, ai: 'sangsue', small: true, nm: 'Sangsue', say: 'Collée sur ta tête ? Fais deux ruées', c: ['#f0405a', '#b0203c', '#ffc0c0'] },
-  bouh: { spr: 'bouh', hp: 3, dmg: 1, r: 7, ai: 'bouh', fly: true, nm: 'Bouh', say: "Timide : il n'avance que dans ton dos. Il craint le feu", c: ['#e8e8f0', '#b4b4c8', '#ffffff'] },
-  main: { spr: 'main', hp: 5, dmg: 1, r: 9, ai: 'main', fly: true, nm: 'La Main', say: 'Une ombre te suit ? Cours. Puis frappe-la au sol', c: ['#e8a060', '#a87848', '#f0405a'] },
-  totem: { spr: 'tete', hp: 3, dmg: 1, r: 7, ai: 'totem', nm: 'Totem', say: 'Chaque coup éjecte une tête. Vise les autres !', c: ['#a86c3c', '#7a4a2c', '#ffd24a'] },
-  chef: { spr: 'chef', hp: 4, dmg: 1, r: 7, ai: 'chef', nm: "Chef d'orchestre", say: 'Sa musique protège les autres. Fais-le taire', c: ['#4a5078', '#e8e8f0', '#f0405a'] },
-  toro: { spr: 'toro', hp: 7, dmg: 2, r: 9, ai: 'toro', nm: 'Toro', say: 'Il charge tout droit : mets un arbre entre vous', c: ['#ff8a3c', '#c0501c', '#ffe0a0'] },
-  spore: { spr: 'spore', hp: 3, dmg: 1, r: 7, ai: 'spore', nm: 'Girouille', say: 'Son gaz inverse tes pas. Il prend feu aussi', c: ['#a05cd8', '#6a34a4', '#f4efe0'] },
-  carap: { spr: 'carap', hp: 4, dmg: 1, r: 7, ai: 'carap', nm: 'Carapace', say: 'Frappe la coque : elle rebondit sur tout le monde', c: ['#63d65c', '#2f9e50', '#ffd24a'] },
-  sorc: { spr: 'sorc', hp: 4, dmg: 1, r: 7, ai: 'sorc', fly: true, nm: 'Sorcière', say: 'Renvoie son sort, sinon... cot cot', c: ['#5a3492', '#8cc152', '#ff8ad0'] },
+  reflet: { spr: 'heroD0', hp: 5, dmg: 1, r: 7, ai: 'reflet', nm: 'Reflet', c: ['#5a34a0', '#a05cd8', '#e0c0ff'] },
+  fosso: { spr: 'fosso', hp: 5, dmg: 1, r: 7, ai: 'fosso', nm: 'Fossoyeur', c: ['#6a34a4', '#3a1f70', '#46d8e8'] },
+  glouton: { spr: 'glouton', hp: 7, dmg: 1, r: 9, ai: 'glouton', nm: 'Glouton', c: ['#a05cd8', '#6a34a4', '#f0405a'] },
+  sangsue: { spr: 'sangsue', hp: 1, dmg: 1, r: 5, ai: 'sangsue', small: true, nm: 'Sangsue', c: ['#f0405a', '#b0203c', '#ffc0c0'] },
+  bouh: { spr: 'bouh', hp: 3, dmg: 1, r: 7, ai: 'bouh', fly: true, nm: 'Bouh', c: ['#e8e8f0', '#b4b4c8', '#ffffff'] },
+  main: { spr: 'main', hp: 5, dmg: 1, r: 9, ai: 'main', fly: true, nm: 'La Main', c: ['#e8a060', '#a87848', '#f0405a'] },
+  totem: { spr: 'tete', hp: 3, dmg: 1, r: 7, ai: 'totem', nm: 'Totem', c: ['#a86c3c', '#7a4a2c', '#ffd24a'] },
+  chef: { spr: 'chef', hp: 4, dmg: 1, r: 7, ai: 'chef', nm: "Chef d'orchestre", c: ['#4a5078', '#e8e8f0', '#f0405a'] },
+  toro: { spr: 'toro', hp: 7, dmg: 2, r: 9, ai: 'toro', nm: 'Toro', c: ['#ff8a3c', '#c0501c', '#ffe0a0'] },
+  spore: { spr: 'spore', hp: 3, dmg: 1, r: 7, ai: 'spore', nm: 'Girouille', c: ['#a05cd8', '#6a34a4', '#f4efe0'] },
+  carap: { spr: 'carap', hp: 4, dmg: 1, r: 7, ai: 'carap', nm: 'Carapace', c: ['#63d65c', '#2f9e50', '#ffd24a'] },
+  sorc: { spr: 'sorc', hp: 4, dmg: 1, r: 7, ai: 'sorc', fly: true, nm: 'Sorcière', c: ['#5a3492', '#8cc152', '#ff8ad0'] },
 });
 Object.assign(PC, { tete: ['#a86c3c', '#ffd24a'], poly: ['#ff8ad0', '#ffd0f0', '#fff'] });
 const GAS = [];
@@ -99,7 +99,7 @@ const MOB = {
 Object.assign(AI, {
   mimic(e, dt, p) {
     const d = dist(e, p); e.tm -= dt; e.cool = Math.max(0, (e.cool || 0) - dt); if (!e.woke) { e.woke = 1; e.st = 'hide'; }
-    if (e.st === 'hide') { e.skin = 'chest'; e.wink = (e.t % 3.4) < .3; if (d < 17 || (!wild() && G.ents.every(o => o === e || o.dead || o.d.invuln || o.type === 'mimic'))) { e.skin = null; e.st = d < 19 ? 'eat' : 'idle'; e.tm = .6; e.vz = d < 19 ? 0 : 150; AU.play('roar'); FX.shake(.5); e.notice(true); if (d < 19 && !(p.inv > 0) && !p.stuck && p.dash <= 0) { p.stuck = e; e.esc = e.bites = 0; e.chew = .6; cry(e, 'GLOUPS !', '#f0405a', 2.5); FX.flash('#f0203c', .5); G.nopeT = 2; FX.num(e.x, e.y + 22, 'Remue pour sortir !', '#ffd24a'); } } return; }
+    if (e.st === 'hide') { e.skin = 'chest'; e.wink = (e.t % 3.4) < .3; if (d < 17 || (!wild() && G.ents.every(o => o === e || o.dead || o.d.invuln || o.type === 'mimic'))) { e.skin = null; e.st = d < 19 ? 'eat' : 'idle'; e.tm = .6; e.vz = d < 19 ? 0 : 150; AU.play('roar'); FX.shake(.5); e.notice(true); if (d < 19 && !(p.inv > 0) && !p.stuck && p.dash <= 0) { p.stuck = e; e.esc = e.bites = 0; e.chew = .6; cry(e, 'GLOUPS !', '#f0405a', 2.5); FX.flash('#f0203c', .5); G.nopeT = 2; FX.num(e.x, e.y + 22, 'GLOUPS !', '#ffd24a'); } } return; }
     if (p.stuck === e) { e.sy = 1 + Math.sin(e.t * 16) * .14; return; } if (e.st === 'eat') e.st = 'idle';
     if (e.st === 'idle') { if (e.tm < .2) { e.sy = lerp(e.sy, .6, .3); e.sx = lerp(e.sx, 1.35, .3); } if (e.tm <= 0) { e.st = 'hop'; e.tm = .5; e.dir = angTo(e, p); e.sy = 1.5; e.sx = .7; AU.play('jump'); } return; }
     e.z = Math.sin((1 - clamp(e.tm / .5, 0, 1)) * Math.PI) * 24; e.go(e.dir, 118, dt); if (e.tm <= 0) { e.z = 0; e.st = 'idle'; e.tm = rnd(.45, .9); e.sx = 1.5; e.sy = .55; FX.shake(.15); FX.smoke(e.x, e.y + 5, 5); AU.play('pot'); if (dist(e, p) < 15 && !e.cool && !p.stuck && p.dash <= 0 && p.inv <= 0) { p.stuck = e; e.chew = .5; cry(e, 'GLOUPS !', '#f0405a', 2); } }
@@ -138,7 +138,7 @@ Object.assign(AI, {
     if (e.bomb > 0) { e.bomb -= dt; e.sx = 1.3 + Math.sin(e.t * 50) * .15; if (e.bomb <= 0) { e.bomb = 0; cry(e, 'BEUUURP', '#ff8a3c', 2.5); explode(e.x, e.y, { small: true }); hitEnemy(e, 9, rnd(TAU), { pierce: true, noImpact: true, kb: .2 }); } }
   },
   sangsue(e, dt, p) {
-    if (e.ride) return; e.tm -= dt; if (e.st === 'jump') { e.z = Math.sin((1 - clamp(e.tm / .45, 0, 1)) * Math.PI) * 20; e.go(e.dir, 150, dt); if (dist(e, p) < 12 && !p.leech && p.dash <= 0 && !(p.inv > 0) && !p.stuck) { e.ride = 1; p.leech = e; e.shk2 = 0; e.z = 0; cry(p, 'SPLOTCH', '#f0405a', 1.5); AU.play('pop'); FX.num(p.x, p.y + 20, 'Deux ruées pour la décoller !', '#ffd24a'); return; } if (e.tm <= 0) { e.z = 0; e.st = 'idle'; e.tm = rnd(.7, 1.3); } return; }
+    if (e.ride) return; e.tm -= dt; if (e.st === 'jump') { e.z = Math.sin((1 - clamp(e.tm / .45, 0, 1)) * Math.PI) * 20; e.go(e.dir, 150, dt); if (dist(e, p) < 12 && !p.leech && p.dash <= 0 && !(p.inv > 0) && !p.stuck) { e.ride = 1; p.leech = e; e.shk2 = 0; e.z = 0; cry(p, 'SPLOTCH', '#f0405a', 1.5); AU.play('pop'); FX.num(p.x, p.y + 20, 'BEURK !', '#ffd24a'); return; } if (e.tm <= 0) { e.z = 0; e.st = 'idle'; e.tm = rnd(.7, 1.3); } return; }
     e.sx = 1 + Math.sin(e.t * 8) * .15; e.sy = 1 - Math.sin(e.t * 8) * .12; e.go(angTo(e, p), 30, dt); if (e.tm <= 0 && dist(e, p) < 66) { e.st = 'jump'; e.tm = .45; e.dir = angTo(e, p); AU.play('jump'); }
   },
   bouh(e, dt, p) {
@@ -151,7 +151,7 @@ Object.assign(AI, {
     if (e.st === 'down') { e.off = Math.sin(e.t * 12); if (e.tm <= 0) { e.st = 'up'; e.tm = .4; AU.play('jump'); } return; } e.z = (1 - clamp(e.tm / .4, 0, 1)) * 120; e.alpha = clamp(e.tm / .4, 0, 1); if (e.tm <= 0) { e.st = 'fly'; e.tm = rnd(1.6, 2.6); }
   },
   totem(e, dt, p) {
-    if (e.heads === undefined) e.heads = 3; const n = e.heads; e.skin = 'tete'; e.tm -= dt; const f = [0, 1.9, 1.3, 1][n]; e.z = Math.abs(Math.sin(e.t * 5 * f)) * 5; e.go(angTo(e, p) + Math.sin(e.t * 1.3) * .8, 26 * f, dt); if (e.st === 'aim') { e.tele -= dt; if (e.tele <= 0) { e.st = 'idle'; e.tm = rnd(1.4, 2.4) / f; for (let i = 0; i < n; i++) shoot(e.x, e.y - 4, angTo(e, p) + (i - (n - 1) / 2) * .4, 98, 'seed', 1); AU.play('shoot'); e.sy = 1.4; } } else if (e.tm <= 0 && dist(e, p) < 140) { e.st = 'aim'; tele(e, .45); }
+    if (e.heads === undefined) e.heads = 3; const n = e.heads; e.skin = 'tete'; e.tm -= dt; const f = [0, 1.9, 1.3, 1][n]; e.z = Math.abs(Math.sin(e.t * 5 * f)) * 5; e.go(angTo(e, p) + Math.sin(e.t * 1.3) * .8, 26 * f, dt); if (e.st === 'aim') { e.tele -= dt; if (e.tele <= 0) { e.st = 'idle'; e.tm = rnd(1.4, 2.4) / f; for (let i = 0; i < n; i++) shoot(e.x, e.y - 4, angTo(e, p) + (i - (n - 1) / 2) * .4, 98, 'seed', 1); AU.play('shoot'); e.sy = 1.4; } } else if (e.tm <= 0 && dist(e, p) < 140 && FAIR.turn(e)) { e.st = 'aim'; tele(e, .55); }
   },
   chef(e, dt, p) {
     e.beat = (e.beat || 0) - dt; const L = MOB.others(e, 150).filter(o => o.type !== 'chef' && !o.d.peace); for (const o of L) o.prot = G.tt + .3; if (e.beat <= 0) { e.beat = .62; e.bi = (e.bi || 0) + 1; e.sy = 1.35; e.sx = .8; AU.play('gem', [0, 4, 7, 4][e.bi % 4]); for (const o of L) { o.sy = 1.35; o.sx = .75; const a = angTo(o, p); o.kx += Math.cos(a) * 55; o.ky += Math.sin(a) * 55; FX.num(o.x, o.y - 20, ['DO', 'MI', 'SOL', 'MI'][e.bi % 4], pick(['#ffd24a', '#ff8ad0', '#46d8e8'])); } if (e.bi % 8 === 0 && dist(e, p) < 130) ringShot(e.x, e.y - 4, 6, 70, 'orb', 1, rnd(TAU)); }
@@ -162,9 +162,9 @@ Object.assign(AI, {
     if (e.st === 'charge') {
       e.moving = true; e.wk += dt * 12; e.flip = Math.cos(e.dir) < 0; if (rnd() < dt * 40) FX.smoke(e.x, e.y + 6, 1, undefined, 14, 4); const h = moveBox(e, Math.cos(e.dir) * 236 * dt, Math.sin(e.dir) * 236 * dt, e.h, 'k'); for (const o of MOB.others(e, 20)) if (o.hittable && !e.hs.has(o)) { e.hs.add(o); hitEnemy(o, 4, e.dir, { pierce: true, noImpact: true, heavy: true, kb: 1.6 }); cry(o, 'OLÉ !', '#ffd24a', 1.5); } const X = Math.floor((e.x + Math.cos(e.dir) * 15) / T), Y = Math.floor((e.y + Math.sin(e.dir) * 15) / T);
       if (h) { const v = G.tile(X, Y); if (v === SOLID && wild() && woodyAt(X, Y)) snapTree(X, Y, e.dir); else if (v === BUSH || v === CRATE || v === POT) { breakTile(X, Y, true); return; } else if (v === BARREL) EL.burnt(TK(X, Y), { v: BARREL }); e.st = 'ko'; e.stun = 2.4; e.tm = 2.4; FX.shake(.6, e.dir); FX.star(e.x + Math.cos(e.dir) * 10, e.y, 30, '#fff'); AU.play('slam'); cry(e, 'OUILLE...', '#ffd24a', 1.5); e.sx = .6; e.sy = 1.4; return; } if (e.tm <= 0) { e.st = 'idle'; e.tm = 1; } return; }
-    if (e.st === 'ko') { e.st = 'idle'; e.tm = .8; } e.moving = true; e.go(angTo(e, p) + 1, 24, dt); if (e.tm <= 0 && d < 150) { e.st = 'aim'; tele(e, .8); }
+    if (e.st === 'ko') { e.st = 'idle'; e.tm = .8; } e.moving = true; e.go(angTo(e, p) + 1, 24, dt); if (e.tm <= 0 && d < 150 && FAIR.turn(e)) { e.st = 'aim'; tele(e, .8); }
   },
-  spore(e, dt, p) { e.tm -= dt; const d = dist(e, p); if (e.st === 'aim') { e.tele -= dt; e.sx = lerp(e.sx, 1.35, .2); e.sy = lerp(e.sy, .7, .2); if (e.tele <= 0) { e.st = 'idle'; e.tm = rnd(3, 4.4); e.sy = 1.6; e.sx = .6; MOB.gas(e.x, e.y); cry(e, 'PROUT', '#e0a0ff', 1.5); } return; } if (e.tm <= 0 && d < 62) { e.st = 'aim'; tele(e, .55); return; } e.z = Math.abs(Math.sin(e.t * 6)) * 4; e.go(angTo(e, p) + Math.sin(e.t) * .8, 27, dt); },
+  spore(e, dt, p) { e.tm -= dt; const d = dist(e, p); if (e.st === 'aim') { e.tele -= dt; e.sx = lerp(e.sx, 1.35, .2); e.sy = lerp(e.sy, .7, .2); if (e.tele <= 0) { e.st = 'idle'; e.tm = rnd(3, 4.4); e.sy = 1.6; e.sx = .6; MOB.gas(e.x, e.y); cry(e, 'PROUT', '#e0a0ff', 1.5); } return; } if (e.tm <= 0 && d < 62 && FAIR.turn(e)) { e.st = 'aim'; tele(e, .65); return; } e.z = Math.abs(Math.sin(e.t * 6)) * 4; e.go(angTo(e, p) + Math.sin(e.t) * .8, 27, dt); },
   carap(e, dt, p) {
     e.tm -= dt; e.safe = Math.max(0, (e.safe || 0) - dt); if (e.st === 'shell') {
       e.skin = 'coque'; e.lean = 0; e.sx = Math.max(.5, Math.abs(Math.cos(e.t * 18))) * 1.05; const x0 = e.x, y0 = e.y, h = moveBox(e, e.vx * dt, e.vy * dt, 6, 'k'); if (h) { if (h & 1) e.vx *= -1; if (h & 2) e.vy *= -1; e.bn++; FX.star(e.x, e.y - 3, 14, '#fff'); FX.shake(.12); AU.play('clang', e.bn); const X = Math.floor((e.x + Math.sign(x0 - e.x || e.vx) * -12) / T), Y = Math.floor(e.y / T), v = G.tile(X, Y); if (v === BUSH || v === POT || v === CRATE) breakTile(X, Y, true); } FX.part({ x: e.x, y: e.y + 4, d: .3, c: '#c8f8a8', s: 2 });
@@ -172,7 +172,7 @@ Object.assign(AI, {
     e.skin = 'carap'; if (e.st === 'soft') { if (e.tm <= 0) e.st = 'idle'; } e.go(angTo(e, p), e.st === 'soft' ? 14 : 20, dt);
   },
   sorc(e, dt, p) {
-    e.tm -= dt; const d = dist(e, p); e.z = 5 + Math.sin(e.t * 3) * 3; if (e.st === 'aim') { e.tele -= dt; if (rnd() < dt * 30) FX.part({ x: e.x + rnd(-10, 10), y: e.y - 14 + rnd(-8, 8), d: .4, c: '#ff8ad0', s: 2 }); if (e.tele <= 0) { e.st = 'idle'; e.tm = rnd(2.4, 3.6); shoot(e.x, e.y - 6, angTo(e, p), 92, 'poly', 1, { r: 6, d: 2.6 }); cry(e, 'COTCOTIS !', '#ff8ad0', 1); AU.play('beam'); } return; } e.go(d < 58 ? angTo(p, e) : d > 115 ? angTo(e, p) : angTo(e, p) + 1.6, 44, dt); if (e.tm <= 0 && d < 170) { if (p.poly > 0) { e.tm = 1; cry(e, 'HI HI HI', '#ff8ad0'); return; } e.st = 'aim'; tele(e, .7); }
+    e.tm -= dt; const d = dist(e, p); e.z = 5 + Math.sin(e.t * 3) * 3; if (e.st === 'aim') { e.tele -= dt; if (rnd() < dt * 30) FX.part({ x: e.x + rnd(-10, 10), y: e.y - 14 + rnd(-8, 8), d: .4, c: '#ff8ad0', s: 2 }); if (e.tele <= 0) { e.st = 'idle'; e.tm = rnd(2.4, 3.6); shoot(e.x, e.y - 6, angTo(e, p), 92, 'poly', 1, { r: 6, d: 2.6 }); cry(e, 'COTCOTIS !', '#ff8ad0', 1); AU.play('beam'); } return; } e.go(d < 58 ? angTo(p, e) : d > 115 ? angTo(e, p) : angTo(e, p) + 1.6, 44, dt); if (e.tm <= 0 && d < 170) { if (p.poly > 0) { e.tm = 1; cry(e, 'HI HI HI', '#ff8ad0'); return; } if (!FAIR.turn(e)) return; e.st = 'aim'; tele(e, .8); }
   },
 });
 // Détails dessinés par-dessus le corps

@@ -32,7 +32,7 @@ const toolMax = k => Math.round(TOOL[k][1] * (1 + .2 * (G.S.tier || 0)));
 function giveTool(k, n) { const S = G.S; S.items[k] = 1; S.known[k] = 1; S.dur[k] = Math.min(toolMax(k), (S.dur[k] || 0) + (n || toolMax(k))); }
 function wearTool(k) {
   const S = G.S, p = G.p, m = toolMax(k); S.dur[k]--; G.durT = 1; G.durK = k; if (S.dur[k] === Math.round(m * .25)) { FX.num(p.x, p.y - 24, TOOL[k][0] + ' presque usé' + (k === 'ice' || k === 'fire' || k === 'water' ? 'e' : ''), '#ff8a3c'); AU.play('warn'); } if (S.dur[k] > 0) return;
-  S.dur[k] = 0; delete S.items[k]; G.banner = { s: TOOL[k][2], t: 0, d: 2.4, sub: "Coffres, monstres et boutiques en ont d'autres", c: EC[k][0] }; FX.burst(p.x, p.y - 12, 26, EC[k], { sp: 190, up: 150, s: 3 }); FX.ring(p.x, p.y - 4, 46, EC[k][0], .4, 8); FX.shake(.5); FX.freeze(.08); FX.star(p.x, p.y - 12, 26, EC[k][0]); AU.play('shatter'); AU.play('pot'); Native.vib(60, 220);
+  S.dur[k] = 0; delete S.items[k]; G.banner = { s: TOOL[k][2], t: 0, d: 2, c: EC[k][0] }; FX.burst(p.x, p.y - 12, 26, EC[k], { sp: 190, up: 150, s: 3 }); FX.ring(p.x, p.y - 4, 46, EC[k][0], .4, 8); FX.shake(.5); FX.freeze(.08); FX.star(p.x, p.y - 12, 26, EC[k][0]); AU.play('shatter'); AU.play('pot'); Native.vib(60, 220);
 }
 const CD = { bomb: .5, fire: 1.4, water: 1.2, ice: 1.9, elec: 1.6, wind: 1 };
 class Player {
@@ -133,7 +133,7 @@ class Player {
     if (k === 'fire') { for (const w of [-.32, 0, .32]) shoot(X, Y, a + w, 150, 'flame', D * .8, Object.assign(o(8), { d: .52 })); AU.play('fire'); FX.shake(.18, a); }
     if (k === 'water') { shoot(X, Y, a, 175, 'wave', D * .6, Object.assign(o(14), { d: .8 })); AU.play('wave'); this.kx -= Math.cos(a) * 70; this.ky -= Math.sin(a) * 70; }
     if (k === 'ice') { shoot(X, Y, a, 190, 'frost', D * .8, Object.assign(o(13), { d: .62 })); AU.play('ice'); FX.shake(.15, a); }
-    if (k === 'wind') { shoot(X, Y, a, 250, 'gust', D * .5, Object.assign(o(18), { d: .6 })); AU.play('gust'); this.lift = 1.1; FX.shake(.12, a); if (S.items.glider && !S.f.gl) { S.f.gl = 1; G.banner = { s: 'Paravoile', t: 0, d: 3, sub: 'Rafale puis ruée : tu décolles' }; } }
+    if (k === 'wind') { shoot(X, Y, a, 250, 'gust', D * .5, Object.assign(o(18), { d: .6 })); AU.play('gust'); this.lift = 1.1; FX.shake(.12, a); if (S.items.glider && !S.f.gl) { S.f.gl = 1; G.banner = { s: 'Paravoile', t: 0, d: 2.4 }; } }
     if (k === 'elec') this.chain(a, D);
     FX.ring(this.x, this.y - 2, 20, EC[k][0], .25, 4); FX.sparks(X, Y, a, 8, EC[k], 180); this.sx = .75; this.sy = 1.3; Native.vib(16, 120); this.held = { k, t: .5, a }; wearTool(k); return true;
   }
@@ -186,7 +186,7 @@ function hurtPlayer(dmg, ang, o = {}) {
   // Esquive parfaite : traverser une attaque en pleine ruée ralentit le temps
   if (p.dash > 0) { if (!p.pd && !o.idle) { p.pd = true; p.crit = 2; p.dashCd = .05; FX.slowmo(.2, .75); FX.flash('#a0f0ff', .35); FX.ring(p.x, p.y, 60, '#46d8e8', .5, 6); FX.num(p.x, p.y - 20, 'ESQUIVE !', '#46d8e8', 2); AU.play('dodge'); AU.muffle(.5); Native.vib(30, 180); } return false; }
   if (p.inv > 0 || dmg <= 0) return false; if (S.shield && dmg > 1) dmg--;
-  p.hp -= dmg; p.inv = 1.15; p.flash = .16; p.kx = Math.cos(ang) * 210; p.ky = Math.sin(ang) * 210; p.sx = 1.5; p.sy = .6; p.sw = null; G.combo = 0; G.kstreak = 0; if (o.el === 'ice') p.cold = 2; for (const e of G.ents) if (e.aware && !e.dead && !e.d.boss && !e.d.invuln && e.tele <= 0 && e.st === 'idle' && rnd() < .5) e.taunt = .45;
+  p.hp -= dmg; p.inv = 1.35; p.flash = .16; p.kx = Math.cos(ang) * 210; p.ky = Math.sin(ang) * 210; p.sx = 1.5; p.sy = .6; p.sw = null; G.combo = 0; G.kstreak = 0; if (o.el === 'ice') p.cold = 2; for (const e of G.ents) if (e.aware && !e.dead && !e.d.boss && !e.d.invuln && e.tele <= 0 && e.st === 'idle' && rnd() < .5) e.taunt = .45;
   const c = o.el && EC[o.el] ? EC[o.el] : ['#f0405a', '#fff', '#b0203c']; FX.freeze(.13); FX.shake(.6, ang); FX.punch(.045, p.x, p.y); FX.hurtA = 1; FX.chroma = 2; FX.star(p.x, p.y - 4, 24, c[0], .14); FX.burst(p.x, p.y, 14, c, { ang, spread: 2, sp: 130 }); AU.play('hurt'); AU.muffle(.25); Native.vib(75, 255);
   if (p.hp <= 0) { if (S.potion) { S.potion--; p.hp = S.maxHp; p.inv = 2.2; FX.flash('#ffd0e0', .9); FX.ring(p.x, p.y, 90, '#ff8a9a', .5, 9); FX.num(p.x, p.y - 20, 'POTION !', '#ff8a9a', 1); AU.play('heal'); G.save(); } else G.die(); }
   return true;
