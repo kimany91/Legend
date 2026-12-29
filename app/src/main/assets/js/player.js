@@ -104,7 +104,7 @@ class Player {
       // Bombes et tonneaux volent, les tirs repartent
       for (const q of G.projs) if ((q.k === 'bomb' || q.k === 'barrel') && !s.hit.has(q) && this.inArc(q.x, q.y, 5)) { s.hit.add(q); q.vx = Math.cos(s.a) * 330; q.vy = Math.sin(s.a) * 330; q.kick = true; q.t = Math.min(q.t, .3); FX.freeze(.05); FX.star(q.x, q.y, 18, '#ffd24a'); AU.play('clang'); }
       for (const q of G.projs) if (!q.friend && !s.hit.has(q) && !['rock', 'fire', 'bomb'].includes(q.k) && this.inArc(q.x, q.y, 3)) { s.hit.add(q); const sp = Math.hypot(q.vx, q.vy) * 2; q.friend = true; q.dmg = 1 + atk(); q.big = true; q.a = s.a; q.vx = Math.cos(s.a) * sp; q.vy = Math.sin(s.a) * sp; q.t = 0; FX.star(q.x, q.y, 18, '#46d8e8'); FX.freeze(.06); FX.sparks(q.x, q.y, s.a, 8); if (!s.rv) { s.rv = true; FX.num(q.x, q.y - 8, 'RENVOI', '#46d8e8'); } AU.play('clang'); Native.vib(18, 160); }
-      PUZ.blow(this, s); if (!s.cut && s.t > s.d * .3) { s.cut = true; this.cutAround(s.R - 5, s); }
+      PUZ.blow(this, s); DP.blow(this, s); if (!s.cut && s.t > s.d * .3) { s.cut = true; this.cutAround(s.R - 5, s); }
     }
     if (s.t >= s.d) this.sw = null;
   }

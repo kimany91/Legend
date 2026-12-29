@@ -73,6 +73,7 @@ function paintChunk(room, g, ca, cb) {
       }
       const P = H(x, y, 1) < i.mix ? B : A; for (let k = 0; k < 2; k++) { const u = X + (H(x, y, 2 + k) * 13 | 0), v = Y + (H(x, y, 4 + k) * 13 | 0), q = H(x, y, 6 + k); if (q < .3) { px(u, v, 1, 2, P.lo); px(u + 2, v + 1, 1, 2, P.lo); } else if (q < .5) px(u, v, 2, 1, P.hi); else if (q < .6) { px(u, v, 1, 1, P.hi); px(u + 1, v + 1, 1, 1, P.lo); } }
     } else {
+      if (D.fl) { floorDun(px, x, y, D, H); continue; }
       const P = D; px(X, Y, T, T, (x + y) % 2 ? P.f : P.f2); px(X, Y, T, 1, P.hi); px(X, Y, 1, T, P.hi); px(X, Y + 15, T, 1, P.lo); px(X + 15, Y, 1, T, P.lo);
       const k = H(x + room.x * 31, y + room.y * 17, 3); if (k < .12) { px(X + 4, Y + 5, 1, 4, P.lo); px(X + 5, Y + 8, 3, 1, P.lo); px(X + 7, Y + 9, 1, 3, P.lo); } else if (k < .2) { px(X + 9, Y + 4, 2, 2, P.lo); px(X + 5, Y + 10, 1, 1, P.lo); } else if (k < .26 && room.biome === 'moss') { px(X + 2, Y + 11, 5, 3, '#4e8a4e'); px(X + 3, Y + 10, 3, 1, '#78b860'); }
     }
@@ -168,14 +169,14 @@ function drawBush(px, X, Y, P, burn, biome) {
 }
 function drawStairs(px, X, Y) { px(X, Y, 16, 16, '#0c0814'); for (let k = 0; k < 4; k++) { px(X + 2, Y + 2 + k * 3 + k, 12, 2, ['#38304c', '#544868', '#746488', '#9c8cb0'][k]); } px(X, Y, 1, 16, '#746488'); px(X + 15, Y, 1, 16, '#746488'); px(X, Y, 16, 1, '#746488'); }
 function drawPot(px, X, Y) { px(X + 2, Y + 13, 12, 2, 'rgba(16,8,32,.3)'); px(X + 4, Y + 1, 8, 3, '#7a3a24'); px(X + 5, Y + 1, 6, 1, '#1a1020'); px(X + 2, Y + 4, 12, 9, '#7a3a24'); px(X + 4, Y + 13, 8, 1, '#7a3a24'); px(X + 3, Y + 5, 9, 7, '#c86a3c'); px(X + 4, Y + 5, 3, 5, '#f0a060'); px(X + 3, Y + 8, 10, 1, '#ffd24a'); }
-function drawBlock(px, X, Y, P) { px(X, Y, 16, 16, P.wl); px(X + 1, Y, 14, 11, P.b); px(X + 1, Y, 14, 1, P.hi); px(X + 1, Y, 1, 11, P.hi); px(X + 3, Y + 2, 10, 7, P.f); px(X + 3, Y + 2, 10, 1, P.lo); px(X + 3, Y + 2, 1, 7, P.lo); px(X + 1, Y + 11, 14, 4, P.w); px(X + 1, Y + 11, 14, 1, P.wh); }
+function drawBlock(px, X, Y, P) { px(X, Y, 16, 16, P.wl); px(X + 1, Y, 14, 11, P.b); px(X + 1, Y, 14, 1, P.hi); px(X + 1, Y, 1, 11, P.hi); px(X + 3, Y + 2, 10, 7, P.f); px(X + 3, Y + 2, 10, 1, P.lo); px(X + 3, Y + 2, 1, 7, P.lo); px(X + 1, Y + 11, 14, 4, P.w); px(X + 1, Y + 11, 14, 1, P.wh); if (P.em) emblem(px, P.em, X + 5.5, Y + 3, 1, P.b); }
 function drawGateWall(px, X, Y) { px(X, Y - 3, 16, 19, '#2a2440'); px(X + 1, Y - 2, 14, 7, '#8a82a8'); px(X + 1, Y - 2, 14, 1, '#c0b8d8'); px(X + 1, Y + 6, 6, 4, '#6a6288'); px(X + 8, Y + 6, 7, 4, '#746c94'); px(X + 1, Y + 11, 9, 4, '#746c94'); px(X + 11, Y + 11, 4, 4, '#6a6288'); }
 function drawWall(px, x, y, P, v, room, tt) {
   const X = x * T, Y = y * T, solid = k => k === -1 || k === WALL || k >= OPEN || k === CRACK;
   px(X, Y, T, T, P.w);
   if (!solid(tt(x, y + 1)) || (y === 0)) { // face visible : briques
     px(X, Y, T, 4, P.wh); px(X, Y + 3, T, 1, P.wl);
-    for (let k = 0; k < 3; k++) { px(X, Y + 7 + k * 4, T, 1, P.wl); px(X + (k % 2 ? 4 : 11), Y + 4 + k * 4, 1, 3, P.wl); px(X + (k % 2 ? 5 : 1), Y + 4 + k * 4, 5, 1, P.wh); }
+    for (let k = 0; k < 3; k++) { px(X, Y + 7 + k * 4, T, 1, P.wl); px(X + (k % 2 ? 4 : 11), Y + 4 + k * 4, 1, 3, P.wl); px(X + (k % 2 ? 5 : 1), Y + 4 + k * 4, 5, 1, P.wh); } if (P.wd && v === WALL && !(y === 0 && (x === 2 || x === 8))) { const q = hash(x, y, room.x || 0, room.y || 0, room.dun || 0), z = h2(q, 3, 5); if (z > .42 && x > 0 && x < COLS - 1) wallBit(px, P.wd[h2(q, 4, 5) * P.wd.length | 0], X, Y, P, q); }
   } else { px(X + 3, Y + 3, 4, 3, P.wl); px(X + 9, Y + 9, 4, 3, P.wl); px(X + 3, Y + 3, 4, 1, P.wh); px(X + 9, Y + 9, 4, 1, P.wh); }
   if (!solid(tt(x + 1, y))) px(X + 13, Y, 3, T, P.wh), px(X + 13, Y, 1, T, P.wl);
   if (!solid(tt(x - 1, y))) px(X, Y, 3, T, P.wh), px(X + 2, Y, 1, T, P.wl);

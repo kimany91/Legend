@@ -70,7 +70,7 @@ const AU = {
     const r = G.room, o = { a: 'title', b: null, k: 0, night: 0, storm: 0, fight: 0, wind: .3, deep: 0 }; if (G.mode === 'title' || !r || !G.p) return o; if (G.mode === 'win') return o; if (G.mode === 'dead' || G.mode === 'raise' || G.bdie) { o.a = 'hush'; return o; }
     o.night = G.night(); if (G.mode === 'sky') { o.a = SKY.st === 'fly' ? 'fly' : 'tower'; o.wind = .7; o.storm = EL.wx.k === 'storm' ? EL.wx.a : 0; return o; }
     if (r.kind === 'cave') { o.a = r.poi.type === 'shop' ? 'shop' : 'cave'; o.night = 0; return o; } o.fight = clamp((G.aw || 0) / 3, 0, 1) * .6 + (G.aw ? .4 : 0);
-    if (r.kind === 'dun') { o.night = 0; if (r.type === 'boss' && G.boss && !G.clear) { o.a = 'boss'; return o; } o.a = SCN[r.biome] ? r.biome : 'stone'; if (this.dr !== r.id) { this.dr = r.id; const D = G.world.dun[r.dun]; let n = 0; for (const q of D.rooms.values()) if (G.S.vis[`d${r.dun}:${q.x},${q.y}`]) n++; this.dk = n / D.rooms.size; } o.deep = this.dk; return o; }
+    if (r.kind === 'dun') { o.night = 0; if (r.type === 'boss' && G.boss && !G.clear) { o.a = 'boss'; return o; } { const k = dungeonTheme(G.world, r.dun).k; o.a = k === 'void' ? 'void' : 'm_' + k; } if (this.dr !== r.id) { this.dr = r.id; const D = G.world.dun[r.dun]; let n = 0; for (const q of D.rooms.values()) if (G.S.vis[`d${r.dun}:${q.x},${q.y}`]) n++; this.dk = n / D.rooms.size; } o.deep = this.dk; return o; }
     const i = G.world.info(Math.floor(G.p.x / T), Math.floor(G.p.y / T)); o.a = BK[i.b1]; o.b = BK[i.b2]; o.k = i.mix; o.wind = EL.wind.s; o.storm = EL.wx.k === 'storm' || EL.wx.k === 'rain' ? EL.wx.a : 0; return o;
   },
   // Dosage des couches, fondu en continu

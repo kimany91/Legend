@@ -161,7 +161,7 @@ class World {
       if (w.type === 'start') best = { x: this.start.x, y: this.start.y }; else for (let i = 0; i < 70; i++) {
         const x = R.int(8, RG - 9), y = R.int(9, RG - 9); let near = 99; for (const p of pois) near = Math.min(near, Math.hypot(p.x - x, p.y - y)); const k = I(x, y);
         let v = near < 13 ? (13 - near) * .6 : 0; if (t[k] === WATER || t[k] === LAVA) v += 1.4; if (w.hidden === 'burn' && !WOODY.has(BK[ob[k]])) v += 1; if (first && w.type === 'elem') v += Math.abs(near - 13) * .3; if (first && w.type === 'camp') v += (40 - near) * .1; if (v < bv) { bv = v; best = { x, y }; } }
-      const p = Object.assign(best, w); p.id = `${rx},${ry},${pois.length}`; if (p.type === 'dungeon' && p.n > 3) this.side[p.n] = { dg, rx, ry }; pois.push(p);
+      const p = Object.assign(best, w); p.id = `${rx},${ry},${pois.length}`; if (p.type === 'dungeon' && p.n > 3) this.side[p.n] = { dg, rx, ry, bio: BK[ob[I(p.x, p.y)]] }; pois.push(p);
     }
     // Structures à énigmes : leur emprise est réservée, puis dessinée après les chemins
     for (const w of PW) {
@@ -240,15 +240,15 @@ const DUN_ITEMS = ['wind', 'ice', 'elec', 'cont'];
 const DUN_ENEMIES = [['slime', 'bat', 'skel', 'gob'], ['skel', 'slimeE', 'spit', 'slimeR', 'gob'], ['knight', 'wizI', 'skel', 'slimeF', 'slimeI'], ['knight', 'wizF', 'slimeK', 'wizE', 'skel']];
 // Un donjon de quête (0 à 3) ou un donjon annexe, dont la difficulté suit la distance
 function dunSpec(world, n) {
-  if (n < 4) return { lvl: n, tier: n + world.ng, theme: n === 3 ? 'void' : world.themes[n], boss: n === 3 ? 'king' : world.bossOrder[n], item: DUN_ITEMS[n] };
-  const R = new RNG(hash(world.seed, 61, n)), dg = (world.side[n] || { dg: .5 }).dg; return { lvl: Math.min(2, Math.floor(dg * 2.6)), tier: Math.floor(dg * 3) + world.ng, theme: R.pick(['stone', 'moss', 'ember']), boss: R.pick(['kslime', 'skull', 'golem']), item: 'cont' };
+  const H = dungeonTheme(world, n), o = { th: H, theme: H.id, boss: H.boss, nm: undefined, trait: H.trait, hs: H.hs }; if (n < 4) return Object.assign(o, { lvl: n, tier: n + world.ng, item: DUN_ITEMS[n] });
+  const dg = (world.side[n] || { dg: .5 }).dg; return Object.assign(o, { lvl: Math.min(2, Math.floor(dg * 2.6)), tier: Math.floor(dg * 3) + world.ng, item: 'cont' });
 }
 function genDungeon(world, n) {
   if (world.dun[n]) return world.dun[n];
   for (let tr = 0; ; tr++) { const d = tryDungeon(world, n, hash(world.seed, 3, n, tr)); if (d) return world.dun[n] = d; }
 }
 function tryDungeon(world, n, seed) {
-  const sp = dunSpec(world, n), L = sp.lvl, R = new RNG(seed), regions = n > 3 ? 2 : [2, 3, 3, 4][L], total = n > 3 ? 8 + L : [9, 12, 14, 17][L];
+  const sp = dunSpec(world, n), L = sp.lvl, R = new RNG(seed), regions = n > 3 ? (L > 1 ? 3 : 2) : [2, 3, 3, 4][L], total = n > 3 ? 9 + L * 2 + hash(seed, 4) % 3 : [9, 12, 14, 17][L];
   const rooms = new Map(), key = (x, y) => y * DN + x;
   const free = r => Object.keys(DIRS).filter(d => { const x = r.x + DIRS[d][0], y = r.y + DIRS[d][1]; return x >= 0 && y >= 0 && x < DN && y < DN && !rooms.has(key(x, y)); });
   const add = (x, y, reg) => { const r = { x, y, reg, doors: {}, type: 'fight', n: rooms.size }; rooms.set(key(x, y), r); return r; };
@@ -282,15 +282,16 @@ function tryDungeon(world, n, seed) {
   if (rest.length > 2) rest[0].type = 'gems';
   if (rest.length > 4 && n > 0) rest[1].type = 'fairy';
   for (const a of rooms.values()) { a.dark = n > 0 && a.type !== 'entry' && a.type !== 'boss' && a.type !== 'fairy' && R.chance(.25); a.seed = R.int(0, 1e9); }
+  DP.assign(n, sp, [...rooms.values()], new RNG(hash(seed, 88)));
   return { n, rooms, get: (x, y) => rooms.get(key(x, y)), entry, boss, theme: sp.theme, bossType: sp.boss, spec: sp };
 }
 function genDunRoom(world, n, x, y, flags) {
   const D = genDungeon(world, n), L = D.spec.lvl, r = D.get(x, y), R = new RNG(hash(r.seed, 9));
-  const t = new Uint8Array(COLS * ROWS), liquid = D.theme === 'ember' ? LAVA : WATER;
+  const t = new Uint8Array(COLS * ROWS), A = D.spec.th.A, liquid = A.lava ? LAVA : WATER;
   const set = (a, b, v) => { t[at(a, b)] = v; };
   for (let b = 0; b < ROWS; b++) for (let a = 0; a < COLS; a++) if (a === 0 || b === 0 || a === COLS - 1 || b === ROWS - 1) set(a, b, WALL);
-  const pats = ['empty', 'pillars', 'grid', 'moat', 'diag', 'bars', 'ring', 'pots', 'cross', 'corners', 'canal', 'depot'];
-  let pat = r.type === 'entry' ? 'pillars' : r.type === 'boss' ? 'empty' : r.type === 'fairy' ? 'ring' : R.pick(pats);
+  const pats = ['empty', 'pillars', 'grid', 'moat', 'diag', 'bars', 'ring', 'pots', 'cross', 'corners', 'canal', 'depot', 'chicane', 'iles', 'autel', 'allee', 'dents', 'lacis', 'fosse', 'chapelle'];
+  let pat = r.type === 'entry' ? 'pillars' : r.type === 'boss' ? 'empty' : r.type === 'fairy' ? 'ring' : r.pz ? 'empty' : R.pick(pats);
   const base = t.slice(), open = v => v === FLOOR || v === POT || v === CRATE || v === BARREL;
   for (let tr = 0; tr < 6; tr++) {
     t.set(base);
@@ -307,12 +308,21 @@ function genDunRoom(world, n, x, y, flags) {
     if (pat === 'corners') { for (const [a, b] of [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [1, 3], [1, 4]]) m(a, b, liquid); m(4, 6, METAL); }
     if (pat === 'canal') { for (let a = 1; a <= 3; a++) { m(a, 6, liquid); m(a, 7, liquid); } m(2, 3, METAL); }
     if (pat === 'depot') { m(1, 3, CRATE); m(2, 3, CRATE); m(1, 4, BARREL); m(3, 8, BARREL); m(4, 5, CRATE); }
+    if (pat === 'chicane') for (const [b, s] of [[4, 0], [8, 1], [14, 0], [18, 1]]) for (let a = 1; a <= 6; a++) set(s ? 10 - a : a, b, a === 6 ? METAL : BLOCK);
+    if (pat === 'iles') for (let b = 4; b <= 8; b++) for (let a = 1; a <= 4; a++) if (a !== 2 && b !== 6) m(a, b, liquid);
+    if (pat === 'autel') { m(3, 8, BLOCK); m(2, 9, BLOCK); m(4, 5, POT); m(1, 5, CRATE); m(5, 6, BLOCK); }
+    if (pat === 'allee') for (let b = 3; b <= 9; b += 2) m(3, b, b % 4 === 3 ? BLOCK : METAL);
+    if (pat === 'dents') { m(1, 4, BLOCK); m(2, 4, BLOCK); m(1, 8, BLOCK); m(2, 8, BLOCK); m(4, 6, BLOCK); m(1, 6, POT); }
+    if (pat === 'lacis') { m(2, 3, BLOCK); m(3, 3, BLOCK); m(3, 4, BLOCK); m(3, 5, BLOCK); m(1, 7, BLOCK); m(2, 7, BLOCK); m(4, 8, BLOCK); m(1, 3, POT); }
+    if (pat === 'fosse') { for (let b = 5; b <= 7; b++) for (let a = 3; a <= 5; a++) m(a, b, liquid); m(1, 3, BLOCK); }
+    if (pat === 'chapelle') { for (const b of [5, 8]) { m(2, b, CRATE); m(3, b, CRATE); } m(1, 2, METAL); m(4, 3, POT); }
+    if (r.pz) break;
     if (pat !== 'pots' && R.chance(.4) && r.type !== 'boss') for (const [a, b] of [[1, 1], [9, 1], [1, 21], [9, 21]]) if (t[at(a, b)] === FLOOR && R.chance(.6)) set(a, b, POT);
     const reach = flood(t, 5, MY, open);
     if (t[at(5, MY)] === FLOOR && reach[at(5, 1)] && reach[at(5, 21)] && reach[at(1, MY)] && reach[at(9, MY)]) break;
     pat = 'empty';
   }
-  const id = `d${n}:${x},${y}`;
+  const id = `d${n}:${x},${y}`; let plan = null; if (r.pz) { t.set(base); for (let tr = 0; tr < 12 && !plan; tr++) plan = DP.plan(r, new RNG(hash(r.seed, 12, tr)), L, A, liquid, !!flags['cl:' + id]); if (plan) for (const [a, b, v] of plan.tiles) set(a, b, v); }
   const doors = {};
   for (const d in r.doors) {
     let k = r.doors[d]; const [a, b] = DOORPOS[d];
@@ -324,14 +334,15 @@ function genDunRoom(world, n, x, y, flags) {
   const spawns = [], tier = D.spec.tier;
   const cells = [];
   for (let b = 3; b < ROWS - 3; b++) for (let a = 2; a < COLS - 2; a++) if (t[at(a, b)] === FLOOR && Math.hypot(a - 5, b - MY) > 1.5) cells.push([a, b]);
-  if (!['entry', 'boss', 'fairy'].includes(r.type)) {
-    const cnt = r.type === 'gems' ? 2 : R.int(2, 3 + Math.min(1, L)), kinds = R.shuffle(DUN_ENEMIES[L]).slice(0, 2);
+  if (!['entry', 'boss', 'fairy'].includes(r.type) && !r.pz) {
+    const cnt = r.type === 'gems' ? 2 : R.int(2, 3 + Math.min(1, L)), kinds = [R.pick(A.foe[L]), R.pick(R.chance(.6) ? A.foe[L] : DUN_ENEMIES[L])];
     for (const [a, b] of R.shuffle(cells).slice(0, cnt)) spawns.push({ type: R.pick(kinds), x: a * T + 8, y: b * T + 8, tier });
     if (spawns.length && r.type !== 'gems' && R.chance(r.type === 'fight' ? .6 : .3)) { const k = R.pick(ODDDUN[L]); spawns[0].type = k; if (k === 'sangsue' && spawns[1]) spawns[1].type = k; }
     if (r.type === 'fight' && R.chance(.3)) for (const [a, b] of [[1, 1], [9, 1], [1, 21], [9, 21]]) if (t[at(a, b)] === FLOOR) spawns.push({ type: 'trap', x: a * T + 8, y: b * T + 8, tier });
   }
-  const shut = r.type === 'boss' || (['key', 'item', 'bkey'].includes(r.type)) || (r.type === 'fight' && R.chance(.4));
-  return boxRoom({ id, kind: 'dun', dun: n, x, y, biome: D.theme, tiles: t, spawns, objs: [], doors, type: r.type, shut, light: r.dark ? .12 : r.type === 'boss' ? .7 : .62, dark: r.dark, torches: [[2, 0], [8, 0], [2, 22], [8, 22]] });
+  const champ = spawns.length && !r.pz && (r.type === 'item' || r.type === 'bkey') && L > 0 ? 1 : 0; if (champ) spawns[0].champ = 1;
+  const shut = !r.pz && (r.type === 'boss' || (['key', 'item', 'bkey'].includes(r.type)) || (r.type === 'fight' && R.chance(.4)));
+  return boxRoom({ pz: plan ? r.pz : null, plan, id, kind: 'dun', dun: n, x, y, biome: D.theme, tiles: t, spawns, objs: [], doors, type: r.type, shut, light: r.dark ? .12 : r.type === 'boss' || plan ? .74 : .62, dark: r.dark, torches: [[2, 0], [8, 0], [2, 22], [8, 22]] });
 }
 function dunEdge(n, x, y, d) { const a = x + DIRS[d][0], b = y + DIRS[d][1]; const p = [`${x}.${y}`, `${a}.${b}`].sort(); return `e${n}:${p[0]}-${p[1]}`; }
 
