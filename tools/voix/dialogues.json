@@ -5066,6 +5066,358 @@
 "e": "triste"
 }
 }
+},
+{
+"ctx": "incendie",
+"t": "le bilan de la clôture",
+"n": {
+"a": {
+"s": "Viens voir. Un piquet noirci. Un seul, mais c'était mon préféré.",
+"e": "triste",
+"r": [
+[
+"Tu as un préféré ?",
+"b"
+],
+[
+"Il tient encore debout.",
+"c"
+]
+]
+},
+"b": {
+"s": "Le troisième. Il craque quand je passe, comme pour me dire bonjour.",
+"e": "tendre",
+"r": [
+[
+"Il se remettra.",
+"d"
+],
+[
+"Taille-en un neuf.",
+"e"
+]
+]
+},
+"c": {
+"s": "Debout ? Oui, tiens. Il est noir, mais fier. Un peu comme mon dernier gâteau.",
+"e": "surprise",
+"r": [
+[
+"Repeins-le.",
+"d"
+],
+[
+"Change-le, alors.",
+"e"
+]
+]
+},
+"d": {
+"s": "Un bon coup de brosse et une couche de chaux. Il fera jeune avant moi.",
+"e": "joie",
+"r": [
+[
+"Je tiens le pinceau.",
+"f"
+]
+]
+},
+"e": {
+"s": "Le remplacer ? On ne remplace pas un ami parce qu'il a pris un coup de chaud !",
+"e": "colere",
+"r": [
+[
+"Pardon, je retire.",
+"d"
+]
+]
+},
+"f": {
+"s": "Alors tu entres dans la famille de la clôture. Tu n'as toujours pas le droit de t'y asseoir.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "la soupe au chou fumée",
+"n": {
+"a": {
+"s": "J'ai goûté un chou resté trop près des flammes. Je crois que j'ai inventé un plat.",
+"e": "malice",
+"r": [
+[
+"Et c'est bon ?",
+"b"
+],
+[
+"N'en mange pas !",
+"c"
+]
+]
+},
+"b": {
+"s": "Bon ? C'est fumé, fondant, un peu sableux. Il ne manque qu'un goûteur courageux.",
+"e": "surprise",
+"r": [
+[
+"D'accord, je goûte.",
+"d"
+],
+[
+"Sans moi.",
+"e"
+]
+]
+},
+"c": {
+"s": "Trop tard, il est avalé. Si je tombe, dis aux limaces qu'elles n'ont pas gagné.",
+"e": "neutre",
+"r": [
+[
+"Elles sauront.",
+"f"
+]
+]
+},
+"d": {
+"s": "Tu as du cran ! Tu as éteint du feu et tu avales ma cuisine. Rien ne t'arrête.",
+"e": "fier",
+"r": [
+[
+"Il manque du sel.",
+"f"
+]
+]
+},
+"e": {
+"s": "Bon. Je le mangerai seul, sur mon banc, avec mon dos pour toute compagnie.",
+"e": "triste",
+"r": [
+[
+"Allez, une bouchée.",
+"d"
+]
+]
+},
+"f": {
+"s": "Noté. Demain, je refais tout ça sans incendie. Ça risque d'être moins bon.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "mon dos et les seaux",
+"n": {
+"a": {
+"s": "Tu as vu ? J'ai porté des seaux ! Deux ! Mon dos n'en revient pas.",
+"e": "fier",
+"r": [
+[
+"Bravo, quel exploit.",
+"b"
+],
+[
+"Deux seulement ?",
+"c"
+]
+]
+},
+"b": {
+"s": "N'est-ce pas ? Je n'avais pas couru depuis le jour où une oie m'a mal regardé.",
+"e": "joie",
+"r": [
+[
+"Assieds-toi un peu.",
+"d"
+]
+]
+},
+"c": {
+"s": "Seulement ! À mon âge et avec mes reins, chaque seau compte pour une charrette.",
+"e": "colere",
+"r": [
+[
+"Deux, c'est énorme.",
+"b"
+],
+[
+"J'en ai porté dix.",
+"e"
+]
+]
+},
+"d": {
+"s": "Volontiers. Pas sur la clôture, bien sûr. Ramène-moi ce tabouret, par pitié.",
+"e": "tendre"
+},
+"e": {
+"s": "Dix ! Alors tu as encore la force d'arroser mes choux. Ils ont eu très chaud.",
+"e": "malice",
+"r": [
+[
+"Tu m'as bien eu.",
+"f"
+]
+]
+},
+"f": {
+"s": "La vieillesse, ça ne porte pas les seaux, mais ça sait à qui les donner.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "la braise et les choux",
+"n": {
+"a": {
+"s": "Toi ! Avec ta petite flamme ! Tu sais combien de temps met un chou à pousser ?",
+"e": "colere",
+"r": [
+[
+"Je suis désolé, non.",
+"b"
+],
+[
+"Trois jours ?",
+"c"
+],
+[
+"Ce n'était qu'un feu.",
+"d"
+]
+]
+},
+"b": {
+"s": "Une saison entière. Une saison de bisous, d'arrosoirs et de guerre aux limaces.",
+"e": "neutre",
+"r": [
+[
+"Je vais réparer.",
+"e"
+]
+]
+},
+"c": {
+"s": "Trois jours ! Et pourquoi pas trois clins d'oeil ? Tu vas apprendre, à la bêche.",
+"e": "colere",
+"r": [
+[
+"Montre-moi.",
+"e"
+]
+]
+},
+"d": {
+"s": "Qu'un feu... Ma clôture en tremble encore. Je l'ai vu à la façon dont elle penche.",
+"e": "triste",
+"r": [
+[
+"Elle penchait avant.",
+"f"
+],
+[
+"Pardon, à elle aussi.",
+"e"
+]
+]
+},
+"e": {
+"s": "Voilà qui me plaît. Tu arroseras le potager ce soir, et je surveillerai assis.",
+"e": "tendre",
+"r": [
+[
+"C'est promis.",
+"g"
+]
+]
+},
+"f": {
+"s": "Elle penchait avec élégance ! Maintenant elle penche avec du chagrin.",
+"e": "colere",
+"r": [
+[
+"Bon, je la redresse.",
+"e"
+]
+]
+},
+"g": {
+"s": "Alors on reste amis. Mais laisse-moi ton briquet, il dormira dans mon bocal.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "interrogatoire du banc",
+"n": {
+"a": {
+"s": "Approche. Une clôture roussie, une odeur de fumée, et toi qui sifflotes. Curieux.",
+"e": "complot",
+"r": [
+[
+"C'était moi, pardon.",
+"b"
+],
+[
+"J'ai vu un dragon.",
+"c"
+]
+]
+},
+"b": {
+"s": "Tu avoues ? Du premier coup ? J'avais préparé une heure de regards sévères.",
+"e": "surprise",
+"r": [
+[
+"Regarde-moi quand même",
+"d"
+],
+[
+"Comment me racheter ?",
+"e"
+]
+]
+},
+"c": {
+"s": "Un dragon. Qui tient ses allumettes avec la main que tu caches, sans doute ?",
+"e": "malice",
+"r": [
+[
+"Bon, c'était moi.",
+"b"
+]
+]
+},
+"d": {
+"s": "Voilà. Regard numéro un. Il a fait pleurer un percepteur et deux limaces.",
+"e": "colere",
+"r": [
+[
+"Ça suffit, je cède !",
+"e"
+]
+]
+},
+"e": {
+"s": "Tu vas porter de la chaux, tailler un piquet et dire pardon au voisin.",
+"e": "neutre",
+"r": [
+[
+"D'accord.",
+"f"
+]
+]
+},
+"f": {
+"s": "Bien. Quelqu'un qui répare, ça vaut mieux que quelqu'un qui n'a jamais rien cassé.",
+"e": "tendre"
+}
+}
 }
 ],
 "h2": [
@@ -10300,6 +10652,312 @@
 "e": "joie"
 }
 }
+},
+{
+"ctx": "incendie",
+"t": "mon récit du brasier",
+"n": {
+"a": {
+"s": "Tu as vu comme j'ai bravé les flammes ? Je compte en faire une chanson.",
+"e": "fier",
+"r": [
+[
+"Tu as tenu un seau.",
+"b"
+],
+[
+"Chante-la-moi.",
+"c"
+]
+]
+},
+"b": {
+"s": "Un seau, oui. Mais avec un regard terrible. Le feu a senti ce regard.",
+"e": "neutre",
+"r": [
+[
+"Il a surtout senti l'eau",
+"d"
+],
+[
+"Très terrible.",
+"c"
+]
+]
+},
+"c": {
+"s": "Perrin le brave, face au dragon rouge, ne recula que de douze petits pas !",
+"e": "joie",
+"r": [
+[
+"Douze, tout de même.",
+"e"
+],
+[
+"Magnifique !",
+"f"
+]
+]
+},
+"d": {
+"s": "Bon. L'eau a aidé. Laisse-moi au moins le regard, je n'ai que ça.",
+"e": "triste",
+"r": [
+[
+"Garde-le, il est beau.",
+"f"
+]
+]
+},
+"e": {
+"s": "Douze, c'est très peu ! D'habitude je ne m'arrête qu'au bout du village.",
+"e": "surprise",
+"r": [
+[
+"Alors c'est un progrès.",
+"f"
+]
+]
+},
+"f": {
+"s": "Toi, tu comprends l'art. Tu seras dans le deuxième couplet, juste derrière moi.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "les sourcils de héros",
+"n": {
+"a": {
+"s": "Regarde-moi bien. Il me reste mes deux sourcils ? Je n'ose pas toucher.",
+"e": "peur",
+"r": [
+[
+"Il en manque un.",
+"b"
+],
+[
+"Ils sont là.",
+"c"
+]
+]
+},
+"b": {
+"s": "Non ! Un héros avec un seul sourcil, ça fait juste quelqu'un d'étonné !",
+"e": "peur",
+"r": [
+[
+"Je plaisante.",
+"c"
+],
+[
+"Ça fait sérieux.",
+"d"
+]
+]
+},
+"c": {
+"s": "Ouf ! Tu m'as fait une de ces peurs. Presque autant que le banc qui brûlait.",
+"e": "joie",
+"r": [
+[
+"Tu as été courageux.",
+"e"
+]
+]
+},
+"d": {
+"s": "Sérieux ? Moi ? Tiens, c'est vrai que je me sens plus redoutable de profil.",
+"e": "surprise",
+"r": [
+[
+"Reste de profil.",
+"f"
+]
+]
+},
+"e": {
+"s": "C'est la première fois qu'on me le dit sans rire derrière. Merci, vraiment.",
+"e": "tendre"
+},
+"f": {
+"s": "D'accord, mais alors marche toujours à ma gauche, que l'effet reste intact.",
+"e": "fier"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "la nuit après le feu",
+"n": {
+"a": {
+"s": "Dis... Je ne vais pas dormir. Et si une braise attendait que je ferme les yeux ?",
+"e": "peur",
+"r": [
+[
+"On vérifie ensemble.",
+"b"
+],
+[
+"Tout est mouillé.",
+"c"
+]
+]
+},
+"b": {
+"s": "Ensemble ? Toi devant avec la lanterne, moi derrière avec beaucoup de courage.",
+"e": "tendre",
+"r": [
+[
+"Comme tu veux.",
+"d"
+]
+]
+},
+"c": {
+"s": "Mouillé, mouillé... Oui. Même mon caleçon, d'ailleurs. Le feu n'a aucune chance.",
+"e": "neutre",
+"r": [
+[
+"Alors va dormir.",
+"e"
+]
+]
+},
+"d": {
+"s": "Rien sous le banc, rien derrière le puits. Nous formons la meilleure patrouille.",
+"e": "joie",
+"r": [
+[
+"Bonne nuit, chef.",
+"e"
+]
+]
+},
+"e": {
+"s": "Chef... J'aime bien. Je garde quand même un seau près du lit, pour la compagnie.",
+"e": "tendre"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "le témoin qui a tout vu",
+"n": {
+"a": {
+"s": "J'ai tout vu. La flamme, ta main, tout. Et je pourrais le répéter partout.",
+"e": "complot",
+"r": [
+[
+"Que veux-tu ?",
+"b"
+],
+[
+"Pardon, sincèrement.",
+"c"
+]
+]
+},
+"b": {
+"s": "Que tu racontes que c'est moi qui ai éteint. Tout seul. Avec une jambe.",
+"e": "malice",
+"r": [
+[
+"Marché conclu.",
+"d"
+],
+[
+"Pas question de mentir.",
+"e"
+]
+]
+},
+"c": {
+"s": "Oh. Je n'avais pas prévu les excuses. Je m'étais entraîné pour le chantage.",
+"e": "surprise",
+"r": [
+[
+"Aide-moi à réparer.",
+"f"
+]
+]
+},
+"d": {
+"s": "Parfait ! Mais dis deux jambes, finalement. Avec une seule, on ne me croira pas.",
+"e": "joie"
+},
+"e": {
+"s": "Tu as raison. Même moi je n'y aurais pas cru. Alors que proposes-tu ?",
+"e": "triste",
+"r": [
+[
+"Que tu m'aides.",
+"f"
+]
+]
+},
+"f": {
+"s": "Réparer, c'est une quête ! Je porte le marteau. Enfin, le petit marteau.",
+"e": "fier"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "le feu fait peur",
+"n": {
+"a": {
+"s": "Tu te rends compte ? J'ai eu si peur que j'ai oublié de m'enfuir !",
+"e": "colere",
+"r": [
+[
+"Pardon, vraiment.",
+"b"
+],
+[
+"C'est plutôt bien, non ?",
+"c"
+]
+]
+},
+"b": {
+"s": "Des gens dorment dans ces maisons. Moi aussi, et j'y tiens beaucoup, à moi.",
+"e": "triste",
+"r": [
+[
+"Ça n'arrivera plus.",
+"d"
+]
+]
+},
+"c": {
+"s": "Bien ? Attends... Je suis resté. Avec un seau. Devant des vraies flammes !",
+"e": "surprise",
+"r": [
+[
+"Un vrai héros.",
+"e"
+],
+[
+"Recommence pas.",
+"f"
+]
+]
+},
+"d": {
+"s": "Je veux bien te croire. Mais je dors avec un oeil ouvert pendant une semaine.",
+"e": "tendre"
+},
+"e": {
+"s": "Peut-être bien. Mais la prochaine fois, je préfère devenir un héros sur une oie.",
+"e": "fier"
+},
+"f": {
+"s": "C'est plutôt à toi qu'il faut dire ça. Range ton feu et on reste amis.",
+"e": "neutre"
+}
+}
 }
 ],
 "f1": [
@@ -15256,6 +15914,330 @@
 "e": "triste"
 }
 }
+},
+{
+"ctx": "incendie",
+"t": "le décompte des petits",
+"n": {
+"a": {
+"s": "Attends, je recompte. Un, deux, trois enfants. Le chat. Le voisin. Ça va.",
+"e": "peur",
+"r": [
+[
+"Tout le monde va bien.",
+"b"
+],
+[
+"Et le mouton ?",
+"c"
+]
+]
+},
+"b": {
+"s": "Oui. Mes jambes tremblent seulement maintenant, c'est toujours comme ça.",
+"e": "tendre",
+"r": [
+[
+"Assieds-toi un peu.",
+"d"
+],
+[
+"Tu as bien mené ça.",
+"e"
+]
+]
+},
+"c": {
+"s": "Le mouton ! Il est dans le puits ? Non, il boude derrière la haie, il est entier.",
+"e": "surprise",
+"r": [
+[
+"Tant mieux.",
+"b"
+]
+]
+},
+"d": {
+"s": "M'asseoir... Voilà une idée que personne ne me donne jamais. Merci, toi.",
+"e": "tendre"
+},
+"e": {
+"s": "Avec trois enfants, on apprend à crier des ordres sans lâcher la louche.",
+"e": "fier",
+"r": [
+[
+"Ça se voit.",
+"f"
+]
+]
+},
+"f": {
+"s": "Ce soir, tu manges ici. Et ne discute pas, c'est aussi un ordre.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "le linge à refaire",
+"n": {
+"a": {
+"s": "Toute ma lessive sent le jambon fumé. Des heures de frottage pour rien !",
+"e": "triste",
+"r": [
+[
+"Je t'aide à relaver.",
+"b"
+],
+[
+"Ça sent plutôt bon.",
+"c"
+]
+]
+},
+"b": {
+"s": "Vraiment ? Tu es un trésor. Prends le gros drap, il est lourd et sournois.",
+"e": "joie",
+"r": [
+[
+"Sournois ?",
+"d"
+],
+[
+"Passe-le-moi.",
+"e"
+]
+]
+},
+"c": {
+"s": "Bon ? Alors tu vas dormir dedans. Tu rêveras de charcuterie toute la nuit.",
+"e": "malice",
+"r": [
+[
+"Plutôt relaver.",
+"b"
+]
+]
+},
+"d": {
+"s": "Il attend que tu aies les bras levés, et il te retombe sur la tête.",
+"e": "neutre",
+"r": [
+[
+"J'aurai l'oeil.",
+"e"
+]
+]
+},
+"e": {
+"s": "Frotte doucement les coins. Voilà. Tu fais ça mieux que mon aîné.",
+"e": "tendre",
+"r": [
+[
+"Il sera jaloux.",
+"f"
+]
+]
+},
+"f": {
+"s": "Jaloux ? Tant mieux, ça lui apprendra peut-être où se trouve le savon.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "les enfants jouent au feu",
+"n": {
+"a": {
+"s": "Regarde-les. Ils jouent déjà à l'incendie, et le chat fait la flamme !",
+"e": "colere",
+"r": [
+[
+"Laisse-les jouer.",
+"b"
+],
+[
+"Explique-leur.",
+"c"
+]
+]
+},
+"b": {
+"s": "Jouer à éteindre, je veux bien. Le jour où ils jouent à allumer, je sévis.",
+"e": "neutre",
+"r": [
+[
+"Ils ont vu ta chaîne.",
+"d"
+]
+]
+},
+"c": {
+"s": "Je l'ai fait. Le petit m'a demandé si le feu avait une maman.",
+"e": "tendre",
+"r": [
+[
+"Tu as dit quoi ?",
+"e"
+]
+]
+},
+"d": {
+"s": "C'est vrai qu'ils crient les ordres exactement comme moi. Avec la louche et tout.",
+"e": "fier",
+"r": [
+[
+"Belle relève.",
+"f"
+]
+]
+},
+"e": {
+"s": "Que oui, et qu'elle le gronde quand il sort sans permission. Ça l'a calmé.",
+"e": "tendre",
+"r": [
+[
+"Bien trouvé.",
+"f"
+]
+]
+},
+"f": {
+"s": "Une mère, ça invente plus vite qu'un feu ne court. Il le faut bien.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "au coin",
+"n": {
+"a": {
+"s": "Toi. Viens ici. Les yeux dans les yeux. Qu'est-ce qui t'a pris ?",
+"e": "colere",
+"r": [
+[
+"Je regrette.",
+"b"
+],
+[
+"Je voulais voir.",
+"c"
+],
+[
+"Ça s'est éteint, non ?",
+"d"
+]
+]
+},
+"b": {
+"s": "Bien. Le regret, c'est le début. La suite, c'est le balai et les seaux.",
+"e": "neutre",
+"r": [
+[
+"Je m'y mets.",
+"e"
+]
+]
+},
+"c": {
+"s": "Voir ! Mon cadet dit pareil avant de casser quelque chose. Tu veux voir quoi ?",
+"e": "colere",
+"r": [
+[
+"Rien. Je regrette.",
+"b"
+]
+]
+},
+"d": {
+"s": "Éteint, oui, parce que tout le monde a couru. Et s'il y avait eu un petit dedans ?",
+"e": "triste",
+"r": [
+[
+"Tu as raison.",
+"b"
+]
+]
+},
+"e": {
+"s": "Allez, je ne garde pas rancune. Mais tu viendras manger, que je te surveille.",
+"e": "tendre",
+"r": [
+[
+"C'est une punition ?",
+"f"
+]
+]
+},
+"f": {
+"s": "La soupe d'aujourd'hui a un goût de cendre. Oui, c'est une punition.",
+"e": "malice"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "la confiscation",
+"n": {
+"a": {
+"s": "Tends la main. Allumettes, silex, tout ce qui fait des étincelles. Maintenant.",
+"e": "neutre",
+"r": [
+[
+"Tiens, prends.",
+"b"
+],
+[
+"J'en ai besoin.",
+"c"
+]
+]
+},
+"b": {
+"s": "Merci. Tu vois, ce n'est pas si dur. Je les range avec les ciseaux des petits.",
+"e": "tendre",
+"r": [
+[
+"Et je les aurai quand ?",
+"d"
+]
+]
+},
+"c": {
+"s": "Besoin ! Pour faire cuire qui ? Le village entier, avec des oignons ?",
+"e": "colere",
+"r": [
+[
+"Pour mes aventures.",
+"e"
+],
+[
+"Bon, les voilà.",
+"b"
+]
+]
+},
+"d": {
+"s": "Quand mon linge aura fini de sentir la fumée. Compte en saisons.",
+"e": "malice"
+},
+"e": {
+"s": "Alors pour les monstres et le feu de camp. Jamais près d'un toit. Jure.",
+"e": "neutre",
+"r": [
+[
+"Promis juré.",
+"f"
+]
+]
+},
+"f": {
+"s": "Bon. Je te fais confiance. Ne me le fais pas regretter, j'ai déjà un mouton.",
+"e": "tendre"
+}
+}
 }
 ],
 "f2": [
@@ -20147,6 +21129,322 @@
 "g": {
 "s": "Ta page passe dans le tiroir des rongeurs. Elle en sortira quand tu seras honnête.",
 "e": "triste"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "la leçon des flammes",
+"n": {
+"a": {
+"s": "Tu as remarqué ? Le feu montait bien plus vite qu'il n'avançait !",
+"e": "joie",
+"r": [
+[
+"C'est important ?",
+"b"
+],
+[
+"J'arrosais, moi.",
+"c"
+]
+]
+},
+"b": {
+"s": "Capital ! Cela veut dire qu'on arrose le bas et qu'on surveille le haut.",
+"e": "neutre",
+"r": [
+[
+"Je m'en souviendrai.",
+"d"
+]
+]
+},
+"c": {
+"s": "Et fort bien. Tu visais la base, comme dans les meilleurs traités.",
+"e": "fier",
+"r": [
+[
+"Quels traités ?",
+"e"
+]
+]
+},
+"d": {
+"s": "Parfait ! Tu seras la première personne à retenir une de mes leçons.",
+"e": "joie"
+},
+"e": {
+"s": "Les miens. Il n'y en a qu'un exemplaire, et il a un peu brûlé.",
+"e": "malice",
+"r": [
+[
+"Tu le réécriras ?",
+"f"
+]
+]
+},
+"f": {
+"s": "Avec un chapitre neuf sur toi : bravoure remarquable, lance l'eau de travers, mais juste.",
+"e": "fier"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "les échantillons de cendre",
+"n": {
+"a": {
+"s": "Chut. Tiens ce bocal. Je ramasse de la cendre avant qu'on balaie tout.",
+"e": "complot",
+"r": [
+[
+"Pour quoi faire ?",
+"b"
+],
+[
+"C'est un peu macabre.",
+"c"
+]
+]
+},
+"b": {
+"s": "Chaque bois laisse la sienne. Je saurai si c'était du chêne ou le banc.",
+"e": "joie",
+"r": [
+[
+"Et après ?",
+"d"
+]
+]
+},
+"c": {
+"s": "Macabre ? C'est une étagère. Une pauvre étagère. Personne ne la pleurera.",
+"e": "surprise",
+"r": [
+[
+"Sa propriétaire si.",
+"e"
+]
+]
+},
+"d": {
+"s": "Après, je l'étiquette, je la classe, et j'éternue probablement dedans.",
+"e": "neutre",
+"r": [
+[
+"Je ferme le bocal.",
+"f"
+]
+]
+},
+"e": {
+"s": "C'est juste. Je lui dirai un mot gentil, puis je garderai quand même la cendre.",
+"e": "tendre",
+"r": [
+[
+"Sois délicate.",
+"f"
+]
+]
+},
+"f": {
+"s": "Merci de ton aide. Tu tiens le bocal sans trop poser de questions, c'est rare.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "le seau parfait",
+"n": {
+"a": {
+"s": "J'ai une idée ! Un seau percé de petits trous, pour faire de la pluie.",
+"e": "surprise",
+"r": [
+[
+"Il se videra en route.",
+"b"
+],
+[
+"Génial !",
+"c"
+]
+]
+},
+"b": {
+"s": "Ah. Oui. J'arriverais devant le feu avec un seau vide et l'air intelligent.",
+"e": "triste",
+"r": [
+[
+"Ajoute un bouchon.",
+"d"
+]
+]
+},
+"c": {
+"s": "N'est-ce pas ? Il arroserait large. Il faudrait juste courir très vite.",
+"e": "joie",
+"r": [
+[
+"Ou être plus près.",
+"e"
+]
+]
+},
+"d": {
+"s": "Un bouchon qu'on retire au dernier moment ! Voilà de la vraie science à deux.",
+"e": "fier",
+"r": [
+[
+"Tu me cites ?",
+"f"
+]
+]
+},
+"e": {
+"s": "Plus près du feu ? Excellente idée. À toi l'honneur des essais.",
+"e": "malice",
+"r": [
+[
+"Seulement avec toi.",
+"f"
+]
+]
+},
+"f": {
+"s": "En petites lettres, sous mon nom. C'est déjà un honneur considérable.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "une expérience sauvage",
+"n": {
+"a": {
+"s": "Tu as mis le feu sans hypothèse, sans seau prêt et sans me prévenir !",
+"e": "colere",
+"r": [
+[
+"Pardon, j'ai eu tort.",
+"b"
+],
+[
+"Je testais une idée.",
+"c"
+]
+]
+},
+"b": {
+"s": "Au moins tu le reconnais. Le feu ne rend rien de ce qu'il prend.",
+"e": "neutre",
+"r": [
+[
+"Comment réparer ?",
+"d"
+]
+]
+},
+"c": {
+"s": "Une idée ? Laquelle ? Que le bois brûle ? C'est déjà établi, figure-toi.",
+"e": "surprise",
+"r": [
+[
+"Non, pardon.",
+"b"
+],
+[
+"Vérifier par moi-même.",
+"e"
+]
+]
+},
+"d": {
+"s": "Tu portes l'eau, tu cloues les planches, et tu présentes tes excuses.",
+"e": "tendre",
+"r": [
+[
+"Je commence.",
+"f"
+]
+]
+},
+"e": {
+"s": "La curiosité, je connais. J'y ai laissé mes sourcils et deux amitiés.",
+"e": "triste",
+"r": [
+[
+"Je ferai attention.",
+"f"
+]
+]
+},
+"f": {
+"s": "Bien. La prochaine fois, un caillou, loin des toits, et moi avec un baquet.",
+"e": "neutre"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "le rapport accablant",
+"n": {
+"a": {
+"s": "Mon carnet est formel : la première étincelle se trouvait dans ta main.",
+"e": "complot",
+"r": [
+[
+"C'est exact.",
+"b"
+],
+[
+"Ton carnet ment.",
+"c"
+]
+]
+},
+"b": {
+"s": "Un aveu ! C'est rare. D'ordinaire, on accuse le vent ou les poules.",
+"e": "surprise",
+"r": [
+[
+"J'assume.",
+"d"
+]
+]
+},
+"c": {
+"s": "Mon carnet n'a jamais menti. Il a même noté ta grimace, à l'instant.",
+"e": "colere",
+"r": [
+[
+"Bon, c'est vrai.",
+"b"
+]
+]
+},
+"d": {
+"s": "Alors écoute la conclusion : le village dort sous du bois. Du bois sec.",
+"e": "neutre",
+"r": [
+[
+"Je ne savais pas.",
+"e"
+],
+[
+"Je ferai attention.",
+"f"
+]
+]
+},
+"e": {
+"s": "Maintenant tu sais. C'est à cela que sert une erreur, quand personne n'est blessé.",
+"e": "tendre"
+},
+"f": {
+"s": "Je l'écris. Et je relirai cette ligne à voix haute à la moindre fumée.",
+"e": "joie"
 }
 }
 }
@@ -25043,6 +26341,306 @@
 "e": "surprise"
 }
 }
+},
+{
+"ctx": "incendie",
+"t": "le dragon enrhumé",
+"n": {
+"a": {
+"s": "Beau feu. Mais j'ai connu pire : un dragon enrhumé qui éternuait des braises.",
+"e": "fier",
+"r": [
+[
+"Et tu as fait quoi ?",
+"b"
+],
+[
+"C'est vrai, ça ?",
+"c"
+]
+]
+},
+"b": {
+"s": "Je lui ai tendu un mouchoir. Il a brûlé aussi. Alors j'ai couru.",
+"e": "malice",
+"r": [
+[
+"Quel héros.",
+"d"
+]
+]
+},
+"c": {
+"s": "Vrai comme mes dents ! Enfin, mauvais exemple. Vrai comme ce banc.",
+"e": "colere",
+"r": [
+[
+"Je te crois.",
+"b"
+],
+[
+"Tu inventes.",
+"e"
+]
+]
+},
+"d": {
+"s": "N'est-ce pas ? La légende dit que je l'ai vaincu. La légende, c'est moi qui la dis.",
+"e": "joie"
+},
+"e": {
+"s": "Un peu. Mais à mon âge, une histoire sans dragon, ça n'endort personne.",
+"e": "tendre",
+"r": [
+[
+"Raconte encore.",
+"f"
+]
+]
+},
+"f": {
+"s": "Assieds-toi. Il y avait aussi une ogresse, mais je garde ça pour ta seconde visite.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "le banc rescapé",
+"n": {
+"a": {
+"s": "Il est sauvé. Noirci sur un coin, mais sauvé. Comme moi après chaque guerre.",
+"e": "tendre",
+"r": [
+[
+"Tu y tiens beaucoup.",
+"b"
+],
+[
+"C'est juste un banc.",
+"c"
+]
+]
+},
+"b": {
+"s": "C'est là que j'attends les gens. Certains reviennent, d'autres plus.",
+"e": "tendre",
+"r": [
+[
+"Moi, je reviendrai.",
+"d"
+]
+]
+},
+"c": {
+"s": "Juste un banc ! Et la grande tour, c'est juste un tas de cailloux, peut-être ?",
+"e": "colere",
+"r": [
+[
+"Pardon, grand banc.",
+"e"
+]
+]
+},
+"d": {
+"s": "Alors je te réserve le côté qui n'a pas d'échardes. C'est un privilège.",
+"e": "joie"
+},
+"e": {
+"s": "Voilà. Un peu de respect. Il a porté plus de fesses illustres que tu n'imagines.",
+"e": "neutre",
+"r": [
+[
+"Lesquelles ?",
+"f"
+]
+]
+},
+"f": {
+"s": "Les miennes, surtout. Mais elles sont très illustres dans les environs.",
+"e": "malice"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "les genoux après la bataille",
+"n": {
+"a": {
+"s": "Mes genoux grincent comme une vieille porte. J'ai voulu courir, ils ont protesté.",
+"e": "triste",
+"r": [
+[
+"Tu as aidé quand même.",
+"b"
+],
+[
+"Mets de la pommade.",
+"c"
+]
+]
+},
+"b": {
+"s": "Un seau. Un seul. Mais je l'ai lancé avec un style que les jeunes n'ont plus.",
+"e": "fier",
+"r": [
+[
+"J'ai vu, superbe.",
+"d"
+],
+[
+"Il est tombé à côté.",
+"e"
+]
+]
+},
+"c": {
+"s": "La pommade sent la fumée. Tout sent la fumée. Même ma barbe.",
+"e": "neutre",
+"r": [
+[
+"Lave ta barbe.",
+"f"
+]
+]
+},
+"d": {
+"s": "Superbe, oui. Tu as l'oeil juste. Je t'engagerais bien comme témoin.",
+"e": "joie"
+},
+"e": {
+"s": "À côté ? Pas du tout. J'arrosais préventivement une fleur inquiète.",
+"e": "surprise",
+"r": [
+[
+"Bien sûr.",
+"d"
+]
+]
+},
+"f": {
+"s": "La laver ? Malheureux ! Il y a des souvenirs là-dedans, et une miette ou deux.",
+"e": "peur"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "sermon du vieux brave",
+"n": {
+"a": {
+"s": "Assieds-toi. Non, reste debout. Tu as joué avec le feu chez des braves gens.",
+"e": "colere",
+"r": [
+[
+"Je regrette.",
+"b"
+],
+[
+"Juste un petit feu.",
+"c"
+]
+]
+},
+"b": {
+"s": "J'ai fait une bêtise pareille, jadis. Une grange entière. Personne ne le sait.",
+"e": "neutre",
+"r": [
+[
+"Toi aussi ?",
+"d"
+]
+]
+},
+"c": {
+"s": "Il n'y a pas de petit feu. Il y a des feux qu'on arrête à temps, et les autres.",
+"e": "triste",
+"r": [
+[
+"Je comprends.",
+"b"
+]
+]
+},
+"d": {
+"s": "Moi aussi. J'ai rebâti la grange pendant tout un été. Elle penche encore.",
+"e": "tendre",
+"r": [
+[
+"Je réparerai aussi.",
+"e"
+]
+]
+},
+"e": {
+"s": "Voilà qui est parlé. Un héros, ce n'est pas sans bêtises. C'est avec réparations.",
+"e": "fier",
+"r": [
+[
+"Merci du conseil.",
+"f"
+]
+]
+},
+"f": {
+"s": "Et pour la grange, tu n'as rien entendu. J'ai une réputation à dormir debout.",
+"e": "malice"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "la canne et les allumettes",
+"n": {
+"a": {
+"s": "Approche que je te tire l'oreille. Ma canne est loin, profites-en pour avouer.",
+"e": "malice",
+"r": [
+[
+"C'était moi.",
+"b"
+],
+[
+"Je n'ai rien fait.",
+"c"
+]
+]
+},
+"b": {
+"s": "Franchement dit. C'est déjà mieux que de filer comme un lapin.",
+"e": "neutre",
+"r": [
+[
+"Tu me pardonnes ?",
+"d"
+]
+]
+},
+"c": {
+"s": "Rien ? Tu as de la suie jusqu'au bout du nez. Elle parle pour toi.",
+"e": "surprise",
+"r": [
+[
+"Bon, d'accord.",
+"b"
+]
+]
+},
+"d": {
+"s": "Le pardon, ça se mérite. Va donc demander à ceux qui ont porté les seaux.",
+"e": "neutre",
+"r": [
+[
+"J'y vais.",
+"e"
+]
+]
+},
+"e": {
+"s": "Bien. Et reviens après. Un vieux grognon a quand même besoin de visites.",
+"e": "tendre"
+}
+}
 }
 ],
 "mamie": [
@@ -29843,6 +31441,310 @@
 "g": {
 "s": "Le chat n'a pas de poches ! Tu aggraves ton cas, et la soupe sera sans croûtons.",
 "e": "colere"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "la peur qui creuse",
+"n": {
+"a": {
+"s": "Viens là, tu as de la suie partout. Mange d'abord, tu raconteras après.",
+"e": "tendre",
+"r": [
+[
+"Juste un biscuit.",
+"b"
+],
+[
+"Je n'ai pas faim.",
+"c"
+]
+]
+},
+"b": {
+"s": "Tiens, prends. Il y en a trois, ils sont très attachés, on ne les sépare pas.",
+"e": "joie",
+"r": [
+[
+"Va pour trois.",
+"d"
+]
+]
+},
+"c": {
+"s": "Pas faim ! C'est la fumée, ça. Ou alors tu couves quelque chose.",
+"e": "peur",
+"r": [
+[
+"Je vais bien.",
+"e"
+],
+[
+"D'accord, je mange.",
+"b"
+]
+]
+},
+"d": {
+"s": "Voilà qui est raisonnable. Un estomac plein, ça tremble beaucoup moins.",
+"e": "joie"
+},
+"e": {
+"s": "On verra. Tire la langue. Elle est grise comme une souris. Il te faut du miel.",
+"e": "neutre",
+"r": [
+[
+"Merci, Mamie.",
+"f"
+]
+]
+},
+"f": {
+"s": "Mamie... Oh, ça me fait tout chaud. Et pas chaud comme tout à l'heure.",
+"e": "tendre"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "le portrait sauvé",
+"n": {
+"a": {
+"s": "Le portrait de mon mari a une joue noircie. Il aurait ri, lui.",
+"e": "triste",
+"r": [
+[
+"On peut le nettoyer.",
+"b"
+],
+[
+"Il était comment ?",
+"c"
+]
+]
+},
+"b": {
+"s": "Avec de la mie de pain, tout doucement. Tu veux bien tenir le cadre ?",
+"e": "tendre",
+"r": [
+[
+"Bien sûr.",
+"d"
+]
+]
+},
+"c": {
+"s": "Têtu, gourmand, et toujours un chou sur la tête les jours de fête.",
+"e": "tendre",
+"r": [
+[
+"Il te manque ?",
+"e"
+]
+]
+},
+"d": {
+"s": "Regarde, la joue revient. Il a meilleure mine que de son vivant.",
+"e": "joie"
+},
+"e": {
+"s": "Tous les matins. Et puis je mets deux tasses, et ça passe un peu.",
+"e": "triste",
+"r": [
+[
+"Je viendrai en boire.",
+"f"
+]
+]
+},
+"f": {
+"s": "Alors la seconde tasse sera la tienne. Il ne sera pas jaloux, il aimait le monde.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "les chaussettes trempées",
+"n": {
+"a": {
+"s": "Tu as les pieds mouillés ! Tu vas attraper la mort après avoir vaincu le feu.",
+"e": "peur",
+"r": [
+[
+"Ça va sécher.",
+"b"
+],
+[
+"Tu as raison.",
+"c"
+]
+]
+},
+"b": {
+"s": "Ça va sécher ! Ils disent tous ça, puis ils éternuent dans ma tarte.",
+"e": "colere",
+"r": [
+[
+"Bon, je les enlève.",
+"c"
+]
+]
+},
+"c": {
+"s": "Voilà. Enfile celles-ci. Elles sont rouges, avec un pompon, et non discutables.",
+"e": "joie",
+"r": [
+[
+"Un pompon aux pieds ?",
+"d"
+],
+[
+"Elles sont douces.",
+"e"
+]
+]
+},
+"d": {
+"s": "Sur le côté. On n'a jamais assez de pompons, surtout après une catastrophe.",
+"e": "fier",
+"r": [
+[
+"Je les adopte.",
+"e"
+]
+]
+},
+"e": {
+"s": "Garde-les. Comme ça tu penseras à moi à chaque flaque.",
+"e": "tendre"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "privé de dessert",
+"n": {
+"a": {
+"s": "Mon lapin... C'est toi qui as fait ça. Ne mens pas, j'ai mes lunettes.",
+"e": "colere",
+"r": [
+[
+"Oui, pardon.",
+"b"
+],
+[
+"C'était un accident.",
+"c"
+]
+]
+},
+"b": {
+"s": "J'ai cru que des gens allaient y rester. Mon coeur n'est plus tout neuf.",
+"e": "triste",
+"r": [
+[
+"Je suis là, pardon.",
+"d"
+]
+]
+},
+"c": {
+"s": "Un accident, c'est quand on renverse le lait. Le lait ne mange pas les maisons.",
+"e": "neutre",
+"r": [
+[
+"Tu as raison, pardon.",
+"b"
+]
+]
+},
+"d": {
+"s": "Bon. Je ne sais pas gronder longtemps. Mais il faut réparer, mon lapin.",
+"e": "tendre",
+"r": [
+[
+"Que dois-je faire ?",
+"e"
+]
+]
+},
+"e": {
+"s": "Porter du bois neuf, balayer la suie, et écouter les plaintes sans soupirer.",
+"e": "neutre",
+"r": [
+[
+"Je le ferai.",
+"f"
+]
+]
+},
+"f": {
+"s": "Alors tu auras ton dessert. La moitié. L'autre attendra la dernière planche.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "la laine roussie",
+"n": {
+"a": {
+"s": "Regarde ce tricot. Tout roussi. Je l'avais commencé pour toi, figure-toi.",
+"e": "triste",
+"r": [
+[
+"Pour moi ?",
+"b"
+],
+[
+"Ce n'est qu'un tricot.",
+"c"
+]
+]
+},
+"b": {
+"s": "Pour toi. Tu te promènes toujours le cou à l'air, ça me donne des soucis.",
+"e": "tendre",
+"r": [
+[
+"Je suis navré.",
+"d"
+]
+]
+},
+"c": {
+"s": "Qu'un tricot ! Chaque maille, c'est une pensée. Tu as brûlé mes pensées !",
+"e": "colere",
+"r": [
+[
+"Pardon, vraiment.",
+"d"
+]
+]
+},
+"d": {
+"s": "Alors tu tiendras mon écheveau pendant que je recommence. Les bras tendus.",
+"e": "neutre",
+"r": [
+[
+"Combien de temps ?",
+"e"
+],
+[
+"Avec plaisir.",
+"f"
+]
+]
+},
+"e": {
+"s": "Jusqu'à ce que tes bras regrettent autant que toi.",
+"e": "malice"
+},
+"f": {
+"s": "Avec plaisir, on verra ça au bout d'une heure. Mais c'est gentil de le dire.",
+"e": "joie"
 }
 }
 }
@@ -35034,6 +36936,326 @@
 "e": "colere"
 }
 }
+},
+{
+"ctx": "incendie",
+"t": "le chef des pompiers",
+"n": {
+"a": {
+"s": "Nouvelle règle : après un feu, c'est moi le chef des pompiers. À vie.",
+"e": "fier",
+"r": [
+[
+"Qui l'a décidé ?",
+"b"
+],
+[
+"Bravo, chef.",
+"c"
+]
+]
+},
+"b": {
+"s": "Moi. J'ai fait un vote. J'ai voté oui et j'ai gagné.",
+"e": "neutre",
+"r": [
+[
+"Je vote aussi.",
+"d"
+],
+[
+"C'est très juste.",
+"c"
+]
+]
+},
+"c": {
+"s": "Merci ! Tu porteras les seaux, c'est un très grand métier.",
+"e": "joie",
+"r": [
+[
+"Et toi ?",
+"e"
+]
+]
+},
+"d": {
+"s": "Ah non ! Les votes, c'est fini depuis tout à l'heure. Fallait courir plus vite.",
+"e": "surprise",
+"r": [
+[
+"Tant pis pour moi.",
+"c"
+]
+]
+},
+"e": {
+"s": "Moi, je crie. C'est très fatigant, faut boire du sirop après.",
+"e": "malice",
+"r": [
+[
+"Je cherche le sirop.",
+"f"
+]
+]
+},
+"f": {
+"s": "Tu vois, tu sais déjà faire. On commence bien.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "j'ai eu peur un peu",
+"n": {
+"a": {
+"s": "Dis... Le feu, il va pas revenir cette nuit ?",
+"e": "peur",
+"r": [
+[
+"Non, tout est éteint.",
+"b"
+],
+[
+"On surveille.",
+"c"
+]
+]
+},
+"b": {
+"s": "T'es sûr ? T'as regardé sous tous les trucs ? Même les petits ?",
+"e": "neutre",
+"r": [
+[
+"Partout.",
+"d"
+]
+]
+},
+"c": {
+"s": "Tu montes la garde ? Alors je peux dormir, mais juste d'un sourcil.",
+"e": "tendre",
+"r": [
+[
+"Dors des deux.",
+"d"
+]
+]
+},
+"d": {
+"s": "Bon. Alors ça va. J'avais pas vraiment peur, c'était pour voir si toi oui.",
+"e": "joie",
+"r": [
+[
+"Un peu, moi aussi.",
+"e"
+],
+[
+"Même pas peur.",
+"f"
+]
+]
+},
+"e": {
+"s": "Ah ? Alors on a eu peur ensemble. Ça compte pas, quand c'est ensemble.",
+"e": "tendre"
+},
+"f": {
+"s": "Menteur ! T'as couru comme si t'avais une poule aux fesses.",
+"e": "malice"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "la fumée qui fait des formes",
+"n": {
+"a": {
+"s": "T'as vu la grosse fumée ? On aurait dit un géant avec un chapeau !",
+"e": "surprise",
+"r": [
+[
+"J'ai vu un mouton.",
+"b"
+],
+[
+"Je n'ai rien vu.",
+"c"
+]
+]
+},
+"b": {
+"s": "Un mouton ? N'importe quoi. Les moutons, ça fait pas peur aux gens.",
+"e": "colere",
+"r": [
+[
+"Un mouton géant.",
+"d"
+]
+]
+},
+"c": {
+"s": "T'as raté le plus beau. Faut regarder en l'air pendant les catastrophes.",
+"e": "triste",
+"r": [
+[
+"Je lançais de l'eau.",
+"e"
+]
+]
+},
+"d": {
+"s": "Ah, géant ! Alors d'accord. Il portait peut-être le chapeau du géant.",
+"e": "joie"
+},
+"e": {
+"s": "C'est vrai, t'as bien lancé. Je t'ai vu, t'as eu le banc en plein dans le mille.",
+"e": "fier",
+"r": [
+[
+"Merci, chef.",
+"f"
+]
+]
+},
+"f": {
+"s": "De rien. La prochaine fois, je te dessine le géant, avec le chapeau.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "je vais le dire",
+"n": {
+"a": {
+"s": "Je t'ai vu ! T'as mis le feu ! Je vais le dire à tout le monde !",
+"e": "colere",
+"r": [
+[
+"S'il te plaît, non.",
+"b"
+],
+[
+"Ils le savent déjà.",
+"c"
+]
+]
+},
+"b": {
+"s": "Ça dépend. Qu'est-ce que tu me donnes ? Un secret, ça coûte.",
+"e": "malice",
+"r": [
+[
+"Une promesse.",
+"d"
+],
+[
+"Rien du tout.",
+"e"
+]
+]
+},
+"c": {
+"s": "Déjà ? Oh. Alors mon secret il vaut plus rien. C'est trop nul.",
+"e": "surprise",
+"r": [
+[
+"Pardon quand même.",
+"d"
+]
+]
+},
+"d": {
+"s": "Alors promets que tu brûles plus rien. Surtout pas ma cachette à noyaux.",
+"e": "neutre",
+"r": [
+[
+"Promis.",
+"f"
+]
+]
+},
+"e": {
+"s": "Rien ? Alors je le dis, et fort, et avec les gestes !",
+"e": "colere",
+"r": [
+[
+"Bon, une promesse.",
+"d"
+]
+]
+},
+"f": {
+"s": "D'accord. Croche le petit doigt. Si tu triches, tu deviens une citrouille.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "la punition du chef",
+"n": {
+"a": {
+"s": "Toi, t'as fait une grosse bêtise. Comme je suis le chef, je te juge.",
+"e": "fier",
+"r": [
+[
+"Je plaide coupable.",
+"b"
+],
+[
+"T'es pas mon chef.",
+"c"
+]
+]
+},
+"b": {
+"s": "Coupable ? T'as même pas essayé d'accuser le chat ? T'es nul en bêtises.",
+"e": "surprise",
+"r": [
+[
+"Ça m'a échappé.",
+"d"
+]
+]
+},
+"c": {
+"s": "Ici si ! Et quand on brûle les affaires des gens, on fait pas le malin.",
+"e": "colere",
+"r": [
+[
+"D'accord, juge-moi.",
+"d"
+]
+]
+},
+"d": {
+"s": "Ma maman elle a crié très fort. Elle avait peur pour moi. J'aime pas ça.",
+"e": "triste",
+"r": [
+[
+"Je suis désolé.",
+"e"
+]
+]
+},
+"e": {
+"s": "Bon. Tu vas lui dire pardon, et tu répares. Moi je surveille avec mon bâton.",
+"e": "tendre",
+"r": [
+[
+"J'y vais.",
+"f"
+]
+]
+},
+"f": {
+"s": "Bien. Après, tu auras le droit de rejouer. Mais sans rien qui chauffe.",
+"e": "joie"
+}
+}
 }
 ],
 "fil": [
@@ -40127,6 +42349,318 @@
 "e": "neutre"
 }
 }
+},
+{
+"ctx": "incendie",
+"t": "la maison qui a froid",
+"n": {
+"a": {
+"s": "La maison a eu très chaud, et maintenant elle a froid. Elle est toute mouillée.",
+"e": "tendre",
+"r": [
+[
+"Ouvrons les fenêtres.",
+"b"
+],
+[
+"Les maisons sentent ça ?",
+"c"
+]
+]
+},
+"b": {
+"s": "Oui, pour que le vent lui essuie la figure. Il fait ça très bien.",
+"e": "joie",
+"r": [
+[
+"Et la fumée ?",
+"d"
+]
+]
+},
+"c": {
+"s": "Bien sûr. Sinon, pourquoi elles craqueraient le soir ? Elles se plaignent.",
+"e": "surprise",
+"r": [
+[
+"Je lui dirai un mot.",
+"e"
+]
+]
+},
+"d": {
+"s": "La fumée va retrouver les nuages. Elle leur racontera tout.",
+"e": "neutre",
+"r": [
+[
+"En bien, j'espère.",
+"f"
+]
+]
+},
+"e": {
+"s": "Dis-lui doucement, près de la porte. C'est là qu'est son oreille.",
+"e": "tendre",
+"r": [
+[
+"D'accord.",
+"f"
+]
+]
+},
+"f": {
+"s": "Elle dira que tu as été gentil avec ton seau. Je l'ai entendue y penser.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "le dessin de l'incendie",
+"n": {
+"a": {
+"s": "J'ai dessiné le feu. Il a des dents, des bottes et il a l'air embêté.",
+"e": "joie",
+"r": [
+[
+"Pourquoi embêté ?",
+"b"
+],
+[
+"C'est moi, là ?",
+"c"
+]
+]
+},
+"b": {
+"s": "Parce que tout le monde lui jette de l'eau. Personne aime ça, à part les poissons.",
+"e": "neutre",
+"r": [
+[
+"Le pauvre.",
+"d"
+]
+]
+},
+"c": {
+"s": "Oui, le bâton avec le seau. Il dépasse la maison, c'est normal.",
+"e": "joie",
+"r": [
+[
+"Je suis flatté.",
+"e"
+],
+[
+"Et toi, où es-tu ?",
+"f"
+]
+]
+},
+"d": {
+"s": "Un peu, oui. Mais il mangeait les maisons. Faut pas manger les maisons.",
+"e": "tendre",
+"r": [
+[
+"Tu as raison.",
+"e"
+]
+]
+},
+"e": {
+"s": "Tiens, je te le donne. Ne le mets pas près d'une bougie, il se souviendrait.",
+"e": "joie"
+},
+"f": {
+"s": "Derrière le chat. Le chat ne voulait pas être dessiné, alors il prend la place.",
+"e": "malice"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "les cailloux enfumés",
+"n": {
+"a": {
+"s": "Mes cailloux sentent la fumée. Ils n'aiment pas ça, ils ne disent plus rien.",
+"e": "triste",
+"r": [
+[
+"On les lave ?",
+"b"
+],
+[
+"Ils parlaient avant ?",
+"c"
+]
+]
+},
+"b": {
+"s": "Dans l'eau du puits, un par un. Toi tu fais les gros, ils sont moins timides.",
+"e": "joie",
+"r": [
+[
+"Voilà, tout propres.",
+"d"
+]
+]
+},
+"c": {
+"s": "Pas avec la bouche. Ils n'en ont pas. Ils parlent avec le poids dans la main.",
+"e": "surprise",
+"r": [
+[
+"Passe-m'en un.",
+"e"
+]
+]
+},
+"d": {
+"s": "Ils brillent. Le gris dit merci, le blanc fait semblant de dormir.",
+"e": "tendre"
+},
+"e": {
+"s": "Tiens, celui-là est rond. Il veut dire que tout va bien maintenant.",
+"e": "tendre",
+"r": [
+[
+"Je l'entends.",
+"f"
+]
+]
+},
+"f": {
+"s": "Alors tu peux le garder. Il t'a choisi, je ne fais que porter la nouvelle.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "le feu réveillé",
+"n": {
+"a": {
+"s": "Pourquoi tu as réveillé le feu ? Il dormait très bien dans les cailloux.",
+"e": "triste",
+"r": [
+[
+"Je voulais le voir.",
+"b"
+],
+[
+"Je ne sais pas.",
+"c"
+]
+]
+},
+"b": {
+"s": "Quand on le réveille près du bois, il a faim tout de suite. Il ne réfléchit pas.",
+"e": "neutre",
+"r": [
+[
+"Je ne le savais pas.",
+"d"
+]
+]
+},
+"c": {
+"s": "Parfois les mains font des choses avant qu'on leur demande. Il faut les gronder.",
+"e": "tendre",
+"r": [
+[
+"Vilaines mains.",
+"e"
+]
+]
+},
+"d": {
+"s": "Maintenant tu le sais. Tu peux aller dire pardon à la maison.",
+"e": "tendre",
+"r": [
+[
+"J'irai.",
+"f"
+]
+]
+},
+"e": {
+"s": "Bien grondé. Maintenant elles vont porter des planches, pour se faire pardonner.",
+"e": "joie",
+"r": [
+[
+"Elles sont d'accord.",
+"f"
+]
+]
+},
+"f": {
+"s": "Bien. Le chat te surveille quand même. Il est très sévère depuis midi.",
+"e": "neutre"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "le chat accuse",
+"n": {
+"a": {
+"s": "Mon chat a tout vu. Il dit que c'est toi, avec la petite flamme.",
+"e": "complot",
+"r": [
+[
+"Il a raison.",
+"b"
+],
+[
+"Un chat, ça se trompe.",
+"c"
+]
+]
+},
+"b": {
+"s": "Il ne pensait pas que tu dirais oui. Il est tout décoiffé.",
+"e": "surprise",
+"r": [
+[
+"Je regrette.",
+"d"
+]
+]
+},
+"c": {
+"s": "Jamais sur les choses graves. Seulement sur l'heure du repas, et il le fait exprès.",
+"e": "colere",
+"r": [
+[
+"Bon, c'est moi.",
+"b"
+]
+]
+},
+"d": {
+"s": "La maison a eu peur. Moi aussi. J'ai serré mon bouton très fort.",
+"e": "triste",
+"r": [
+[
+"Comment te consoler ?",
+"e"
+]
+]
+},
+"e": {
+"s": "Trouve-moi un caillou très doux, et répare la planche qui est noire.",
+"e": "tendre",
+"r": [
+[
+"Je cherche tout ça.",
+"f"
+]
+]
+},
+"f": {
+"s": "Alors le chat veut bien t'aimer encore. Pas tout de suite. Vers le goûter.",
+"e": "joie"
+}
+}
 }
 ],
 "forge": [
@@ -42943,6 +45477,292 @@
 "h": {
 "s": "Mes tenailles, mentir ! Elles pincent les menteurs, figure-toi. Approche, qu'on voie qui crie.",
 "e": "malice"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "leçon de feu",
+"n": {
+"a": {
+"s": "Tu veux savoir pourquoi ça a pris si vite ? Bois sec et petit vent.",
+"e": "neutre",
+"r": [
+[
+"Explique-moi.",
+"b"
+],
+[
+"Tu connais bien le feu.",
+"c"
+]
+]
+},
+"b": {
+"s": "Le feu veut trois choses : manger, respirer, avoir chaud. Ôtes-en une.",
+"e": "neutre",
+"r": [
+[
+"L'eau ôte la chaleur.",
+"d"
+]
+]
+},
+"c": {
+"s": "Je vis avec. Dans le foyer, c'est un bon compagnon. Dehors, c'est une brute.",
+"e": "fier",
+"r": [
+[
+"Comment le dompter ?",
+"b"
+]
+]
+},
+"d": {
+"s": "Voilà ! Du premier coup. J'ai des apprentis qui ont mis un hiver à le dire.",
+"e": "joie",
+"r": [
+[
+"Tu as des apprentis ?",
+"e"
+]
+]
+},
+"e": {
+"s": "J'en ai eu. L'un d'eux a mis l'hiver, justement. Puis il est devenu boulanger.",
+"e": "malice"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "l'enclume noircie",
+"n": {
+"a": {
+"s": "Mon enclume est couverte de suie, mais pas une fissure. Elle en a vu d'autres.",
+"e": "tendre",
+"r": [
+[
+"Elle va bien ?",
+"b"
+],
+[
+"C'est juste du fer.",
+"c"
+]
+]
+},
+"b": {
+"s": "Elle boude. Un coup de chiffon gras et elle me pardonne. Tu veux essayer ?",
+"e": "joie",
+"r": [
+[
+"Donne le chiffon.",
+"d"
+]
+]
+},
+"c": {
+"s": "Du fer, oui. Comme toi tu es de l'eau et des os. Un peu de tenue.",
+"e": "colere",
+"r": [
+[
+"Pardon, madame.",
+"b"
+]
+]
+},
+"d": {
+"s": "Dans le sens de la longueur. Voilà. Tu as la main douce, pour quelqu'un d'armé.",
+"e": "fier",
+"r": [
+[
+"Elle brille déjà.",
+"e"
+]
+]
+},
+"e": {
+"s": "Elle te doit une faveur. La prochaine lame que j'affûte pour toi chantera.",
+"e": "tendre"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "le seau et les bras",
+"n": {
+"a": {
+"s": "Bien tenu, là-dehors. Tu n'as pas lâché ton seau une seule fois.",
+"e": "fier",
+"r": [
+[
+"Toi non plus.",
+"b"
+],
+[
+"J'ai les bras morts.",
+"c"
+]
+]
+},
+"b": {
+"s": "Moi, je soulève du fer du matin au soir. Toi, c'était moins sûr.",
+"e": "neutre",
+"r": [
+[
+"Surprise, hein ?",
+"d"
+]
+]
+},
+"c": {
+"s": "Morts ? Alors reste ici, j'ai un marteau qui réveille les bras.",
+"e": "malice",
+"r": [
+[
+"Je préfère dormir.",
+"e"
+],
+[
+"Essayons.",
+"f"
+]
+]
+},
+"d": {
+"s": "Une bonne. Si un jour tu poses l'épée, il y a un tablier pour toi ici.",
+"e": "joie"
+},
+"e": {
+"s": "Va donc. Tu l'as gagné. Je surveille les braises, elles ne me trompent pas.",
+"e": "tendre"
+},
+"f": {
+"s": "Ha ! Du cran. Commence par les clous. Les clous brûlés, il y en a à refaire.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "travail à refaire",
+"n": {
+"a": {
+"s": "Tu sais combien de coups de marteau il y a dans une maison ? Et tu allumes ça.",
+"e": "colere",
+"r": [
+[
+"Je regrette.",
+"b"
+],
+[
+"Je n'en sais rien.",
+"c"
+]
+]
+},
+"b": {
+"s": "Le regret, c'est du métal tiède. Ça ne sert que si on le travaille tout de suite.",
+"e": "neutre",
+"r": [
+[
+"Que dois-je faire ?",
+"d"
+]
+]
+},
+"c": {
+"s": "Des milliers. Chaque clou, je l'ai tapé. J'en ai retrouvé dans la cendre.",
+"e": "triste",
+"r": [
+[
+"Pardon pour tout ça.",
+"b"
+]
+]
+},
+"d": {
+"s": "Tu ramasses les clous, je les redresse, et on les rend aux voisins.",
+"e": "neutre",
+"r": [
+[
+"Ça marche.",
+"e"
+],
+[
+"C'est long, non ?",
+"f"
+]
+]
+},
+"e": {
+"s": "Bien. Quelqu'un qui revient réparer, je lui laisse une place près du foyer.",
+"e": "tendre"
+},
+"f": {
+"s": "Long, oui. Le feu a été rapide. La réparation, jamais. Au travail.",
+"e": "colere",
+"r": [
+[
+"D'accord, j'y vais.",
+"e"
+]
+]
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "le silex confisqué",
+"n": {
+"a": {
+"s": "Montre ce silex. Voilà le coupable et son complice, je suppose.",
+"e": "neutre",
+"r": [
+[
+"Le silex, c'est moi.",
+"b"
+],
+[
+"Le silex a glissé.",
+"c"
+]
+]
+},
+"b": {
+"s": "Au moins tu ne charges pas le caillou. Le feu, ça se fait dans un foyer.",
+"e": "neutre",
+"r": [
+[
+"Et pour camper ?",
+"d"
+]
+]
+},
+"c": {
+"s": "Il a glissé, rebondi et soufflé sur la braise. Un silex très instruit.",
+"e": "malice",
+"r": [
+[
+"Bon, c'était moi.",
+"b"
+]
+]
+},
+"d": {
+"s": "Un rond de pierres, de la terre nue autour, et de l'eau à côté. Toujours.",
+"e": "tendre",
+"r": [
+[
+"Je m'en souviendrai.",
+"e"
+]
+]
+},
+"e": {
+"s": "Bien. Reprends ton silex. Un outil n'est pas mauvais, c'est la main qui apprend.",
+"e": "fier"
 }
 }
 }
@@ -45798,6 +48618,302 @@
 "g": {
 "s": "Très bien, garde ton air d'ange. Moi je garde la mémoire, elle ne s'use jamais.",
 "e": "malice"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "la grande vente des seaux",
+"n": {
+"a": {
+"s": "Tu sais ce qui va manquer, après ça ? Des seaux ! J'en commande des piles !",
+"e": "joie",
+"r": [
+[
+"Tu penses à vendre ?",
+"b"
+],
+[
+"Bonne idée.",
+"c"
+]
+]
+},
+"b": {
+"s": "Toujours ! Même en courant, je comptais les seaux qu'on abîmait.",
+"e": "surprise",
+"r": [
+[
+"Tu en as prêté.",
+"d"
+]
+]
+},
+"c": {
+"s": "N'est-ce pas ? Des seaux roses, des seaux à pois, des seaux de cérémonie !",
+"e": "fier",
+"r": [
+[
+"Des seaux sans trous.",
+"e"
+]
+]
+},
+"d": {
+"s": "Oui, et gratis. Ne le répète pas, ma réputation n'y survivrait pas.",
+"e": "tendre",
+"r": [
+[
+"Secret bien gardé.",
+"f"
+]
+]
+},
+"e": {
+"s": "Sans trous, ce sera en option. Je plaisante. Presque.",
+"e": "malice"
+},
+"f": {
+"s": "Tu es un trésor. Pour ta peine, un ruban. Celui qui sent à peine la fumée.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "la coiffure sinistrée",
+"n": {
+"a": {
+"s": "Dis-moi la vérité. Mes cheveux ont roussi, n'est-ce pas ?",
+"e": "peur",
+"r": [
+[
+"Juste les pointes.",
+"b"
+],
+[
+"C'est très joli.",
+"c"
+]
+]
+},
+"b": {
+"s": "Les pointes ! Des mois de brossage partis en odeur de poulet grillé.",
+"e": "triste",
+"r": [
+[
+"Ça repoussera.",
+"d"
+]
+]
+},
+"c": {
+"s": "Joli ? Tu crois ? Un effet braise... Je pourrais lancer une mode.",
+"e": "surprise",
+"r": [
+[
+"Toute la vallée suivra.",
+"e"
+],
+[
+"Ou pas.",
+"d"
+]
+]
+},
+"d": {
+"s": "Oui, ça repoussera. Les maisons aussi. On a tout le monde, c'est l'essentiel.",
+"e": "tendre"
+},
+"e": {
+"s": "Je vendrai des perruques assorties ! Toi, tu auras la première à moitié prix.",
+"e": "joie",
+"r": [
+[
+"Sans façon.",
+"f"
+]
+]
+},
+"f": {
+"s": "On dit ça, on dit ça, et un matin on revient la chercher. Je la mets de côté.",
+"e": "malice"
+}
+}
+},
+{
+"ctx": "incendie",
+"t": "le coeur d'une marchande",
+"n": {
+"a": {
+"s": "Quand j'ai vu la fumée, je n'ai pas pensé à ma caisse. Incroyable, non ?",
+"e": "tendre",
+"r": [
+[
+"Tu pensais à qui ?",
+"b"
+],
+[
+"Vraiment pas ?",
+"c"
+]
+]
+},
+"b": {
+"s": "Aux voisins. Aux petits. À la vieille dame qui prend toujours du fil rouge.",
+"e": "tendre",
+"r": [
+[
+"Tu as un grand coeur.",
+"d"
+]
+]
+},
+"c": {
+"s": "Bon, une demi-seconde. Une toute petite. Après j'ai couru, et en souliers neufs !",
+"e": "malice",
+"r": [
+[
+"Quel sacrifice.",
+"b"
+]
+]
+},
+"d": {
+"s": "Chut ! Si ça se sait, on va me demander des rabais pour toujours.",
+"e": "peur",
+"r": [
+[
+"Je me tairai.",
+"e"
+]
+]
+},
+"e": {
+"s": "Alors tu as droit à un sourire gratuit. C'est ma plus belle pièce.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "la note est salée",
+"n": {
+"a": {
+"s": "Toi ! J'ai fait la liste de tout ce que tes flammes ont touché. Elle est longue.",
+"e": "colere",
+"r": [
+[
+"Je vais payer.",
+"b"
+],
+[
+"Je regrette beaucoup.",
+"c"
+]
+]
+},
+"b": {
+"s": "Payer ? Des gemmes, c'est bien. Mais les frayeurs des gens, c'est hors de prix.",
+"e": "surprise",
+"r": [
+[
+"Alors je fais quoi ?",
+"d"
+]
+]
+},
+"c": {
+"s": "C'est joli, mais ça ne recloue pas un volet. Tu as des bras, je suppose ?",
+"e": "neutre",
+"r": [
+[
+"Deux, à ton service.",
+"d"
+]
+]
+},
+"d": {
+"s": "Tu portes les planches, tu repeins, et tu souris aux gens en t'excusant.",
+"e": "neutre",
+"r": [
+[
+"Même sourire ?",
+"e"
+],
+[
+"D'accord.",
+"f"
+]
+]
+},
+"e": {
+"s": "Surtout sourire. Un pardon qui fait la tête, personne ne l'achète.",
+"e": "malice",
+"r": [
+[
+"Voilà mon sourire.",
+"f"
+]
+]
+},
+"f": {
+"s": "Parfait. On efface la moitié de la liste. L'autre attend le dernier coup de pinceau.",
+"e": "joie"
+}
+}
+},
+{
+"ctx": "coupable",
+"t": "confidence fâchée",
+"n": {
+"a": {
+"s": "Je ne crie pas. Tu remarques ? Moi qui crie toujours, je ne crie pas.",
+"e": "triste",
+"r": [
+[
+"C'est grave alors.",
+"b"
+],
+[
+"C'est reposant.",
+"c"
+]
+]
+},
+"b": {
+"s": "Oui. Des gens ont tout leur bien dans ces planches. Moi aussi, mon trésor.",
+"e": "triste",
+"r": [
+[
+"Pardon, sincèrement.",
+"d"
+]
+]
+},
+"c": {
+"s": "Reposant ! Ah, voilà, je crie. Ça te fait plaisir ? Ce village est en bois !",
+"e": "colere",
+"r": [
+[
+"Je sais, pardon.",
+"d"
+]
+]
+},
+"d": {
+"s": "Je te crois. Tu as la tête de quelqu'un qui a vraiment honte, ça ne s'invente pas.",
+"e": "tendre",
+"r": [
+[
+"Je ne recommence pas.",
+"e"
+]
+]
+},
+"e": {
+"s": "Bien. Ma boutique te reste ouverte. Mais plus une étincelle devant ma porte.",
+"e": "neutre"
 }
 }
 }

@@ -24,6 +24,7 @@ const EL = {
   pit(x, y) { return !(this.pits.get(TK(x, y)) > 0); },
   hot(x, y) { return this.fire.has(TK(x, y)) || (G.tile(x, y) === FIREPIT && this.pit(x, y)); },
   react(k, x, y, sc = 1) {
+    if (INC.enc) return;
     const r = RX[k]; if (FX.now - this.lab < .22) return; this.lab = FX.now; FX.num(x, y - 14, r[0], r[1], 1.5 * sc); const S = G.S; if (!S.rx) S.rx = {};
     if (!S.rx[k]) { S.rx[k] = 1; G.banner = { s: r[0], t: 0, d: 2.2 }; AU.play('secret'); S.gems = Math.min(999, S.gems + 5); FX.num(x, y - 28, '+5', '#46d8e8'); }
   },
@@ -44,7 +45,7 @@ const EL = {
   thaw(k) { const i = this.ice.get(k), x = tkx(k), y = tky(k); if (i) { this.ice.delete(k); G.put(x, y, i.v); } else if (G.tile(x, y) === ICE) G.put(x, y, WATER); },
   // Effet d'un élément sur une zone, en pixels
   area(el, X, Y, r, o = {}) {
-    PUZ.el(el, X, Y, r, o); PAY.el(el, X, Y, r); MAT.el(el, X, Y, r, o);
+    INC.el(el, X, Y, o); PUZ.el(el, X, Y, r, o); PAY.el(el, X, Y, r); MAT.el(el, X, Y, r, o);
     let hot = 0, any = false; const x0 = Math.floor((X - r) / T), x1 = Math.floor((X + r) / T), y0 = Math.floor((Y - r) / T), y1 = Math.floor((Y + r) / T);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const cx = x * T + 8, cy = y * T + 8; if (Math.hypot(cx - X, cy - Y) > r + 5) continue; const v = G.tile(x, y), k = TK(x, y), f = this.fire.get(k); if (v === -1) continue;

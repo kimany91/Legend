@@ -318,7 +318,7 @@ function drawProj(g, q) {
   if (!q.friend) { g.fillStyle = 'rgba(255,255,255,.22)'; disc(g, X, Y, 6 + Math.sin(q.t * 20)); } spr(g, SPR[q.k], X, Y, { mid: true, rot: q.k === 'bone' ? q.t * 18 : 0 });
 }
 function explode(x, y, o = {}) {
-  if (!o.small) VIL.boom(x, y);
+  if (!o.small) VIL.boom(x, y); if (!o.foe) INC.tf = G.tt;
   const R = o.small ? 26 : 42; if (!o.foe) PUZ.el('bomb', x, y, R - 8, o); MAT.el('bomb', x, y, R - 10); FX.freeze(.09); if (!o.small) FX.impact([['w', .035], ['k', .05]], x, y, 0, [], '#ff8a3c'); FX.shake(o.small ? .5 : 1); FX.punch(o.small ? .03 : .07, x, y); FX.flash('#fff0a0', o.small ? .25 : .6); FX.ring(x, y, R + 12, '#fff0a0', .35, 9); FX.ring(x, y, R, '#ff8a3c', .28, 6);
   FX.burst(x, y, o.small ? 16 : 34, ['#ffd24a', '#ff8a3c', '#f0405a', '#fff'], { sp: 170, up: 110 }); FX.smoke(x, y, o.small ? 8 : 16, ['#6a5a70', '#a898a8', '#f4efe0'], 70, 9); AU.play('boom'); AU.muffle(.3); Native.vib(90, 255); if (!o.small) scorch(x, y, 17);
   for (const e of G.ents) if (e.hittable && !e.d.invuln && dist(e, { x, y }) < R + e.r * .6) hitEnemy(e, (o.small ? 2 : 4) + atk(), Math.atan2(e.y - y, e.x - x), { pierce: true, noImpact: true, kb: 2, heavy: true, launch: true, el: o.el });

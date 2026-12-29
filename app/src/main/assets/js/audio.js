@@ -129,6 +129,7 @@ const AU = {
   async bounce(o, d, seed = 7) { const old = this.ctx, C = window.OfflineAudioContext, c = new C(2, 44100 * d, 44100); this.build(c); this.theme(seed); this.now = Object.assign({ b: null, k: 0, night: 0, storm: 0, fight: 0, wind: .3, deep: 0 }, o); this.jump = true; this.mixTo(this.now, 0); this.step = 0; this.cur = null; this.bpm = this.tb; let t = .05; while (t < d - .2) { const sp = 60 / this.bpm / 4; this.one(t, sp); t += sp; this.step++; } const b = await c.startRendering(); this.ctx = old; return b; },
 };
 const SFX = {
+  cloche(a) { for (const [f, v] of [[520, .2], [1043, .12], [1410, .07], [2210, .04]]) a.tone(f, f * .995, 1.1, { type: 'sine', vol: v }); a.noise(.03, 3000, 1500, { vol: .12 }); },
   porte(a) { a.tone(180, 90, .12, { type: 'triangle', vol: .3 }); a.noise(.16, 900, 260, { vol: .3 }); a.tone(620, 760, .1, { type: 'sine', vol: .08, delay: .06 }); },
   knock(a) { for (let i = 0; i < 3; i++) { a.tone(190, 110, .07, { type: 'triangle', vol: .5, delay: i * .17 }); a.noise(.04, 1400, 500, { vol: .3, delay: i * .17 }); } },
   enclume(a) { a.tone(1480, 1440, .22, { type: 'triangle', vol: .13 }); a.tone(2230, 2210, .16, { type: 'sine', vol: .09 }); a.noise(.03, 6000, 2500, { vol: .16 }); },
