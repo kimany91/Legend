@@ -20,7 +20,7 @@ const EL = {
   settle() { for (const [k, i] of this.ice) G.room.put(tkx(k), tky(k), i.v); this.fire.clear(); this.reset(); },
   get rain() { return G.room && G.room.kind === 'over' && this.wx.a > .5; },
   isWet(x, y) { return this.wet.has(TK(x, y)) || (this.rain && !this.cold(x, y)); },
-  cold(x, y) { return G.room.kind === 'over' && BK[G.world.bio(x, y)] === 'snow'; },
+  cold(x, y) { return G.room.kind === 'over' && famOf(BK[G.world.bio(x, y)]) === 'snow'; },
   pit(x, y) { return !(this.pits.get(TK(x, y)) > 0); },
   hot(x, y) { return this.fire.has(TK(x, y)) || (G.tile(x, y) === FIREPIT && this.pit(x, y)); },
   react(k, x, y, sc = 1) {
@@ -30,7 +30,7 @@ const EL = {
   // --- Cases ---
   ignite(x, y, gen = 0, foe = false) {
     const v = G.tile(x, y), k = TK(x, y); if (v === -1 || this.fire.has(k) || this.fire.size > 170) return false;
-    if (v === ICE) { this.thaw(k); this.steam(x, y, 3); return true; } if (v === FIREPIT) { this.pits.delete(k); return true; } const F = FUEL[v]; if (!F || (v === SOLID && !(G.room.kind === 'over' && woodyAt(x, y)))) return false;
+    if (v === ICE) { this.thaw(k); this.steam(x, y, 3); return true; } if (v === FIREPIT) { this.pits.delete(k); return true; } const F = FUEL[v]; if (!F || (v === SOLID && !(G.room.kind === 'over' && woodyAt(x, y) && !HARD.has(THN[BK[G.world.bio(x, y)]])))) return false;
     if (this.isWet(x, y)) { this.wet.delete(k); this.steam(x, y, 2); return false; }
     this.fire.set(k, { t: 0, d: F[0] * rnd(.8, 1.2), v, gen, foe, s: rnd(.12, .3), big: v === SOLID }); if (v === SOLID || v === BUSH) shakeTile(x, y, 0, .5); if (rnd() < .4) AU.play('fire'); return true;
   },
@@ -44,7 +44,7 @@ const EL = {
   thaw(k) { const i = this.ice.get(k), x = tkx(k), y = tky(k); if (i) { this.ice.delete(k); G.put(x, y, i.v); } else if (G.tile(x, y) === ICE) G.put(x, y, WATER); },
   // Effet d'un élément sur une zone, en pixels
   area(el, X, Y, r, o = {}) {
-    PUZ.el(el, X, Y, r, o);
+    PUZ.el(el, X, Y, r, o); PAY.el(el, X, Y, r);
     let hot = 0, any = false; const x0 = Math.floor((X - r) / T), x1 = Math.floor((X + r) / T), y0 = Math.floor((Y - r) / T), y1 = Math.floor((Y + r) / T);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const cx = x * T + 8, cy = y * T + 8; if (Math.hypot(cx - X, cy - Y) > r + 5) continue; const v = G.tile(x, y), k = TK(x, y), f = this.fire.get(k); if (v === -1) continue;

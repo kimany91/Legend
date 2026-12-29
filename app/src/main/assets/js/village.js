@@ -23,7 +23,7 @@ World.prototype.villageAt = function (bx, by) {
 };
 // Trace le village dans une région : tout est posé avant les chemins, qui viennent s'y raccorder
 function planVillage(w, p, t, keep, ob, I) {
-  const R = new RNG(hash(w.seed, 91, p.rx, p.ry)), C = RG / 2, bio = BK[ob[I(C, C)]], st = VBIO[bio] || 'plaine', V = p.v = { bio, st, can: Math.max(Math.abs(p.rx), Math.abs(p.ry)) < 2, houses: [], deco: [], npcs: [], hens: [] }, S = (x, y, v, k = 1) => { if (x > 0 && y > 0 && x < RG - 1 && y < RG - 1) { t[I(x, y)] = v; if (k) keep[I(x, y)] = 1; } }, free = (x, y) => !keep[I(x, y)] && t[I(x, y)] !== PATH, D = (k, x, y, o) => V.deco.push(Object.assign({ k, x, y }, o));
+  const R = new RNG(hash(w.seed, 91, p.rx, p.ry)), C = RG / 2, bio = famOf(BK[ob[I(C, C)]]), st = VBIO[bio] || 'plaine', V = p.v = { bio, st, can: Math.max(Math.abs(p.rx), Math.abs(p.ry)) < 2, houses: [], deco: [], npcs: [], hens: [] }, S = (x, y, v, k = 1) => { if (x > 0 && y > 0 && x < RG - 1 && y < RG - 1) { t[I(x, y)] = v; if (k) keep[I(x, y)] = 1; } }, free = (x, y) => !keep[I(x, y)] && t[I(x, y)] !== PATH, D = (k, x, y, o) => V.deco.push(Object.assign({ k, x, y }, o));
   for (let y = 2; y < RG - 2; y++) for (let x = 2; x < RG - 2; x++) { const d = Math.hypot((x - C) / 19.5, (y - C) / 20.5) + (h2(x, y, 7) - .5) * .06; if (d < 1) { const r = R.n(); t[I(x, y)] = d > .82 && r < .16 ? TALL : r < .055 ? FLOWER : r < .075 && d > .6 ? BUSH : FLOOR; } }
   for (let y = 6; y <= 42; y++) for (let x = C - 1; x <= C + 1; x++) t[I(x, y)] = PATH; for (let x = 6; x <= 42; x++) for (let y = C + 1; y <= C + 2; y++) t[I(x, y)] = PATH; for (let y = -6; y <= 6; y++) for (let x = -5; x <= 5; x++) if (Math.hypot(x, y * 1.18) < 5.6) t[I(C + x, C + y)] = PATH;
   // Maisons

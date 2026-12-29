@@ -21,8 +21,8 @@ const DUNP = {
   cave: { f: '#7c6454', f2: '#725c4e', lo: '#5c483e', hi: '#947a66', w: '#4a3630', wh: '#785848', wl: '#2c1e1e', b: '#a08470', acc: '#ffc060', water: ['#2a5cb0', '#4a88d8', '#b0e0ff'] },
 };
 const liquidPal = r => (DUNP[r.biome] || DUNP.cave).water;
-const waterPal = b => (b === 'dead' ? BIO.grave : BIO[b]).water;
-const BP = () => BP.l || (BP.l = BK.map(k => BIO[k]));
+const waterPal = b => (b === 'dead' ? BIO.grave : BIO[b]).water, bioIx = new Map();
+const BP = () => BP.l || (BP.l = BK.map((k, i) => { bioIx.set(BIO[k], i); return BIO[k]; }));
 // Mélange progressif de deux couleurs, par paliers
 const _mix = new Map();
 function mixc(a, b, k) { k = clamp(Math.round(k * 8), 0, 8); if (!k || a === b) return a; const key = a + b + k; let r = _mix.get(key); if (!r) { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = s => Math.round(lerp(A >> s & 255, B >> s & 255, k / 8)); r = '#' + (f(16) << 16 | f(8) << 8 | f(0)).toString(16).padStart(6, '0'); _mix.set(key, r); } return r; }
@@ -30,7 +30,7 @@ function mixc(a, b, k) { k = clamp(Math.round(k * 8), 0, 8); if (!k || a === b) 
 // --- Sol : cuit par morceaux de 8 x 8 cases, à la demande --------------------------
 // Chemins et rivages : teintes fondues entre les deux biomes dominants
 const _mp = new Map();
-function mixPal(A, B, m) { const q = Math.round(m * 8), k = BP().indexOf(A) * 1000 + BP().indexOf(B) * 10 + q; let r = _mp.get(k); if (!r) { const f = i => mixc(A[i], B[i], q / 8), wa = A === BIO.dead ? BIO.grave.water : A.water, wb = B === BIO.dead ? BIO.grave.water : B.water; _mp.set(k, r = { path: f('path'), path2: f('path2'), hi: f('hi'), lo: f('lo'), water: [0, 1, 2].map(i => mixc(wa[i], wb[i], q / 8)) }); } return r; }
+function mixPal(A, B, m) { const q = Math.round(m * 8), k = (bioIx.get(A) * 1000 + bioIx.get(B)) * 10 + q; let r = _mp.get(k); if (!r) { const f = i => mixc(A[i], B[i], q / 8), wa = A === BIO.dead ? BIO.grave.water : A.water, wb = B === BIO.dead ? BIO.grave.water : B.water; _mp.set(k, r = { path: f('path'), path2: f('path2'), hi: f('hi'), lo: f('lo'), water: [0, 1, 2].map(i => mixc(wa[i], wb[i], q / 8)) }); } return r; }
 const CK = 8, CP = CK * T;
 const isLiq = v => v === WATER || v === LAVA || v === BRIDGE || v === ICE || v === OBSI;
 const Ground = {
@@ -72,6 +72,7 @@ function paintChunk(room, g, ca, cb) {
         px(X + a * 4, Y + b * 4, 4, 4, dk ? mixc(A.g2, B.g2, m + di) : mixc(A.g, B.g, m + di));
       }
       const P = H(x, y, 1) < i.mix ? B : A; for (let k = 0; k < 2; k++) { const u = X + (H(x, y, 2 + k) * 13 | 0), v = Y + (H(x, y, 4 + k) * 13 | 0), q = H(x, y, 6 + k); if (q < .3) { px(u, v, 1, 2, P.lo); px(u + 2, v + 1, 1, 2, P.lo); } else if (q < .5) px(u, v, 2, 1, P.hi); else if (q < .6) { px(u, v, 1, 1, P.hi); px(u + 1, v + 1, 1, 1, P.lo); } }
+      const N = BK[P === A ? i.b1 : i.b2]; if (THN[N] && H(x, y, 8) < .13 && tt(x, y) === FLOOR) decal(px, X + 1 + (H(x, y, 9) * 9 | 0), Y + 2 + (H(x, y, 10) * 8 | 0), TH[THN[N]].o, TH[THN[N]], P);
     } else {
       if (D.fl) { floorDun(px, x, y, D, H); continue; }
       const P = D; px(X, Y, T, T, (x + y) % 2 ? P.f : P.f2); px(X, Y, T, 1, P.hi); px(X, Y, 1, T, P.hi); px(X, Y + 15, T, 1, P.lo); px(X + 15, Y, 1, T, P.lo);
@@ -114,7 +115,7 @@ function drawCliff(px, x, y, P, tt, H, biome) {
   px(X + (l ? 0 : 1), Y + top + (u ? 0 : 1), 16 - (l ? 0 : 1) - (r ? 0 : 1), face - top - (u ? 0 : 1), L[2]);
   if (!u) px(X + (l ? 0 : 1), Y + top + 1, 16 - (l ? 0 : 1) - (r ? 0 : 1), 2, L[3]); if (!l) px(X + 1, Y + top + 1, 1, face - top - 1, L[3]); if (!r) px(X + 14, Y + top + 2, 1, face - top - 2, L[1]);
   for (let k = 0; k < 2; k++) if (H(x, y, 50 + k) < .6) { const a = X + 2 + (H(x, y, 52 + k) * 10 | 0), b = Y + top + 4 + (H(x, y, 54 + k) * (face - top - 7) | 0); px(a, b, 3, 1, L[1]); px(a, b + 1, 1, 1, L[3]); }
-  if (!d) { px(X, Y + 5, 16, 11, L[1]); px(X, Y + 5, 16, 1, L[0]); px(X, Y + 14, 16, 2, L[0]); for (let k = 0; k < 3; k++) { const a = X + 1 + ((H(x, y, 56 + k) * 13) | 0); px(a, Y + 6, 1, 5 + (H(x, y, 59 + k) * 4 | 0), L[0]); px(a + 1, Y + 6, 1, 4, L[2]); } if (!l) px(X, Y + 5, 1, 11, L[2]); if (!r) px(X + 15, Y + 5, 1, 11, L[0]); if (biome === 'dead' && H(x, y, 63) > .6) { px(X + 5, Y + 7, 1, 5, '#ff6a3c'); px(X + 6, Y + 9, 1, 4, '#ffb04a'); } }
+  if (!d) { px(X, Y + 5, 16, 11, L[1]); px(X, Y + 5, 16, 1, L[0]); px(X, Y + 14, 16, 2, L[0]); for (let k = 0; k < 3; k++) { const a = X + 1 + ((H(x, y, 56 + k) * 13) | 0); px(a, Y + 6, 1, 5 + (H(x, y, 59 + k) * 4 | 0), L[0]); px(a + 1, Y + 6, 1, 4, L[2]); } if (!l) px(X, Y + 5, 1, 11, L[2]); if (!r) px(X + 15, Y + 5, 1, 11, L[0]); if (famOf(biome) === 'dead' && H(x, y, 63) > .6) { px(X + 5, Y + 7, 1, 5, '#ff6a3c'); px(X + 6, Y + 9, 1, 4, '#ffb04a'); } }
 }
 
 // --- Objets vivants : arbres, herbes, caisses, dessinés à chaque image ---------------
@@ -122,7 +123,8 @@ const OBJ = new Map();
 function obj(kind, biome, k) {
   const key = kind + '|' + biome + '|' + k; let c = OBJ.get(key); if (c) return c; const P = BIO[biome] || BIO.meadow, mk = (w, h) => { const c = mkCanvas(w, h); return [c, (x, y, a, b, col) => { c.g.fillStyle = col; c.g.fillRect(x, y, a, b); }]; }; let px;
   const D = (x, y, r, col) => { c.g.fillStyle = col; disc(c.g, x, y, r); }, L = P.leaf;
-  if (kind === 'trunk') { [c, px] = mk(26, 14); const X = 13; px(X - 7, 10, 15, 3, 'rgba(16,8,32,.28)'); if (biome === 'grave') return OBJ.set(key, c), c; px(X - 3, 0, 6, 12, '#1a1226'); px(X - 4, 9, 8, 3, '#1a1226'); px(X - 2, 0, 4, 12, P.trunk); px(X - 3, 10, 6, 1, P.trunk); px(X - 2, 0, 1, 11, 'rgba(255,220,180,.25)'); }
+  if (kind === 'trunk') { [c, px] = mk(26, 14); const X = 13; px(X - 7, 10, 15, 3, 'rgba(16,8,32,.28)'); if (biome === 'grave' || THN[biome] && NOTRUNK.has(TH[THN[biome]].a)) return OBJ.set(key, c), c; px(X - 3, 0, 6, 12, '#1a1226'); px(X - 4, 9, 8, 3, '#1a1226'); px(X - 2, 0, 4, 12, P.trunk); px(X - 3, 10, 6, 1, P.trunk); px(X - 2, 0, 1, 11, 'rgba(255,220,180,.25)'); }
+  else if (kind === 'crown' && THN[biome]) c = crownOf(biome, k);
   else if (kind === 'crown') {
     [c, px] = mk(30, 34); const X = 15;
     if (biome === 'snow' || biome === 'taiga') { const o = biome === 'snow' ? 0 : 1, tiers = [[4, 4, 9], [10, 6, 12], [17, 8, 14], [25, 10, 16]]; for (const [y, , w] of tiers) for (let j = -1; j < 9; j++) { const q = Math.max(1, Math.round((w * (j + 2)) / 9)) + 1; px(X - q, y + j - 3, q * 2, 1, '#1a1226'); } for (const [y, , w] of tiers) for (let j = 0; j < 8; j++) { const q = Math.max(1, Math.round((w * (j + 1)) / 9)); px(X - q, y + j - 3, q * 2, 1, j > 5 ? L[0] : L[1]); px(X - q, y + j - 3, Math.max(1, q), 1, j < 3 && !o ? L[3] : j > 5 ? L[1] : L[2]); if (j === 1) px(X - q, y + j - 3, Math.max(1, q - 1), 1, L[3]); } }
@@ -155,6 +157,7 @@ function drawBoulder(px, X, Y, K) {
 }
 function drawRock2(px, X, Y, P, biome) {
   const K = P.rock;
+  if (THN[biome] && (NOTRUNK.has(TH[THN[biome]].a))) { px(X + 1, Y + 13, 14, 2, 'rgba(16,8,32,.28)'); drawBoulder(px, X, Y, K); const L = P.leaf; for (const [a, b, w] of [[4, 4, 3], [9, 3, 2], [3, 8, 2]]) { px(X + a, Y + b, w, 2, L[1]); px(X + a, Y + b, w, 1, L[3]); } return; }
   if (biome === 'desert') { px(X + 3, Y + 13, 10, 2, 'rgba(16,8,32,.25)'); px(X + 6, Y, 5, 14, K[0]); px(X + 7, Y + 1, 3, 13, K[1]); px(X + 7, Y + 1, 1, 12, K[2]); px(X + 2, Y + 4, 3, 5, K[0]); px(X + 3, Y + 7, 4, 2, K[1]); px(X + 3, Y + 4, 1, 4, K[2]); px(X + 12, Y + 2, 3, 6, K[0]); px(X + 10, Y + 6, 4, 2, K[1]); px(X + 13, Y + 3, 1, 4, K[2]); px(X + 7, Y - 1, 3, 1, '#ff7a9a'); return; }
   if (biome === 'grave' || biome === 'dead') { px(X + 1, Y + 13, 14, 2, 'rgba(16,8,32,.35)'); px(X + 3, Y + 1, 10, 13, K[0]); px(X + 4, Y, 8, 1, K[0]); px(X + 4, Y + 1, 7, 12, K[1]); px(X + 4, Y + 1, 6, 1, K[2]); px(X + 4, Y + 1, 1, 11, K[2]); px(X + 7, Y + 3, 1, 6, K[0]); px(X + 5, Y + 5, 5, 1, K[0]); return; }
   drawBoulder(px, X, Y, K);
@@ -166,6 +169,7 @@ function drawBush(px, X, Y, P, burn, biome) {
   [[4, 8], [2, 12], [1, 14], [0, 16], [0, 16], [0, 16], [0, 16], [1, 14], [1, 14], [2, 12], [3, 10]].forEach(([a, w], k) => px(X + a, Y + 3 + k, w, 1, L[0]));
   px(X + 3, Y + 4, 9, 7, L[1]); px(X + 2, Y + 6, 12, 4, L[1]);
   for (const [a, b] of [[4, 5], [9, 4], [3, 8], [7, 8], [11, 7], [6, 11]]) { px(X + a, Y + b, 3, 1, L[2]); px(X + a, Y + b, 1, 2, L[2]); px(X + a, Y + b, 1, 1, L[3]); }
+  if (THN[biome] && !burn) for (const [a, b, i] of [[6, 5, 0], [12, 9, 1], [2, 10, 0]]) { px(X + a - 1, Y + b, 3, 1, P.flower[i]); px(X + a, Y + b - 1, 1, 3, P.flower[i]); px(X + a, Y + b, 1, 1, '#ffffff'); }
 }
 function drawStairs(px, X, Y) { px(X, Y, 16, 16, '#0c0814'); for (let k = 0; k < 4; k++) { px(X + 2, Y + 2 + k * 3 + k, 12, 2, ['#38304c', '#544868', '#746488', '#9c8cb0'][k]); } px(X, Y, 1, 16, '#746488'); px(X + 15, Y, 1, 16, '#746488'); px(X, Y, 16, 1, '#746488'); }
 function drawPot(px, X, Y) { px(X + 2, Y + 13, 12, 2, 'rgba(16,8,32,.3)'); px(X + 4, Y + 1, 8, 3, '#7a3a24'); px(X + 5, Y + 1, 6, 1, '#1a1020'); px(X + 2, Y + 4, 12, 9, '#7a3a24'); px(X + 4, Y + 13, 8, 1, '#7a3a24'); px(X + 3, Y + 5, 9, 7, '#c86a3c'); px(X + 4, Y + 5, 3, 5, '#f0a060'); px(X + 3, Y + 8, 10, 1, '#ffd24a'); }

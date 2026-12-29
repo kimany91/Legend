@@ -54,7 +54,7 @@ const ED = {
 
 class Enemy {
   constructor(type, x, y, tier = 0) {
-    const d = this.d = ED[type]; this.type = type; this.x = x; this.y = y; this.hx = x; this.hy = y; this.tier = tier; this.r = d.r;
+    const at = type.indexOf('@'); this.th = null; if (at > 0) { this.th = type.slice(at + 1); type = type.slice(0, at); } const d = this.d = this.th ? thDef(type, this.th) : ED[type]; this.type = type; this.x = x; this.y = y; this.hx = x; this.hy = y; this.tier = tier; this.r = d.r;
     this.hp = this.max = Math.round(d.hp * (d.small ? 1 : 1 + .32 * tier)); this.dmg = d.dmg + (tier >= 4 && !d.boss ? 1 : 0);
     this.sx = this.sy = 1; this.vsx = this.vsy = 0; this.flash = 0; this.kx = this.ky = 0; this.z = 0; this.t = rnd(3); this.st = 'idle'; this.tm = rnd(.3, 1.1); this.dir = rnd(TAU); this.flip = rnd() < .5; this.stun = 0; this.burn = 0; this.wet = 0; this.frz = 0; this.cold = 0; this.slow = 0; this.jolt = 0; this.disarm = 0; this.tele = 0; this.appear = .3 + rnd(.25); this.h = d.boss ? 9 : 5; this.sc = d.sc || 1; this.alpha = 1; this.jit = 0; this.off = 0; this.lau = 0; this.wk = rnd(4); this.lean = 0; this.alert = 0; this.aware = false; this.taunt = 0;
   }
@@ -63,7 +63,7 @@ class Enemy {
   go(a, sp, dt) { if (this.slow > 0) sp *= .5; if (Math.abs(Math.cos(a)) > .2) this.flip = Math.cos(a) < 0; this.wk += sp * dt / 9; this.lean = lerp(this.lean, Math.cos(a) * Math.min(.22, sp / 500), .2); return moveBox(this, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt, this.h, this.who); }
   notice(q) { if (this.aware || this.dead || this.d.peace) return; this.aware = true; if (this.d.nm) this.meet(); if (this.st === 'hide') return; this.alert = .75; this.vsy = 9; this.vsx = -7; this.vz = 95; this.tm = Math.max(this.tm, .45); if (!q) AU.play('alert'); if (this.grp) for (const o of G.ents) if (o !== this && o.grp === this.grp && !o.aware) setTimeoutG(rnd(.08, .3), () => o.notice(true)); }
   // Première rencontre : on fait les présentations
-  meet() { const k = 'm:' + this.type; if (G.S.f[k]) return; G.S.f[k] = 1; G.banner = { s: this.d.nm, t: 0, d: 2.2, c: this.d.c[2] === '#ffffff' ? '#fff' : this.d.c[2] }; AU.play('text'); }
+  meet() { const k = 'm:' + (this.champ && this.th ? 'g:' + this.th : this.type); if (G.S.f[k]) return; G.S.f[k] = 1; G.banner = { s: this.d.nm, t: 0, d: 2.2, c: this.d.c[2] === '#ffffff' ? '#fff' : this.d.c[2] }; AU.play('text'); }
   // Tranquille : il vit sa vie autour de son point d'attache
   calm(dt) {
     const s = this.d.ai; if (s === 'mimic') { AI.mimic(this, dt, G.p); return true; } if (this.d.peace) { if (dist(this, G.p) < 60) this.meet(); return false; } this.tm -= dt; this.moving = this.st === 'stroll'; if (s === 'worm' || s === 'wiz' || s === 'bat') return false;
@@ -97,7 +97,7 @@ class Enemy {
     const D = dist(this, p); if (G.room.inf && !this.d.boss) { if (!this.aware) { if (D < 104 && !(p.glide > 0)) this.notice(); else if (this.calm(dt)) return; } else if (D > 290) { this.aware = false; this.tele = 0; this.off = 0; this.st = 'idle'; this.z = 0; this.alpha = 1; this.woke = 0; this.skin = null; } }
     if (!G.room.inf && this.d.nm && !this.aware && this.st !== 'hide') { this.aware = true; this.meet(); } if (this.ride) { this.appear = 0; return; }
     if (this.taunt > 0) { this.taunt -= dt; this.z = Math.abs(Math.sin(this.taunt * 14)) * 7; if (this.taunt <= 0) this.z = 0; return; }
-    if (!this.vz) AI[this.d.ai](this, this.slow > 0 ? dt * .6 : dt, p); if (!this.dead) this.touch(p);
+    const pw = this.th ? PAY.upd(this, dt, p) : 1; if (!this.vz) AI[this.d.ai](this, (this.slow > 0 ? dt * .6 : dt) * pw, p); if (!this.dead) this.touch(p);
     for (const o of G.ents) if (o !== this && !o.dead && !o.under && !this.d.invuln && !o.d.invuln && !this.d.boss) { const d = dist(this, o), m = (this.r + o.r) * .8; if (d < m && d > .01) { const a = angTo(o, this); moveBox(this, Math.cos(a) * 22 * dt, Math.sin(a) * 22 * dt, this.h, this.who); } }
   }
   touch(p) { if (this.d.dmg <= 0 || this.d.boss && (this.vuln > 0 || this.alpha < .9 || this.st === 'idle') || p.stuck || this.type === 'mimic' && this.st === 'hide' || this.st === 'shell' || this.type === 'boumbo' || this.type === 'main' && this.st !== 'down' && this.st !== 'fall' || this.type === 'main' && this.st === 'down') return; if (this.z < 11 && !this.under && this.alpha > .6 && this.stun <= 0 && dist(this, p) < this.r + 3.5) hurtPlayer(this.dmg, angTo(this, p), { el: this.burn > 0 ? 'fire' : this.d.el, idle: this.st === 'idle' && this.z < 1 }); }
@@ -141,7 +141,7 @@ class Enemy {
     const tl = this.tele > 0 && (this.t * 16 | 0) % 2, dk = this.dead && this.dead.t < .07, o = { sx, sy, rot, flip: this.flip, flash: this.flash > 0 || dk || tl ? 1 : 0, tint: this.flash > 0 || dk ? '#fff' : '#ff5a4a', alpha: this.alpha };
     if (this.type === 'main' && this.st === 'fly') { g.fillStyle = `rgba(16,8,32,${.25 + .2 * Math.sin(this.t * 10)})`; g.beginPath(); g.ellipse(this.x, this.y + 5, 14, 9, 0, 0, TAU); g.fill(); return; }
     if (BIGD[this.type]) { const f = this.dead || this.flash > 0 || tl ? o.flash : 0, k = this.big || 1; if (!this.C) this.C = d.c; BIGD[this.type](g, this, x, y - 10 - this.z, { sx: this.sx * k, sy: this.sy * k, rot: this.dead ? 0 : this.lean, flip: false, flash: f, tint: o.tint, alpha: this.alpha }); if (!mask && this.burn > 0) EL.flameAt(g, x, y - this.z + 2, true, this.wk | 0, .95); if (!mask && this.tele > 0) text(g, '!', this.x, y - this.z - 62, '#ff5a4a', .5, 2); return; }
-    if (this.risen) o.tint = '#8cff9a'; spr(g, SPR[s], x, y - this.z, o); if (this.risen && !mask) spr(g, SPR[s], x, y - this.z, Object.assign({}, o, { flash: 1, tint: '#4aff7a', alpha: .3 })); if (PAINT[this.type] && !still) PAINT[this.type](g, this, x, y - this.z, o); if (mask) return;
+    if (this.th) s = thSpr(s, this.th); if (this.risen) o.tint = '#8cff9a'; spr(g, SPR[s], x, y - this.z, o); if (this.th && !mask && !still) PAY.draw(g, this, x, y - this.z); if (this.risen && !mask) spr(g, SPR[s], x, y - this.z, Object.assign({}, o, { flash: 1, tint: '#4aff7a', alpha: .3 })); if (PAINT[this.type] && !still) PAINT[this.type](g, this, x, y - this.z, o); if (mask) return;
     if (still) { spr(g, SPR[s], x, y, Object.assign({}, o, { flash: 1, tint: '#a8e8ff', alpha: .72 })); const w = this.r + 3; g.fillStyle = 'rgba(200,244,255,.35)'; g.fillRect(x - w, y - w * 2.2, w * 2, w * 2.3); g.fillStyle = '#fff'; g.fillRect(x - w, y - w * 2.2, w * 2, 1); g.fillRect(x - w, y - w * 2.2, 1, w * 2.3); g.fillRect(x - w + 3, y - w * 2.2 + 3, 1, 6); g.fillStyle = '#5cb0f0'; g.fillRect(x + w - 1, y - w * 2.2, 1, w * 2.3); g.fillRect(x - w, y, w * 2, 1); return; }
     if (this.jolt > 0 && (this.t * 26 | 0) % 2) spr(g, SPR[s], x, y - this.z, Object.assign({}, o, { flash: 1, tint: '#fff27a' })); if (this.slow > 0 && !this.dead) spr(g, SPR[s], x, y - this.z, Object.assign({}, o, { flash: 1, tint: '#8cd8ff', alpha: .3 }));
     if (this.burn > 0) EL.flameAt(g, x, y - this.z + 2, d.boss, this.wk | 0, .95);
@@ -178,7 +178,8 @@ const FAIR = {
   // Allège un groupe avant son arrivée : un seul retors (deux en terres très dangereuses), et un total que le héros peut tenir
   trim(L, tier = 0, near = []) {
     const S = G.S; let sly = tier >= 4 ? 2 : 1, b = 5 + Math.min(tier, 5) * .9 + Math.max(0, S.sword - 1) + Math.max(0, S.maxHp - 6) * .2 - (this.calm ? 1.5 : 0), n = 0; for (const e of near) { b -= this.cost(e.type); if (RETORS.has(e.type)) sly--; }
-    const easy = (L.find(m => !RETORS.has(m.type) && m.type !== 'trap' && !m.champ) || {}).type || (tier > 1 ? 'skel' : 'slime'), out = []; for (const m of [...L].sort((p, q) => (q.champ || 0) - (p.champ || 0))) { let k = m.type; if (k === 'trap' || !this.cost(k)) { out.push(m); continue; } if (RETORS.has(k) && !m.champ && --sly < 0) k = easy; if (n && this.cost(k) > b) continue; if (!n && near.length > 1 && this.cost(k) > b) continue; b -= this.cost(k); n++; out.push(k === m.type ? m : Object.assign({}, m, { type: k })); } return out;
+    const bs = m => m.type.split('@')[0], easy = bs(L.find(m => !RETORS.has(bs(m)) && m.type !== 'trap' && !m.champ) || { type: tier > 1 ? 'skel' : 'slime' }), out = [];
+    for (const m of [...L].sort((p, q) => (q.champ || 0) - (p.champ || 0))) { let k = bs(m); const t0 = k, th = m.type.slice(k.length); if (k === 'trap' || !this.cost(k)) { out.push(m); continue; } if (RETORS.has(k) && !m.champ && --sly < 0) k = easy; if (n && this.cost(k) > b) continue; if (!n && near.length > 1 && this.cost(k) > b) continue; b -= this.cost(k); n++; out.push(k === t0 ? m : Object.assign({}, m, { type: k + (THMOB.has(k) ? th : '') })); } return out;
   },
   sees(e, m = 6) { return e.x > G.cx + m && e.x < G.cx + VW - m && e.y > G.cy + HY + m && e.y < G.cy + VH - m; },
   // Demande la parole : renvoie vrai si ce monstre peut lancer son attaque maintenant
@@ -361,7 +362,7 @@ function launchAngle(e, ang) {
   const cx = Math.floor(e.x / T), cy = Math.floor(e.y / T); for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) { const v = G.tile(cx + x, cy + y); if (v !== BARREL) continue; const q = { x: (cx + x) * T + 8, y: (cy + y) * T + 8 }, d = dist(e, q), a = Math.abs(angDiff(angTo(e, q), ang)); if (d < 120 && a < .6 && d + a * 90 - 20 < bs) { bs = d + a * 90 - 20; b = angTo(e, q); } } return b === null ? ang : b;
 }
 function killEnemy(e, ang, X, Y, o = {}) {
-  G.S.kills++; if (e.d.boss) return bossDeath(e, ang); G.killed(e);
+  if (e.th && PAY.spare(e, o)) return; G.S.kills++; if (e.d.boss) return bossDeath(e, ang); G.killed(e);
   const left = G.ents.filter(x => !x.dead && x !== e && !x.d.invuln && (x.aware || !G.room.inf)).length, lastOne = left === 0 && G.fightN > 1;
   const sp = o.quiet ? 60 : o.heavy || o.dash ? 520 : 410, a = o.quiet ? ang : launchAngle(e, ang);
   e.dead = { t: 0, d: o.quiet ? .2 : lastOne ? .75 : .6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: o.quiet ? 60 : 125, rot: 0, spin: (Math.cos(a) < 0 ? -1 : 1) * rnd(16, 24), hit: new Set(), skip: 0, sm: 0 }; e.z = Math.max(e.z, 2);
@@ -379,7 +380,7 @@ function popEnemy(e) {
   const x = e.x, y = e.y, D = e.dead; FX.burst(x, y, 22, e.d.c, { sp: 150, up: 120 }); FX.ring(x, y, 26, e.d.c[2] || '#fff', .28, 5); FX.smoke(x, y, 7, ['#f4efe0', e.d.c[0]], 45, 6); FX.shake(.18); FX.star(x, y - 4, 17, e.d.c[0], .1); AU.play('pop'); G.splat(x, y + 4, e.d.c[1]); if (D.sm > 2) { FX.num(x, y - 22, 'CARNAGE x' + D.sm, '#ff8a3c', 1.5); }
   // Un gluant élémentaire libère ce qu'il contient
   const el = e.d.el; if (el && e.d.ai === 'slime') { const cx = Math.floor(x / T), cy = Math.floor(y / T); FX.ring(x, y, 32, EC[el][0], .35, 7); if (el === 'fire') { EL.area('fire', x, y, 20); AU.play('fire'); } if (el === 'ice') { EL.area('ice', x, y, 24); AU.play('ice'); } if (el === 'elec') { EL.shock(cx, cy, 2, true); AU.play('zap'); } for (const o of G.ents) if (o !== e && o.hittable && dist(o, e) < 34) { if (el === 'elec') EL.zap(x, y - 4, o.x, o.y - 4); hitEnemy(o, 1.5, angTo(e, o), { el, noImpact: true, pierce: true, kb: .6 }); } }
-  if (e.d.split) for (const s of [-1, 1]) { const m = new Enemy(e.d.split, x, y, 0); m.appear = 0; m.aware = true; m.kx = s * 130; m.ky = rnd(-60, 60); m.d = Object.assign({}, m.d, { spr: e.d.spr, c: e.d.c }); if (boxHit(x, y, 5, 'e')) { const q = G.nearGround(x, y); m.x = q[0]; m.y = q[1]; } G.ents.push(m); }
+  if (e.d.split) for (const s of [-1, 1]) { const m = new Enemy(e.d.split, x, y, 0); m.appear = 0; m.th = e.th; m.aware = true; m.kx = s * 130; m.ky = rnd(-60, 60); m.d = Object.assign({}, m.d, { spr: e.d.spr, c: e.d.c }); if (boxHit(x, y, 5, 'e')) { const q = G.nearGround(x, y); m.x = q[0]; m.y = q[1]; } G.ents.push(m); }
   if (!e.d.small) { const [a, b] = G.nearGround(x, y); dropLoot(a, b, 1 + Math.min(.8, G.kstreak * .08 + D.sm * .12)); if (e.d.el) toolDrop(a, b, .16, e.d.el); }
 }
 // Un objet que tu n'as encore jamais eu, choisi une fois pour toutes par l'endroit
