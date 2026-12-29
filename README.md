@@ -28,8 +28,9 @@ Au clavier (navigateur) : flèches ou ZQSD, Espace, Maj, 1 à 6, Échap.
 - **16 drôles de monstres** qui changent chacun la règle du jeu : coffre qui avale, bombe qu'on renvoie, poule à ne surtout pas frapper, voleur, fossoyeur, sorcière qui transforme en poulet…
 - **Aucun blocage** : une clé perdue est rendue, des flèches dorées guident dans les donjons, un passage s'ouvre si l'on se retrouve enfermé dehors.
 - **Villages** générés un par un, dans 7 architectures selon le climat : maisons où l'on entre, forge qui répare et renforce les objets, marchand, jardins, poules, chat. Les habitants ont leur journée (travail, repas, jeux, sommeil), se parlent entre eux et réagissent aux monstres, au feu, à l'heure, à la météo et à ce que tu viens de faire.
-- **578 conversations à choix** : chaque réponse mène à une suite différente, selon la personne, le lieu et ce que tu as fait.
-- **Plus de 4 000 répliques parlées** en français, jouées avec une émotion, avec une voix différente par personnage : hommes, femmes, enfants, anciens. La musique s'efface pendant qu'ils parlent. Bouton « Voix » dans les options.
+- **Le village peut brûler** : maisons, étals, arbres, meubles. Tout le monde panique, puis prend un seau et n'arrête que lorsque la dernière flamme est éteinte. On peut aider, ou être tenu pour coupable, et les maisons noircies sont réparées au marteau.
+- **628 conversations à choix** : chaque réponse mène à une suite différente, selon la personne, le lieu et ce que tu as fait.
+- **Plus de 5 000 répliques parlées** en français, jouées avec une émotion, avec une voix différente par personnage : hommes, femmes, enfants, anciens. La musique s'efface pendant qu'ils parlent. Bouton « Voix » dans les options.
 - **Vols** : dans certaines maisons traîne quelque chose à prendre. Encore faut-il ne pas être dans le champ de vision du propriétaire, ou attendre qu'il dorme.
 - **Donjons sans fin**, chacun avec son entrée monumentale, son thème, son plan, ses pièges et ses salles à énigmes, dont la solution est vérifiée à la génération.
 - **12 gardiens** avec leurs propres attaques, annoncées avant de partir, et une difficulté qui suit la progression.
@@ -50,6 +51,7 @@ Le jeu est en JavaScript pur, sans dépendance ni étape de build, dans `app/src
 | `worldgen.js` | Monde infini par régions de 48 x 48 cases, donjons, grottes |
 | `elements.js` | Feu, eau, glace, foudre, vent, météo et leurs réactions |
 | `matiere.js` | Réaction des meubles, foyers, lampes, décors et façades aux éléments |
+| `incendie.js` | Incendies du village : maisons en feu, chaîne de seaux, réparations |
 | `sky.js` | Sommet des tours et vol, en perspective du monde réel |
 | `dungeon.js` | Garantie que chaque donjon reste finissable |
 | `puzzles.js` | Structures à énigmes et secrets |
@@ -73,8 +75,9 @@ node tests/dungeon.test.js    # chaque donjon se finit, même saboté
 node tests/puzzles.test.js    # chaque énigme résolue avec les vrais objets
 node tests/mobs.test.js       # la mécanique de chaque nouveau monstre
 node tests/enigmes.test.js    # chaque énigme de donjon résolue avec les vraies commandes
-node tests/boss.test.js       # un joueur moyen affronte chaque gardien à chaque niveau
+node tests/boss.test.js       # un joueur moyen affronte chaque gardien à chaque niveau (MAL=1 : un joueur maladroit)
 node tests/matiere.test.js    # chaque meuble, foyer, lampe, façade réagit aux éléments
+node tests/incendie.test.js   # tout feu du village finit éteint, dedans comme dehors
 node tests/biomes.test.js     # 407 biomes, leurs monstres et leurs monuments
 node tests/dialogues.test.js  # chaque conversation se tient et se termine
 node tests/village.test.js    # plans, dialogues, forge, boutique, vols, journée des habitants
@@ -86,14 +89,14 @@ node tests/bot.js 11 22 33    # un robot joue des parties entières (Playwright 
 
 ## Voix
 
-Les voix sont synthétisées avec [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) de Kyutai (modèle français), puis chaque phrase est réécoutée par une reconnaissance vocale. Ce ne sont pas des enregistrements de comédiens : les voix de référence ci-dessous n'ont pas prononcé ces textes.
+Les voix sont synthétisées avec [Supertonic 3](https://github.com/supertone-inc/supertonic) de Supertone (code MIT, modèle sous licence OpenRAIL-M), redessinées selon l'émotion de chaque réplique (`tools/voix/emotion.py`), puis réécoutées par une reconnaissance vocale : une phrase mal comprise est refaite. Aucun comédien n'a prononcé ces textes.
 
-| Rôle | Voix de référence | Origine |
-| --- | --- | --- |
-| Jardinier | giovanni | Mozilla Common Voice, CC0 |
-| Voisin, forgeron | paul (p259), charles (p254) | VCTK, CC BY 4.0 |
-| Fermière, savante, garçon | fantine, eponine, jane | VCTK, CC BY 4.0 |
-| Anciens | javert, caro_davy | Dons de voix Unmute et Voice-Zero, CC0 |
-| Fillette, marchande | estelle | Unmute, CC0 |
+| Rôle | Voix | Rôle | Voix |
+|---|---|---|---|
+| Jardinier | M1 | Voisin prudent | M4 |
+| Fermière | F1 | Savante | F4 |
+| Ancien aventurier | M5 | Pâtissière | F5 |
+| Garçon | F4, plus haute | Fille | F2, plus haute |
+| Forge | M2 | Marchande | F3 |
 
-La hauteur et le débit de plusieurs voix ont été modifiés.
+Pour les refaire : `tools/voix/jouer.py`, puis `tools/voix/paquet.py`.

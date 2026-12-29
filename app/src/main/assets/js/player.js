@@ -185,8 +185,8 @@ function hurtPlayer(dmg, ang, o = {}) {
   const p = G.p, S = G.S; if (G.mode !== 'play' || p.hp <= 0 || p.glide > 0) return false;
   // Esquive parfaite : traverser une attaque en pleine ruée ralentit le temps
   if (p.dash > 0) { if (!p.pd && !o.idle) { p.pd = true; p.crit = 2; p.dashCd = .05; FX.slowmo(.2, .75); FX.flash('#a0f0ff', .35); FX.ring(p.x, p.y, 60, '#46d8e8', .5, 6); FX.num(p.x, p.y - 20, 'ESQUIVE !', '#46d8e8', 2); AU.play('dodge'); AU.muffle(.5); Native.vib(30, 180); } return false; }
-  if (p.inv > 0 || dmg <= 0) return false; if (S.shield && dmg > 1) dmg--;
-  p.hp -= dmg; p.inv = 1.35; p.flash = .16; p.kx = Math.cos(ang) * 210; p.ky = Math.sin(ang) * 210; p.sx = 1.5; p.sy = .6; p.sw = null; G.combo = 0; G.kstreak = 0; if (o.el === 'ice') p.cold = 2; for (const e of G.ents) if (e.aware && !e.dead && !e.d.boss && !e.d.invuln && e.tele <= 0 && e.st === 'idle' && rnd() < .5) e.taunt = .45;
+  const B = G.boss && !G.boss.dead; if (p.inv > 0 || dmg <= 0) return false; if (S.shield && dmg > 1) dmg--; if (B && G.boss.lv < 3) dmg = 1;
+  p.hp -= dmg; p.inv = B ? 1.5 : 1.35; p.flash = .16; p.kx = Math.cos(ang) * 210; p.ky = Math.sin(ang) * 210; p.sx = 1.5; p.sy = .6; p.sw = null; G.combo = 0; G.kstreak = 0; if (o.el === 'ice') p.cold = 2; for (const e of G.ents) if (e.aware && !e.dead && !e.d.boss && !e.d.invuln && e.tele <= 0 && e.st === 'idle' && rnd() < .5) e.taunt = .45;
   const c = o.el && EC[o.el] ? EC[o.el] : ['#f0405a', '#fff', '#b0203c']; FX.freeze(.13); FX.shake(.6, ang); FX.punch(.045, p.x, p.y); FX.hurtA = 1; FX.chroma = 2; FX.star(p.x, p.y - 4, 24, c[0], .14); FX.burst(p.x, p.y, 14, c, { ang, spread: 2, sp: 130 }); AU.play('hurt'); AU.muffle(.25); Native.vib(75, 255);
   if (p.hp <= 0) { if (S.potion) { S.potion--; p.hp = S.maxHp; p.inv = 2.2; FX.flash('#ffd0e0', .9); FX.ring(p.x, p.y, 90, '#ff8a9a', .5, 9); FX.num(p.x, p.y - 20, 'POTION !', '#ff8a9a', 1); AU.play('heal'); G.save(); } else G.die(); }
   return true;

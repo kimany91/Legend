@@ -1,8 +1,8 @@
 # Range les phrases enregistrées dans les fichiers lus par le jeu, et fabrique repliques.js et dialogues.js.
-#   python paquet.py [phrases isolées (raw)] [répliques de conversation (jeu)]
+#   python paquet.py [phrases isolées (jeu)] [répliques de conversation (jeu)]
 import json, sys, os, re, glob, hashlib, base64, subprocess, wave
 from concurrent.futures import ThreadPoolExecutor
-D = os.path.dirname(os.path.abspath(__file__)); RAW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(D, 'raw'); JEU = sys.argv[2] if len(sys.argv) > 2 else os.path.join(D, 'jeu'); JS = os.path.join(D, '../../app/src/main/assets/js'); OUT = os.path.join(JS, 'voix'); os.makedirs(OUT, exist_ok=True)
+D = os.path.dirname(os.path.abspath(__file__)); RAW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(D, 'jeu'); JEU = sys.argv[2] if len(sys.argv) > 2 else os.path.join(D, 'jeu'); JS = os.path.join(D, '../../app/src/main/assets/js'); OUT = os.path.join(JS, 'voix'); os.makedirs(OUT, exist_ok=True)
 F = json.load(open(os.path.join(D, 'repliques.json'))); C = json.load(open(os.path.join(D, 'dialogues.json'))); PK = 4; miss = [0, 0]
 oe = lambda s: s.replace('œ', 'oe').replace('Œ', 'Oe'); CITE = re.compile('Aldebert|Perrin|Maïwenn|Isaure|Barnabé|Philomène|Tino|Lison|Colombine')
 # Les sujets devenus des conversations n'ont plus de phrases isolées, sauf ceux qu'on lance en passant

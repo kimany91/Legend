@@ -8,7 +8,7 @@ from supertonic import TTS
 from lib import *; from asr import listen; from emotion import jouer
 # voix, hauteur et timbre, débit, dosage de l'émotion
 CAST = {'h1': ('M1', 1, 1.05, .8), 'h2': ('M4', 1.03, 1.07, .8), 'f1': ('F1', 1, 1.05, .8), 'f2': ('F4', 1, 1.05, .8), 'papi': ('M5', 1.02, .9, .75), 'mamie': ('F5', 1, .9, .7), 'gar': ('F4', 1.2, 1.0, .6), 'fil': ('F2', 1.18, 1.0, .6), 'forge': ('M2', .98, 1.03, .8), 'shop': ('F3', 1.02, 1.08, .8)}
-CTX = {'hit': 'colere', 'smash': 'colere', 'arson': 'peur', 'foe': 'peur', 'bomb': 'surprise', 'hen': 'peur', 'chicken': 'surprise', 'caught': 'colere', 'wake': 'surprise', 'spam': 'malice', 'glider': 'surprise', 'saved': 'joie', 'grudge': 'colere', 'home': 'tendre', 'offer': 'fier', 'fix': 'fier', 'up': 'fier', 'ok': 'joie', 'max': 'fier', 'poor': 'triste', 'bye': 'tendre', 'buy': 'joie', 'look': 'malice', 'full': 'surprise', 'eteint': 'joie', 'merci': 'joie'}
+CTX = {'hit': 'colere', 'smash': 'colere', 'arson': 'peur', 'foe': 'peur', 'bomb': 'surprise', 'hen': 'peur', 'chicken': 'surprise', 'caught': 'colere', 'wake': 'surprise', 'spam': 'malice', 'glider': 'surprise', 'saved': 'joie', 'grudge': 'colere', 'home': 'tendre', 'offer': 'fier', 'fix': 'fier', 'up': 'fier', 'ok': 'joie', 'max': 'fier', 'poor': 'triste', 'bye': 'tendre', 'buy': 'joie', 'look': 'malice', 'full': 'surprise', 'eteint': 'joie', 'feu_merci': 'joie', 'feu_toi': 'colere', 'feu_ordre': 'colere', 'feu_jet': 'colere'}
 def humeur(t, k):
     if k in CTX: return CTX[k]
     if k.startswith('feu'): return 'peur'
@@ -32,16 +32,43 @@ def fx(x, p):   # hauteur et timbre, silences coupés, niveau égal
     a = np.abs(y); rms = np.sqrt((y[a > .02] ** 2).mean()) if (a > .02).any() else 1; y = np.tanh(y * (.13 / rms) * 1.02); return y / max(1, np.abs(y).max() / .97)
 ch = lambda h: re.sub(r'\d+', lambda q: num2words.num2words(int(q[0]), lang='fr'), h); net = lambda t: re.sub(r'\s+', ' ', t.replace('…', '...').replace('«', '').replace('»', '').replace('’', "'")).strip()
 T = TTS(intra_op_num_threads=1, inter_op_num_threads=1); ST = {}; os.makedirs('jeu', exist_ok=True); log = open(f'journal_{K}.log', 'a')
+def prise(v, t, e, k):   # une prise complète, et ce que l'oreille doit en juger
+    nom, p, s, q = CAST[v]; st = ST.get(nom) or ST.setdefault(nom, T.get_voice_style(voice_name=nom))
+    x = np.asarray(T.synthesize(net(t), voice_style=st, lang='fr', total_steps=8 if k < 2 else 12, speed=s)[0]).squeeze(); x = ss.resample_poly(x, 80, 147).astype('float32'); y0 = jouer(x, 24000, e, q * (1 if k < 3 else .5), k); y = fx(y0, p); return y, y0, len(y) / 24000
+lim = lambda t: .14 if len(t) > 40 else .22
+debit = lambda d, t: .3 if not .03 <= d / max(6, len(t)) <= .19 else 0
+def garde(v, t, e, y, w, k):
+    f = f'jeu/{v}_{hashlib.md5(t.encode()).hexdigest()[:10]}.wav'; g = {'complot': .8, 'triste': .88, 'tendre': .92, 'colere': 1.08}.get(e, 1); sf.write(f + '.tmp', np.clip(y * g, -.98, .98), 24000, format='WAV'); os.replace(f + '.tmp', f)
+    log.write(json.dumps([v, t, round(w, 3), round(len(y) / 24000, 2), k, e], ensure_ascii=False) + '\n'); log.flush()
+def dedans(r, h):   # part de la phrase r mal retrouvée dans ce qui a été entendu
+    r, h = [''.join(norm(z)).replace(' ', '') for z in (r, h)]; D = [0] * (len(h) + 1)
+    for i, c in enumerate(r, 1):
+        E = [i]
+        for j, d in enumerate(h, 1): E.append(min(D[j - 1] + (c != d), D[j] + 1, E[j - 1] + 1))
+        D = E
+    return min(D) / max(1, len(r))
+def seule(v, t, e, k0=0):
+    best = None
+    for k in range(k0, 5):
+        y, y0, d = prise(v, t, e, k); w = wer(t, ch(listen(y, 24000)))
+        if w > lim(t) and CAST[v][1] > 1.1: w = min(w, wer(t, ch(listen(y0, 24000))) + .03)   # l'oreille automatique comprend mal les voix d'enfant
+        w += debit(d, t)
+        if best is None or w < best[0]: best = (w, y)
+        if w <= lim(t): break
+    garde(v, t, e, best[1], best[0], k + 1)
+# Les premières prises sont réécoutées par petits groupes (l'écoute coûte autant pour 4 s que pour 28) ; au moindre doute, la phrase est refaite seule
+G = []; sil = np.zeros(int(24000 * .8), 'float32')
+def groupe():
+    if not G: return
+    h = ch(listen(np.concatenate([z for g in G for z in (g[3], sil)]), 24000)); n = lambda z: len(''.join(norm(z)).replace(' ', '')); net_ = n(h) <= 1.06 * sum(n(g[1]) for g in G) + 4
+    for v, t, e, y in G:
+        w = dedans(t, h)
+        if net_ and w <= lim(t) * .7 and not debit(len(y) / 24000, t): garde(v, t, e, y, w, 1)
+        else: seule(v, t, e)
+    G.clear()
 for (v, t), e in (list(J.items())[K::N] if len(sys.argv) < 3 else list(J.items())[::-1]):   # un troisième argument quelconque : part de la fin
-    f = f'jeu/{v}_{hashlib.md5(t.encode()).hexdigest()[:10]}.wav'
-    if os.path.exists(f): continue
-    nom, p, s, q = CAST[v]; st = ST.get(nom) or ST.setdefault(nom, T.get_voice_style(voice_name=nom)); best = None; lim = .14 if len(t) > 40 else .22
-    for k in range(5):
-        x = np.asarray(T.synthesize(net(t), voice_style=st, lang='fr', total_steps=8 if k < 2 else 12, speed=s)[0]).squeeze(); x = ss.resample_poly(x, 80, 147).astype('float32'); y0 = jouer(x, 24000, e, q * (1 if k < 3 else .5), k); y = fx(y0, p); d = len(y) / 24000; w = wer(t, ch(listen(y, 24000))); r = d / max(6, len(t))
-        if w > lim and p > 1.1: w = min(w, wer(t, ch(listen(y0, 24000))) + .03)   # l'oreille automatique comprend mal les voix d'enfant
-        if r > .19 or r < .03: w += .3
-        if best is None or w < best[0]: best = (w, y, d)
-        if w <= lim: break
-    g = {'complot': .8, 'triste': .88, 'tendre': .92, 'colere': 1.08}.get(e, 1); sf.write(f + '.tmp', np.clip(best[1] * g, -.98, .98), 24000, format='WAV'); os.replace(f + '.tmp', f)
-    log.write(json.dumps([v, t, round(best[0], 3), round(best[2], 2), k + 1, e], ensure_ascii=False) + '\n'); log.flush()
-print('FINI')
+    if os.path.exists(f'jeu/{v}_{hashlib.md5(t.encode()).hexdigest()[:10]}.wav'): continue
+    y = prise(v, t, e, 0)[0]
+    if sum(len(g[3]) + len(sil) for g in G) + len(y) > 24000 * 27: groupe()
+    G.append((v, t, e, y))
+groupe(); print('FINI')
