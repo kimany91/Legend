@@ -7,8 +7,8 @@ android {
         applicationId 'com.kimany.legend'
         minSdk 24
         targetSdk 35
-        versionCode 9
-        versionName '3.5'
+        versionCode 10
+        versionName '3.6'
     }
     // Clé de développement partagée : elle permet d'installer une mise à jour
     // par-dessus l'ancienne version. À remplacer par une clé privée pour le Play Store.

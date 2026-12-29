@@ -27,6 +27,9 @@ Au clavier (navigateur) : flèches ou ZQSD, Espace, Maj, 1 à 6, Échap.
 - **24 structures à énigmes** (cercle de braises, géant enrhumé, coffres menteurs, îlot de lave…) à résoudre avec les éléments. Aucun panneau, aucun objet prêté : on observe, et on revient avec ce qu'il faut. Dont 6 secrets qui cachent des graines : quatre graines rendent tous les objets plus solides.
 - **16 drôles de monstres** qui changent chacun la règle du jeu : coffre qui avale, bombe qu'on renvoie, poule à ne surtout pas frapper, voleur, fossoyeur, sorcière qui transforme en poulet…
 - **Aucun blocage** : une clé perdue est rendue, des flèches dorées guident dans les donjons, un passage s'ouvre si l'on se retrouve enfermé dehors.
+- **30 monstres de plus**, chacun avec son dessin et sa mécanique, aucun ne se téléporte : le Moblok géant qui lance ses copains, la Surchauffe qui gonfle puis explose, le Fondrak qui pique du ciel (esquive, un coup suffit), la Rocaille qui roule en boule, la Vieille Branche qui brûle, les fourmis en file, la ruche et son essaim, la Gobeuse déguisée en fleur… Jamais plus d'un lanceur de sorts à la fois.
+- **Seigneurs errants** : 11 boss, un par grand paysage, marchent pour de vrai sur la carte et couchent les arbres. Rares, facultatifs, on peut fuir. Et le Dormeur : des pierres ordinaires qui se lèvent quand on s'approche.
+- **Bateau** : à prendre à un ponton, il traverse lacs et rivières ; caisses, bouteilles et coffres flottent au large.
 - **Villages** générés un par un, dans 7 architectures selon le climat : maisons où l'on entre, forge qui répare et renforce les objets, marchand, jardins, poules, chat. Les habitants ont leur journée (travail, repas, jeux, sommeil), se parlent entre eux et réagissent aux monstres, au feu, à l'heure, à la météo et à ce que tu viens de faire.
 - **Le village peut brûler** : maisons, étals, arbres, meubles. Tout le monde panique, puis prend un seau et n'arrête que lorsque la dernière flamme est éteinte. On peut aider, ou être tenu pour coupable, et les maisons noircies sont réparées au marteau.
 - **628 conversations à choix** : chaque réponse mène à une suite différente, selon la personne, le lieu et ce que tu as fait.
@@ -56,6 +59,9 @@ Le jeu est en JavaScript pur, sans dépendance ni étape de build, dans `app/src
 | `dungeon.js` | Garantie que chaque donjon reste finissable |
 | `puzzles.js` | Structures à énigmes et secrets |
 | `mobs.js` | Les 16 monstres à mécanique propre |
+| `bestiaire.js`, `bestiaire2.js` | Les 30 monstres suivants, et le Dormeur de pierre |
+| `titans.js` | Les seigneurs errants : ronde, attaques, portraits |
+| `bateau.js` | Pontons, navigation, trésors flottants |
 | `entrees.js` | Façades des donjons, une par thème |
 | `donjons.js`, `enigmes.js`, `boss.js` | Thèmes et plans de donjons, salles à énigmes, gardiens |
 | `village.js`, `vie.js`, `maison.js` | Plans des villages, vie des habitants, intérieurs et dialogues |
@@ -74,6 +80,10 @@ node tests/gen.test.js 20     # chaque région est-elle reliée, chaque monde fi
 node tests/dungeon.test.js    # chaque donjon se finit, même saboté
 node tests/puzzles.test.js    # chaque énigme résolue avec les vrais objets
 node tests/mobs.test.js       # la mécanique de chaque nouveau monstre
+node tests/bestiaire.test.js  # idem pour la suite du bestiaire, équité, aucune téléportation
+node tests/bestiaire2.test.js # la seconde fournée
+node tests/titans.test.js     # chaque seigneur errant : combat entier, fuite, ronde ; le Dormeur
+node tests/bateau.test.js     # embarquer, traverser, débarquer, sauvegarder en mer
 node tests/enigmes.test.js    # chaque énigme de donjon résolue avec les vraies commandes
 node tests/boss.test.js       # un joueur moyen affronte chaque gardien à chaque niveau (MAL=1 : un joueur maladroit)
 node tests/matiere.test.js    # chaque meuble, foyer, lampe, façade réagit aux éléments

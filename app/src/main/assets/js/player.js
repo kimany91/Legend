@@ -48,8 +48,10 @@ class Player {
     if (!MOB.player(this, dt)) { this.moving = false; this.pose(dt, 0, 0); return; }
     let [ix, iy] = IN.axis(); if (this.conf > 0) { ix = -ix; iy = -iy; } this.moving = !!(ix || iy); this.pose(dt, ix, iy);
     if (IN.tap) { IN.tap = false; this.buf = .18; }
+    if (BAT.hop(this, dt)) return;
     if (this.glide > 0) { IN.dash = null; this.updGlide(dt, ix, iy); return; }
     if (IN.dash !== null) { const a = IN.dash; IN.dash = null; if (G.S.items.glider && (this.lift > 0 || this.nearHeat())) { this.startGlide(a); return; } if (this.dashCd <= 0) this.startDash(a); }
+    if (this.boat) { BAT.sail(this, dt, ix, iy); if (this.boat) this.arme(dt); return; }
     if (this.dash > 0) {
       this.dash -= dt; const hit = moveBox(this, Math.cos(this.dashA) * 330 * dt, Math.sin(this.dashA) * 330 * dt, 5, 'p');
       this.gT = (this.gT || 0) - dt; if (this.gT <= 0) { this.gT = .024; FX.ghost(this.spr(), this.x, this.y + 6, { flip: this.flip, sx: this.sx, sy: this.sy, sk: this.lean }, this.inf ? EC[this.inf.el][0] : '#5cd0f0'); }
@@ -60,14 +62,16 @@ class Player {
     }
     if (this.moving && (!this.sw)) this.setFace(Math.atan2(iy, ix));
     const ice = G.tile(...this.cell()) === ICE, sp = 82 * (this.sw ? .5 : 1) * (this.cold > 0 || this.glu > 0 ? .6 : 1), ac = 1 - Math.exp(-dt * (ice ? 1.7 : 24)); this.vx = lerp(this.vx, ix * sp * (ice ? 1.25 : 1), ac); this.vy = lerp(this.vy, iy * sp * (ice ? 1.25 : 1), ac); if (Math.abs(this.vx) + Math.abs(this.vy) < 1) this.vx = this.vy = 0;
-    if (this.vx || this.vy) { const h = moveBox(this, this.vx * dt, this.vy * dt, 5, 'p'); if (h & 1) this.vx = 0; if (h & 2) this.vy = 0; }
+    if (this.vx || this.vy) { const h = moveBox(this, this.vx * dt, this.vy * dt, 5, 'p'); if (h & 1) this.vx = 0; if (h & 2) this.vy = 0; BAT.bord(this, dt, ix, iy, h); if (this.vault) return; }
     if (this.moving) { const o = this.w; this.w += dt * 9 * Math.hypot(ix, iy); if ((o | 0) !== (this.w | 0) && (this.w | 0) % 2) { const [cx, cy] = this.cell(), v = G.tile(cx, cy); if (v === TALL) { shakeTile(cx, cy, 0, .6); AU.play('rustle'); FX.part({ x: this.x, y: this.y + 4, vx: rnd(-20, 20), vy: -20, d: .4, c: BIO[BK[G.world.bio(cx, cy)]].hi, s: 1 }); } else { FX.part({ k: 'puff', x: this.x, y: this.y + 6, vx: -ix * 14, vy: -iy * 14 - 4, d: .26, c: EL.isWet(cx, cy) ? '#a8d8f8' : G.room.inf ? BIO[BK[G.world.bio(cx, cy)]].path : '#8a86a0', s: 2 }); AU.play('step', EL.isWet(cx, cy) ? 1 : 0); } } } else this.w = 0;
     if (Math.abs(this.kx) + Math.abs(this.ky) > 4) { moveBox(this, this.kx * dt, this.ky * dt, 5, 'p'); const f = Math.exp(-dt * 10); this.kx *= f; this.ky *= f; }
-    if (this.after && (this.after.t += dt) > .2) this.after = null; this.unjam(dt); this.ground();
-    // Épée
+    if (this.after && (this.after.t += dt) > .2) this.after = null; this.unjam(dt); this.ground(); if (!this.boat) this.arme(dt);
+  }
+  // Épée
+  arme(dt) {
     if (this.sw) this.updSwing(dt);
     else if (G.S.sword && this.swCd <= 0 && !(this.poly > 0)) {
-      const t = this.target(21);
+      const t = this.target(21) || BES.boule(this);
       if (t) this.swing(angTo(this, t)); else if (this.buf > 0) { this.buf = 0; this.swing(this.face); }
       else if (this.moving) { const cx = Math.floor((this.x + Math.cos(this.face) * 12) / T), cy = Math.floor((this.y + Math.sin(this.face) * 12) / T), v = G.tile(cx, cy); if (v === BUSH || v === POT || v === CRATE) this.swing(Math.atan2(cy * T + 8 - this.y, cx * T + 8 - this.x)); }
     }
@@ -94,16 +98,16 @@ class Player {
   // Le sol se dérobe (glace fondue) : retour au dernier appui sûr
   // Coincé contre un bord (glace fondue, bloc poussé...) : on glisse vers le milieu de sa case
   unjam(dt) { if (!boxHit(this.x, this.y, 5, 'p')) { this.jam = 0; return; } const [cx, cy] = this.cell(), dx = cx * T + 8 - this.x, dy = cy * T + 8 - this.y, m = Math.hypot(dx, dy); this.jam = (this.jam || 0) + dt; if (PASS[G.tile(cx, cy)] && m > .1) { const k = Math.min(1, 80 * dt / m); this.x += dx * k; this.y += dy * k; } else if (this.jam > .5 && G.tile(cx, cy) !== WATER && G.tile(cx, cy) !== LAVA) { this.jam = 0; G.unstick(); } }
-  ground() { const v = G.tile(...this.cell()); if (v === WATER || v === LAVA) { splash(this.x, this.y, 16); const [x, y] = this.safe; hurtPlayer(1, angTo(this, { x, y }), { el: v === LAVA ? 'fire' : 'water' }); this.warp(x, y); this.vx = this.vy = this.kx = this.ky = 0; this.inv = Math.max(this.inv, 1); } else if (v !== ICE && v !== OBSI && !boxHit(this.x, this.y, 5, 'p')) this.safe = [this.x, this.y]; }
+  ground() { const v = G.tile(...this.cell()); if (v === WATER && BAT.secours(this)) return; if (v === WATER || v === LAVA) { splash(this.x, this.y, 16); const [x, y] = this.safe; hurtPlayer(1, angTo(this, { x, y }), { el: v === LAVA ? 'fire' : 'water' }); this.warp(x, y); this.vx = this.vy = this.kx = this.ky = 0; this.inv = Math.max(this.inv, 1); } else if (v !== ICE && v !== OBSI && !boxHit(this.x, this.y, 5, 'p')) this.safe = [this.x, this.y]; }
   startDash(a) { if (this.conf > 0) a += Math.PI; if (this.poly > 0) { FX.num(this.x, this.y - 16, 'COT !', '#fff'); FX.burst(this.x, this.y - 4, 7, ['#fff', '#e8e8f0'], { sp: 60, d: .9 }); } const L = this.leech; if (L) { L.shk2 = (L.shk2 || 0) + 1; L.sx = 1.5; if (L.shk2 >= 2) { L.ride = 0; this.leech = null; L.st = 'idle'; L.tm = 1.5; L.stun = 1; L.kx = -Math.cos(a) * 260; L.ky = -Math.sin(a) * 260; L.lau = .4; L.vz = 120; FX.num(this.x, this.y - 22, 'PLOP !', '#ff8ad0', 2); AU.play('pop'); } } this.dash = .17; this.dashA = a; this.dashCd = .46; this.dHit = new Set(); this.pd = false; this.sw = null; this.setFace(a); this.sx = Math.abs(Math.cos(a)) > .7 ? 1.45 : .7; this.sy = Math.abs(Math.cos(a)) > .7 ? .72 : 1.4; FX.smoke(this.x, this.y + 5, 7, undefined, 40, 5); FX.kx -= Math.cos(a) * 2; FX.ky -= Math.sin(a) * 2; AU.play('dash'); Native.vib(8, 70); G.tutDash = true; }
   // Paravoile au sol : la chaleur ou une rafale te soulève
-  startGlide(a) { this.glide = 1.2; this.glT = 0; this.heat = 0; this.sw = null; this.dash = 0; this.dashCd = .5; this.setFace(a); this.vx = Math.cos(a) * 150; this.vy = Math.sin(a) * 150; this.inv = .5; this.sx = .7; this.sy = 1.5; FX.ring(this.x, this.y + 4, 30, '#fff', .3, 5); FX.smoke(this.x, this.y + 5, 12, undefined, 60, 6); FX.shake(.2); AU.play('glide'); Native.vib(30, 140); }
+  startGlide(a) { this.boat = null; this.glide = 1.2; this.glT = 0; this.heat = 0; this.sw = null; this.dash = 0; this.dashCd = .5; this.setFace(a); this.vx = Math.cos(a) * 150; this.vy = Math.sin(a) * 150; this.inv = .5; this.sx = .7; this.sy = 1.5; FX.ring(this.x, this.y + 4, 30, '#fff', .3, 5); FX.smoke(this.x, this.y + 5, 12, undefined, 60, 6); FX.shake(.2); AU.play('glide'); Native.vib(30, 140); }
   updGlide(dt, ix, iy) {
     this.glT += dt; const k = 1 - Math.exp(-dt * 2.6), a = Math.atan2(iy, ix); if (this.moving) { this.vx = lerp(this.vx, Math.cos(a) * 135, k); this.vy = lerp(this.vy, Math.sin(a) * 135, k); this.setFace(Math.atan2(this.vy, this.vx)); }
     if (this.nearHeat() && this.heat < 1) { this.heat += dt; this.glide = Math.max(this.glide, .9); if (rnd() < dt * 30) FX.part({ x: this.x + rnd(-8, 8), y: this.y + 4, vy: -90, d: .4, c: '#fff', s: 1 }); }
     this.z = lerp(this.z, this.glide > .35 ? 24 : 9, 1 - Math.exp(-dt * 5)); const h = moveBox(this, this.vx * dt, this.vy * dt, 4, 'g'); if (h & 1) this.vx *= -.3; if (h & 2) this.vy *= -.3; this.glide -= dt;
     if (rnd() < dt * 16) FX.part({ k: 'line', x: this.x + rnd(-14, 14), y: this.y - this.z + rnd(-12, 6), vx: -this.vx * .5, vy: -this.vy * .5, d: .25, c: '#fff', drag: 1 });
-    if (this.glide <= 0) { if (boxHit(this.x, this.y, 5, 'p') || G.tile(...this.cell()) === STAIRS) { if (this.glT < 4.5) { this.glide = .12; return; } const [x, y] = G.nearGround(this.x, this.y); this.x = x; this.y = y; } this.land(1); }
+    if (this.glide <= 0 && BAT.secours(this)) return; if (this.glide <= 0) { if (boxHit(this.x, this.y, 5, 'p') || G.tile(...this.cell()) === STAIRS) { if (this.glT < 4.5) { this.glide = .12; return; } const [x, y] = G.nearGround(this.x, this.y); this.x = x; this.y = y; } this.land(1); }
   }
   // Atterrissage : onde de choc
   land(k) { this.glide = 0; this.z = 0; this.sx = 1.6; this.sy = .5; this.dashCd = .2; this.inv = Math.max(this.inv, .4); this.safe = [this.x, this.y]; FX.shake(.4 * k); FX.ring(this.x, this.y + 5, 30 + 22 * k, '#fff', .35, 7); FX.smoke(this.x, this.y + 5, 12 + 6 * k, undefined, 90, 6); AU.play('slam'); Native.vib(40, 200); crackMark(this.x, this.y + 5, 8 + 6 * k); for (const e of G.ents) if (e.hittable && !e.d.invuln && dist(e, this) < 26 + 16 * k) hitEnemy(e, atk() + k, angTo(this, e), { noImpact: true, heavy: true, pierce: true }); this.cutAround(20 + 12 * k, null); }
@@ -169,11 +173,12 @@ class Player {
   draw(g, mask) {
     if (this.stuck) return; if (this.poly > 0 && !mask) { shadow(g, this.x, this.y + 6, 12); const b = this.moving || this.dash > 0 ? Math.abs(Math.sin(FX.now * 16)) * 4 : 0; spr(g, SPR.cocotte, this.x, this.y + 6 - b, { flip: Math.cos(this.face) < 0, sx: this.sx, sy: this.sy, alpha: this.poly < 1 && (FX.now * 16 | 0) % 2 ? .4 : 1 }); rc(g, '#f0405a', this.x - 4, this.y - b, 8, 2); return; }
     const y = this.y + 6 - this.z, back = this.dir !== 'U';
-    if (!mask && !this.noSh) shadow(g, this.x, this.y + 6, 13 - Math.min(5, this.z / 6));
+    if (this.boat) BAT.dessine(g, this); if (!mask && !this.noSh && !this.boat) shadow(g, this.x, this.y + 6, 13 - Math.min(5, this.z / 6));
     if (back) this.drawScarf(g);
     if (this.sw && this.dir === 'U') this.drawSword(g);
     const blink = this.inv > 0 && this.dash <= 0 && this.glide <= 0 && !mask && (FX.now * 22 | 0) % 2, fl = this.glide > 0, bob = fl ? 0 : this.hop * 2;
     spr(g, this.spr(), this.x, y - bob, { flip: this.flip, sx: this.sx, sy: this.sy * (fl ? 1 : (1 - this.pit) * (this.moving ? .97 + this.hop * .06 : 1 + Math.sin(FX.now * 4) * .02)), rot: fl ? this.vx * .0012 : 0, sk: this.tip(1), alpha: blink ? .35 : 1, flash: this.flash > 0 || this.dash > .1 ? 1 : 0, tint: this.flash > 0 ? '#ff5a6a' : '#e0ffff' });
+    if (this.boat) BAT.dessine(g, this, 1);
     if (!back) this.drawScarf(g);
     if (this.glide > 0) { const k = easeBack(Math.min(1, this.glT * 5)); spr(g, SPR.glider, this.x, y - 11, { sx: 1.5 * k, sy: 1.3 * k, rot: this.vx * .0016 }); }
     if (this.sw && this.dir !== 'U') this.drawSword(g);

@@ -74,7 +74,7 @@ const AU = {
     o.night = G.night(); if (G.mode === 'sky') { o.a = SKY.st === 'fly' ? 'fly' : 'tower'; o.wind = .7; o.storm = EL.wx.k === 'storm' ? EL.wx.a : 0; return o; }
     if (r.house) { o.a = r.house.kind === 'home' ? 'foyer' : r.house.kind === 'forge' ? 'forge' : 'shop'; o.night = o.night * .5; return o; } if (r.kind === 'cave') { o.a = r.poi.type === 'shop' ? 'shop' : 'cave'; o.night = 0; return o; } o.fight = clamp((G.aw || 0) / 3, 0, 1) * .6 + (G.aw ? .4 : 0);
     if (r.kind === 'dun') { o.night = 0; if (r.type === 'boss' && G.boss && !G.clear) { o.a = 'boss'; return o; } { const k = dungeonTheme(G.world, r.dun).k; o.a = k === 'void' ? 'void' : 'm_' + k; } if (this.dr !== r.id) { this.dr = r.id; const D = G.world.dun[r.dun]; let n = 0; for (const q of D.rooms.values()) if (G.S.vis[`d${r.dun}:${q.x},${q.y}`]) n++; this.dk = n / D.rooms.size; } o.deep = this.dk; return o; }
-    const i = G.world.info(Math.floor(G.p.x / T), Math.floor(G.p.y / T)); o.a = famOf(BK[i.b1]); o.b = famOf(BK[i.b2]); o.k = i.mix; o.wind = EL.wind.s; o.storm = EL.wx.k === 'storm' || EL.wx.k === 'rain' ? EL.wx.a : 0; if (VIL.near && VIL.id) { const V = VIL.near, d = Math.hypot(V.x * T - G.p.x, V.y * T - G.p.y), k = clamp((400 - d) / 130, 0, 1); if (k > 0) { if (k >= 1 || k > .5) { o.b = o.a; o.a = 'village'; o.k = 1 - k; } else { o.b = 'village'; o.k = k; } } } return o;
+    if (TITAN.on) { o.a = 'boss'; return o; } const i = G.world.info(Math.floor(G.p.x / T), Math.floor(G.p.y / T)); o.a = famOf(BK[i.b1]); o.b = famOf(BK[i.b2]); o.k = i.mix; o.wind = EL.wind.s; o.storm = EL.wx.k === 'storm' || EL.wx.k === 'rain' ? EL.wx.a : 0; if (VIL.near && VIL.id) { const V = VIL.near, d = Math.hypot(V.x * T - G.p.x, V.y * T - G.p.y), k = clamp((400 - d) / 130, 0, 1); if (k > 0) { if (k >= 1 || k > .5) { o.b = o.a; o.a = 'village'; o.k = 1 - k; } else { o.b = 'village'; o.k = k; } } } return o;
   },
   // Dosage des couches, fondu en continu
   mixTo(o, t) {
@@ -159,6 +159,7 @@ const SFX = {
   cut(a) { a.noise(.09, 5200, 2200, { vol: .3, type: 'bandpass' }); },
   pot(a) { a.noise(.12, 6500, 1500, { vol: .4, type: 'bandpass' }); a.tone(1200, 400, .06, { type: 'triangle', vol: .2 }); },
   jump(a) { a.tone(180, 420, .12, { type: 'triangle', vol: .14 }); },
+  pas(a, k = 1) { a.tone(70, 30, .28, { type: 'sine', vol: .75 * k }); a.noise(.16, 320, 60, { vol: .35 * k }); },
   slam(a) { a.tone(110, 28, .4, { type: 'sine', vol: 1 }); a.noise(.32, 1200, 80, { vol: .8 }); },
   warn(a) { a.tone(880, 880, .05, { vol: .12 }); a.tone(1175, 1175, .07, { vol: .12, delay: .06 }); },
   roar(a) { a.tone(150, 48, .8, { type: 'sawtooth', vol: .45 }); a.tone(157, 52, .8, { type: 'square', vol: .25 }); a.noise(.7, 900, 150, { vol: .5 }); },

@@ -44,23 +44,23 @@ Object.assign(ED, {
 Object.assign(PC, { tete: ['#a86c3c', '#ffd24a'], poly: ['#ff8ad0', '#ffd0f0', '#fff'] });
 const GAS = [];
 const MOB = {
-  tombs: [], reset() { GAS.length = 0; PAY.reset(); this.tombs.length = 0; const p = G.p; if (p) { p.stuck = p.leech = null; p.poly = p.conf = 0; } },
+  tombs: [], reset() { GAS.length = 0; PAY.reset(); BES.reset(); this.tombs.length = 0; const p = G.p; if (p) { p.stuck = p.leech = null; p.poly = p.conf = 0; } },
   others: (e, R) => G.ents.filter(o => o !== e && !o.dead && !o.d.invuln && !o.d.boss && o.appear <= 0 && dist(o, e) < R),
   become(e, type) { if (!G.room.inf) type = 'poule'; const n = new Enemy(type, e.x, e.y, 0); n.appear = 0; n.vz = 130; n.grp = e.grp; e.gone = true; e.dead = { t: 0, d: 0, hit: new Set(), end: true }; G.killed(e); G.S.kills++; n.grp = null; G.ents.push(n); FX.smoke(e.x, e.y, 14, ['#ffd0f0', '#fff'], 60, 7); FX.ring(e.x, e.y, 34, '#ff8ad0', .4, 7); AU.play('pop'); return n; },
   // Effets subis par le héros
   player(p, dt) {
     if (p.conf > 0) { p.conf -= dt; if (rnd() < dt * 12) FX.part({ x: p.x + Math.cos(G.tt * 8) * 9, y: p.y - 14 + Math.sin(G.tt * 8) * 3, d: .4, c: '#e0a0ff', s: 2 }); }
     if (p.poly > 0) { p.poly -= dt; p.sw = null; if (p.poly <= 0) { FX.smoke(p.x, p.y, 14, ['#ffd0f0', '#fff'], 60, 7); AU.play('pop'); FX.num(p.x, p.y - 20, 'OUF !', '#ff8ad0', 1.5); p.inv = 1; } }
-    const L = p.leech; if (L) { if (L.dead || L.gone || !L.ride) p.leech = null; else { L.x = p.x; L.y = p.y - 12; L.suck = (L.suck || 0) + dt; if (L.suck > 2.2) { L.suck = 0; p.inv = 0; hurtPlayer(1, -1.57); L.sx = 1.5; L.hp = Math.min(L.max + 2, L.hp + 1); cry(p, 'SLURP', '#f0405a', 1.5); } } }
+    if (!BES.player(p, dt)) return false; const L = p.leech; if (L) { if (L.dead || L.gone || !L.ride) p.leech = null; else { L.x = p.x; L.y = p.y - 12; L.suck = (L.suck || 0) + dt; if (L.suck > 2.2) { L.suck = 0; p.inv = 0; hurtPlayer(1, -1.57); L.sx = 1.5; L.hp = Math.min(L.max + 2, L.hp + 1); cry(p, 'SLURP', '#f0405a', 1.5); } } }
     const m = p.stuck; if (m) {
       if (m.dead || m.gone) { this.spit(p, m); return false; } p.x = m.x; p.y = m.y; p.dash = 0; p.sw = null; p.vx = p.vy = p.kx = p.ky = 0; const [ix, iy] = IN.axis(), a = Math.atan2(iy, ix); let k = 0; if (ix || iy) { if (m.wa === undefined || Math.abs(angDiff(a, m.wa)) > 1.2) { m.wa = a; k = 1; } } if (IN.tap || IN.dash !== null) { IN.tap = false; IN.dash = null; k = 1; } if (k) { m.esc = (m.esc || 0) + 1; m.sx = 1.4; m.sy = .7; FX.shake(.15); AU.play('hit', m.esc); Native.vib(15, 160); }
-      m.chew = (m.chew || 0) + dt; if (m.chew > 1.3) { m.chew = 0; m.bites = (m.bites || 0) + 1; p.inv = 0; hurtPlayer(1, 0); p.kx = p.ky = 0; m.sy = .5; m.sx = 1.5; cry(m, 'MIAM', '#f0405a', 1.5); } if (m.esc > 5 || m.bites > 2) this.spit(p, m); return false;
+      m.chew = (m.chew || 0) + dt; if (m.chew > 1.3) { m.chew = 0; m.bites = (m.bites || 0) + 1; p.inv = 0; hurtPlayer(1, 0); p.kx = p.ky = 0; m.sy = .5; m.sx = 1.5; cry(m, 'MIAM', '#f0405a', 1.5); } if (m.esc > 5 || m.bites > (m.type === 'gobeuse' ? 0 : 2)) this.spit(p, m); return false;
     } return true;
   },
   spit(p, m) { p.stuck = null; p.inv = 1.1; const a = rnd(TAU), [x, y] = G.nearGround(m.x + Math.cos(a) * 20, m.y + Math.sin(a) * 20); p.x = x; p.y = y; p.kx = Math.cos(a) * 260; p.ky = Math.sin(a) * 260; p.sx = .6; p.sy = 1.5; if (m.dead) return; m.st = 'idle'; m.esc = 0; m.bites = 0; m.stun = 1.3; m.cool = 3; cry(m, 'BEURK !', '#8cc152', 2); AU.play('pop'); FX.burst(m.x, m.y - 8, 16, ['#8cc152', '#c8f8a8'], { sp: 130, up: 90 }); FX.shake(.4); },
   // Renvoie vrai quand le coup est avalé par la mécanique du monstre
   hit(e, dmg, ang, o) {
-    const p = G.p, t = e.type; if (e.th && PAY.hit(e, dmg, ang, o)) return true; if (e.prot > G.tt && e.type !== 'chef' && !o.pierce) { o.kb = .3; cry(e, 'MÊME PAS MAL', '#ffd24a'); FX.sparks(e.x, e.y - 5, ang + 3.14, 6); AU.play('clang'); e.kx = Math.cos(ang) * 90; e.ky = Math.sin(ang) * 90; e.sx = 1.3; return true; }
+    const p = G.p, t = e.type; if (e.th && PAY.hit(e, dmg, ang, o)) return true; if (BES.hit(e, dmg, ang, o)) return true; if (e.prot > G.tt && e.type !== 'chef' && !o.pierce) { o.kb = .3; cry(e, 'MÊME PAS MAL', '#ffd24a'); FX.sparks(e.x, e.y - 5, ang + 3.14, 6); AU.play('clang'); e.kx = Math.cos(ang) * 90; e.ky = Math.sin(ang) * 90; e.sx = 1.3; return true; }
     if (t === 'cocotte') { e.n = (e.n || 0) + 1; e.kx = Math.cos(ang) * 150; e.ky = Math.sin(ang) * 150; e.vz = 110; FX.burst(e.x, e.y - 6, 9, ['#fff', '#e8e8f0'], { sp: 70, up: 60, d: 1 }); AU.play('hit'); if (e.n < 3) cry(e, e.n === 1 ? 'Cot ?' : 'COT ?!', '#fff', e.n); else if (!e.war) { e.war = 1; cry(e, 'COOOOT !!!', '#f0405a', 2.5); FX.impact([['w', .05], ['k', .07], ['i', .05]], e.x, e.y, 0, [e], '#f0405a'); FX.shake(.8); AU.play('roar'); G.banner = { s: 'Colère des cocottes', t: 0, d: 2.6, sub: 'Cours.', c: '#f0405a' }; e.army = 14; e.at = 0; } return true; }
     if (t === 'boumbo' && !e.sad) { if (o.el === 'water') { e.sad = 1; e.st = 'cry'; e.tm = 6; cry(e, 'OUIIIN !', '#8cd0ff', 2); EL.steam(Math.floor(e.x / T), Math.floor(e.y / T), 8); return true; } if (o.el === 'fire') { e.fuse = Math.min(e.fuse || 9, .15); return true; } e.fuse = e.kick ? Math.min(e.fuse, .75) : .75; e.kick = 1; e.kx = Math.cos(ang) * 420; e.ky = Math.sin(ang) * 420; e.vz = 80; e.lau = .1; e.sx = 1.5; e.sy = .6; FX.freeze(.06); FX.star(e.x, e.y - 4, 20, '#ffd24a'); FX.shake(.3, ang); AU.play('heavy'); cry(e, 'HÉÉÉ !', '#ffd24a', 1.5); return true; }
     if (t === 'totem') { const n = e.heads === undefined ? 3 : e.heads; if (n > 1 && !o.pierceAll) { e.heads = n - 1; e.sx = 1.5; e.sy = .5; e.flash = .12; e.stun = .25; const q = shoot(e.x, e.y - 4 - (n - 1) * 8, launchAngle(e, ang), 300, 'tete', 3 + atk(), { friend: true, big: true, r: 7, d: 1, skin: ['tete', 'tete2', 'tete3'][n - 1] }); q.friendHit = new Set([e]); cry(e, ['', 'Aïe !', 'Ma tête !'][n - 1], '#ffd24a', 1.5); FX.freeze(.09); FX.shake(.35, ang); FX.star(e.x, e.y - 8, 24, '#ffd24a'); AU.play('heavy', 3 - n); G.combo++; G.comboT = 2.2; return true; } }
@@ -78,7 +78,7 @@ const MOB = {
   },
   // Dernier souffle
   die(e) {
-    const x = e.x, y = e.y, t = e.type; if (e.th) PAY.die(e); if (e.d.boss || e.d.small && t !== 'sangsue') return; if (!['fosso', 'cocotte', 'poule'].includes(t) && !e.risen) { this.tombs.push({ type: t, x, y, t: G.tt }); if (this.tombs.length > 6) this.tombs.shift(); }
+    const x = e.x, y = e.y, t = e.type; if (e.th) PAY.die(e); if (MEURT[t]) MEURT[t](e); if (e.d.boss || e.d.small && t !== 'sangsue') return; if (!['fosso', 'cocotte', 'poule'].includes(t) && !e.risen) { this.tombs.push({ type: t, x, y, t: G.tt }); if (this.tombs.length > 6) this.tombs.shift(); }
     if (t === 'chap' && e.bag) { for (let i = 0; i < e.bag; i++) addDrop('gem', x, y, { d: 30 }); if (e.tool) { const k = e.tool; addDrop('tool', x, y, { el: k[0], n: k[1], d: 1e9 }); } cry(e, 'Rendu !', '#ffd24a', 1.5); }
     if (t === 'mimic') { for (let i = 0; i < 9; i++) addDrop(rnd() < .25 ? 'gem5' : 'gem', x, y, { d: 30 }); toolDrop(x, y, .6); } if (t === 'glouton' && e.ate) for (let i = 0; i < Math.min(8, e.ate * 3); i++) addDrop('gem', x, y, { d: 30 });
     if (t === 'boumbo') { if (e.sad) addDrop('bomb', x, y); else explode(x, y, {}); } if (t === 'spore') this.gas(x, y, 40);
@@ -86,7 +86,7 @@ const MOB = {
   },
   gas(x, y, R = 34) { GAS.push({ x, y, R, t: 0, d: 5 }); if (GAS.length > 8) GAS.shift(); AU.play('steam'); FX.smoke(x, y, 14, ['#e0a0ff', '#c070e0', '#ffd0ff'], 60, 8); },
   tick(dt) {
-    PAY.tick(dt); const p = G.p; for (let i = GAS.length - 1; i >= 0; i--) {
+    PAY.tick(dt); BES.tick(dt); const p = G.p; for (let i = GAS.length - 1; i >= 0; i--) {
       const q = GAS[i]; q.t += dt; q.x += Math.cos(EL.wind.a) * EL.wind.s * 14 * dt; q.y += Math.sin(EL.wind.a) * EL.wind.s * 14 * dt; let hot = false; const cx = Math.floor(q.x / T), cy = Math.floor(q.y / T); for (let b = -2; b <= 2 && !hot; b++) for (let a = -2; a <= 2; a++) if (EL.hot(cx + a, cy + b)) { hot = true; break; } if (G.projs.some(o => (o.k === 'flame' || o.k === 'fire') && dist(o, q) < q.R)) hot = true;
       if (hot) { GAS.splice(i, 1); explode(q.x, q.y, {}); EL.react('over', q.x, q.y); continue; } if (G.projs.some(o => o.k === 'gust' && dist(o, q) < q.R + 8)) q.t += dt * 12;
       if (dist(p, q) < q.R && !(p.glide > 0) && q.t > .3) { if (!(p.conf > 0)) { cry(p, 'TOURNIS !', '#e0a0ff', 2); AU.play('warn'); } p.conf = 1.6; } for (const e of G.ents) if (!e.dead && e.type !== 'spore' && !e.d.boss && !e.d.invuln && dist(e, q) < q.R) e.mad = 2.5; if (q.t > q.d) GAS.splice(i, 1);
