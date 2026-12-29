@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.kimany.legend'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.kimany.legend'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    // Clé de développement partagée : elle permet d'installer une mise à jour
+    // par-dessus l'ancienne version. À remplacer par une clé privée pour le Play Store.
+    signingConfigs {
+        dev {
+            storeFile file('dev.keystore')
+            storePassword 'android'
+            keyAlias 'legend'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.dev }
+        release { signingConfig signingConfigs.dev; minifyEnabled false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
