@@ -56,11 +56,14 @@ const BAT = {
   coque(g, x, y, a, o = {}) {
     const C = Math.cos(a), S = Math.sin(a), rl = o.roll || 0, r = o.r || 0; const P = (u, v, z = 0) => [u * C - v * S + rl * z, (u * S + v * C) * .7 - z], L = [[19, 0], [13, 6], [3, 8.6], [-9, 7.6], [-14, 4.5], [-14, -4.5], [-9, -7.6], [3, -8.6], [13, -6]], poly = (c, f, k, z) => pp(c, f, ...L.flatMap(([u, v]) => P(u * k, v * k, z + (u > 12 ? 2.5 : 0))));
     big(g, x, y, 64, 56, c => {
-      if (o.dev) { c.beginPath(); c.rect(-32, 3.2, 64, 40); c.clip(); poly(c, '#7a4a2c', .98, 0); pl(c, '#a86c3c', 1.6, -30, 5, 30, 5); poly(c, '#00000000', 1, 5); c.globalCompositeOperation = 'destination-out'; poly(c, '#000', .74, 5); c.globalCompositeOperation = 'source-over'; return; }
-      if (!o.nu) for (const s of [-1, 1]) { const q = Math.sin(r) * .7, [x0, y0] = P(-1, s * 8, 4), [x1, y1] = P(-1 - Math.cos(r) * 8, s * 19, -1 + q * 3); pl(c, '#5a3420', 3, x0, y0, x1, y1); pl(c, '#c88a50', 1.6, x0, y0, x1, y1); pc(c, '#c88a50', x1, y1, 2.4); }
-      for (let z = -3; z <= 4; z++) poly(c, z < -1 ? '#4a2a1a' : z < 2 ? '#7a4a2c' : '#8f5a34', .9 + z * .02, z); poly(c, '#e8a060', 1, 5); poly(c, '#5a3420', .8, 5); poly(c, '#6e4228', .72, 4); for (const u of [-8, -1, 6]) { const [a0, b0] = P(u, -6.4, 4.6), [a1, b1] = P(u, 6.4, 4.6); pl(c, '#c88a50', 2.6, a0, b0, a1, b1); }
-      const [fx, fy] = P(19, 0, 8); pc(c, '#ffd24a', fx, fy, 2.6); pc(c, '#fff', fx - .7, fy - .8, 1);
-    });
+      const fanal = () => { const [fx, fy] = P(19, 0, 8); pc(c, '#ffd24a', fx, fy, 2.6); pc(c, '#fff', fx - .7, fy - .8, 1); };
+      if (!o.nu && !o.dev) for (const s of [-1, 1]) { const q = Math.sin(r) * .7, [x0, y0] = P(-1, s * 8, 4), [x1, y1] = P(-1 - Math.cos(r) * 8, s * 19, -1 + q * 3); pl(c, '#5a3420', 3, x0, y0, x1, y1); pl(c, '#c88a50', 1.6, x0, y0, x1, y1); pc(c, '#c88a50', x1, y1, 2.4); }
+      for (let z = -3; z <= 4; z++) poly(c, z < -1 ? '#4a2a1a' : z < 2 ? '#7a4a2c' : '#8f5a34', .9 + z * .02, z); poly(c, '#e8a060', 1, 5);
+      // Le bord avant seul, repeint par-dessus les jambes du héros
+      if (o.dev) { c.globalCompositeOperation = 'destination-out'; poly(c, '#000', .8, 5); c.fillRect(-32, -28, 64, 26); c.globalCompositeOperation = 'source-over'; if (S > .1) fanal(); return; }
+      poly(c, '#5a3420', .8, 5); poly(c, '#6e4228', .72, 4); for (const u of [-8, -1, 6]) { const [a0, b0] = P(u, -6.4, 4.6), [a1, b1] = P(u, 6.4, 4.6); pl(c, '#c88a50', 2.6, a0, b0, a1, b1); }
+      fanal();
+    }, o.dev ? { sansTrait: 1 } : {});
   },
   dessine(g, p, dev) { const B = p.boat, b = Math.sin(G.tt * 2.6) * 1.1; if (!dev) { g.fillStyle = 'rgba(10,20,60,.28)'; g.beginPath(); g.ellipse(p.x, p.y + 10, 20, 10, 0, 0, TAU); g.fill(); } this.coque(g, p.x, p.y + 5 + b, B.a, { roll: B.roll, r: B.r || 0, dev }); },
   low(g) {
