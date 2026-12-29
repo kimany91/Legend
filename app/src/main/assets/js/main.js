@@ -12,15 +12,15 @@ function onDown(e) {
   e.preventDefault(); AU.init(); const [x, y] = pos(e);
   for (let i = G.ui.length - 1; i >= 0; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { if (!(G.iris && G.iris.out)) { Native.vib(8, 60); b.fn(); } return; } }
   if (['title', 'dead', 'win'].includes(G.mode)) { TS.arm = 0; return; } if (G.mode === 'map') { if (!MAP.opt) MAP.down(e.pointerId, x, y); return; }
-  if (G.mode === 'sky') { if (SKY.st === 'fly') { if (IN.on) IN.tap = true; else IN.down(e.pointerId, x, y); } else SKY.down(e.pointerId, x, y); return; }
+  if (G.mode === 'sky') { if (IN.on) IN.tap = true; else { IN.down(e.pointerId, x, y); IN.btn = null; } return; }
   const s = (IN.slots || []).find(s => Math.hypot(s.x - x, s.y - y) < s.r);
   if (s) { if (IN.on) { press(s.k); return; } IN.down(e.pointerId, x, y); IN.btn = s.k; return; }
   // Second doigt : frappe, pour ceux qui jouent à deux mains
   if (IN.on) { IN.tap = true; return; }
   IN.down(e.pointerId, x, y); IN.btn = null;
 }
-function onMove(e) { const [x, y] = pos(e); if (G.mode === 'map') { MAP.move(e.pointerId, x, y); return; } if (G.mode === 'sky') SKY.move(e.pointerId, x, y); if (e.pointerId !== IN.id) return; if (IN.btn) { if (Math.hypot(x - IN.sx, y - IN.sy) < 9) return; IN.btn = null; } IN.move(e.pointerId, x, y); }
-function onUp(e) { if (MAP.P.size) { MAP.up(e.pointerId, ...pos(e)); if (G.mode === 'map') return; } SKY.up(e.pointerId); if (e.pointerId !== IN.id) return; if (IN.btn) { const k = IN.btn; IN.btn = null; IN.reset(); if (e.type === 'pointerup') press(k); return; } if (e.type === 'pointercancel') IN.reset(); else IN.up(e.pointerId); }
+function onMove(e) { const [x, y] = pos(e); if (G.mode === 'map') { MAP.move(e.pointerId, x, y); return; } if (e.pointerId !== IN.id) return; if (IN.btn) { if (Math.hypot(x - IN.sx, y - IN.sy) < 9) return; IN.btn = null; } IN.move(e.pointerId, x, y); }
+function onUp(e) { if (MAP.P.size) { MAP.up(e.pointerId, ...pos(e)); if (G.mode === 'map') return; } if (e.pointerId !== IN.id) return; if (IN.btn) { const k = IN.btn; IN.btn = null; IN.reset(); if (e.type === 'pointerup') press(k); return; } if (e.type === 'pointercancel') IN.reset(); else IN.up(e.pointerId); }
 // Bouton retour Android
 window.onBack = () => { if (G.mode === 'play') openMap(); else if (G.mode === 'map') { if (MAP.opt) MAP.opt = false; else closeMap(); } else if (G.mode === 'sky') SKY.descend(); else if (G.mode === 'title') { try { window.AndroidApp.exit(); } catch (e) { } } };
 window.onAppPause = () => { IN.reset(); if (G.mode === 'play') openMap(); else if (G.S && G.mode !== 'title') G.save(); if (AU.ctx) AU.ctx.suspend().catch(() => { }); };

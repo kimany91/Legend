@@ -28,15 +28,15 @@ const EL = {
     if (!S.rx[k]) { S.rx[k] = 1; const n = Object.keys(S.rx).length; G.banner = { s: r[0], t: 0, d: 2.6, sub: r[2] }; AU.play('secret'); S.gems = Math.min(999, S.gems + 5); FX.num(x, y - 28, '+5', '#46d8e8'); G.rxN = n; }
   },
   // --- Cases ---
-  ignite(x, y, gen = 0) {
+  ignite(x, y, gen = 0, foe = false) {
     const v = G.tile(x, y), k = TK(x, y); if (v === -1 || this.fire.has(k) || this.fire.size > 170) return false;
     if (v === ICE) { this.thaw(k); this.steam(x, y, 3); return true; } if (v === FIREPIT) { this.pits.delete(k); return true; } const F = FUEL[v]; if (!F || (v === SOLID && !(G.room.kind === 'over' && woodyAt(x, y)))) return false;
     if (this.isWet(x, y)) { this.wet.delete(k); this.steam(x, y, 2); return false; }
-    this.fire.set(k, { t: 0, d: F[0] * rnd(.8, 1.2), v, gen, s: rnd(.12, .3), big: v === SOLID }); if (v === SOLID || v === BUSH) shakeTile(x, y, 0, .5); if (rnd() < .4) AU.play('fire'); return true;
+    this.fire.set(k, { t: 0, d: F[0] * rnd(.8, 1.2), v, gen, foe, s: rnd(.12, .3), big: v === SOLID }); if (v === SOLID || v === BUSH) shakeTile(x, y, 0, .5); if (rnd() < .4) AU.play('fire'); return true;
   },
   burnt(k, f) {
     const x = tkx(k), y = tky(k), v = G.tile(x, y), X = x * T + 8, Y = y * T + 8; if (v !== f.v) return;
-    if (v === BARREL) { G.put(x, y, FLOOR); explode(X, Y, { el: 'fire' }); } else if (v === BURN) breakTile(x, y, true);
+    if (v === BARREL) { G.put(x, y, FLOOR); explode(X, Y, { el: 'fire', foe: f.foe }); } else if (v === BURN) breakTile(x, y, true);
     else if (v === CRATE) { breakTile(x, y, true); G.put(x, y, G.room.kind === 'over' ? ASH : FLOOR); } else if (v === SOLID) { G.put(x, y, STUMP); FX.burst(X, Y - 12, 14, ['#1a1226', '#ff8a3c', '#4a3a44'], { sp: 70 }); if (rnd() < .4) dropLoot(X, Y, .7); }
     else if (v === TALL || v === BUSH || v === FLOWER) { G.put(x, y, ASH); if (rnd() < .07) addDrop('gem', X, Y); }
   },
@@ -44,10 +44,11 @@ const EL = {
   thaw(k) { const i = this.ice.get(k), x = tkx(k), y = tky(k); if (i) { this.ice.delete(k); G.put(x, y, i.v); } else if (G.tile(x, y) === ICE) G.put(x, y, WATER); },
   // Effet d'un élément sur une zone, en pixels
   area(el, X, Y, r, o = {}) {
+    PUZ.el(el, X, Y, r, o);
     let hot = 0, any = false; const x0 = Math.floor((X - r) / T), x1 = Math.floor((X + r) / T), y0 = Math.floor((Y - r) / T), y1 = Math.floor((Y + r) / T);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const cx = x * T + 8, cy = y * T + 8; if (Math.hypot(cx - X, cy - Y) > r + 5) continue; const v = G.tile(x, y), k = TK(x, y), f = this.fire.get(k); if (v === -1) continue;
-      if (el === 'fire') { if (this.ignite(x, y)) any = true; }
+      if (el === 'fire') { if (this.ignite(x, y, 0, !!o.foe)) any = true; }
       else if (el === 'water') {
         if (f) { this.fire.delete(k); this.steam(x, y, 4); hot++; } if (v === FIREPIT && this.pit(x, y)) { this.pits.set(k, 25); this.steam(x, y, 8); hot++; }
         if (v === LAVA) { G.put(x, y, OBSI); this.ice.set(k, { v: LAVA, t: 0, d: 14 }); this.steam(x, y, 7); this.react('obsi', cx, cy); AU.play('steam'); } else if (v !== WATER && v !== WALL && v !== ICE) this.wet.set(k, 9);
@@ -65,7 +66,7 @@ const EL = {
   shock(cx, cy, dmg, friend) {
     let s = null; for (const [a, b] of [[0, 0], ...NB]) if (this.conductive(cx + a, cy + b)) { s = [cx + a, cy + b]; break; } if (!s) return false;
     const cells = [], seen = new Set([TK(...s)]), q = [[...s, 0]]; while (q.length && cells.length < 60) { const [x, y, d] = q.shift(); cells.push([x, y, d]); if (d < 9) for (const [a, b] of NB) { const k = TK(x + a, y + b); if (!seen.has(k) && this.conductive(x + a, y + b)) { seen.add(k); q.push([x + a, y + b, d + 1]); } } }
-    this.arcs.push({ cells, t: 0, d: .55 }); AU.play('zap'); FX.flash('#fff8b0', .25); let n = 0;
+    this.arcs.push({ cells, t: 0, d: .55 }); PUZ.shock(cells); AU.play('zap'); FX.flash('#fff8b0', .25); let n = 0;
     for (const e of G.ents) if (e.hittable && !e.shk) { const x = Math.floor(e.x / T), y = Math.floor((e.y + 4) / T); if (cells.some(c => Math.abs(c[0] - x) + Math.abs(c[1] - y) < 1)) { e.shk = true; hitEnemy(e, dmg, rnd(TAU), { el: 'elec', noImpact: true, pierce: true, kb: .3, cond: true }); n++; } } for (const e of G.ents) e.shk = false;
     if (!friend) { const p = G.p, x = Math.floor(p.x / T), y = Math.floor((p.y + 4) / T); if (cells.some(c => c[0] === x && c[1] === y)) hurtPlayer(1, rnd(TAU), { el: 'elec' }); }
     if (n) this.react('cond', cells[0][0] * T + 8, cells[0][1] * T + 8); return true;
@@ -98,7 +99,7 @@ const EL = {
     for (const [k, f] of this.fire) {
       const x = tkx(k), y = tky(k); f.t += dt * (this.rain ? 4 : 1); if (Math.abs(x * T - p.x) < 130 && Math.abs(y * T - p.y) < 220) near++;
       if (rnd() < dt * 5) FX.part({ x: x * T + rnd(2, 14), y: y * T + rnd(0, 8) - (f.big ? 10 : 0), vx: Math.cos(w.a) * w.s * 40, vy: rnd(-46, -20), d: rnd(.4, .9), c: pick(EC.fire), s: rnd() < .3 ? 2 : 1, drag: 1 }); if (rnd() < dt * 1.6) FX.part({ k: 'puff', x: x * T + 8, y: y * T - 4, vx: Math.cos(w.a) * w.s * 40, vy: -30, d: .8, c: '#4a4050', s: 4, drag: .5 });
-      f.s -= dt; if (f.s <= 0) { f.s = rnd(.14, .3); for (const [a, b] of NB) { const v = G.tile(x + a, y + b), F = FUEL[v]; if (!F || !F[1]) continue; const push = 1 + (a * Math.cos(w.a) + b * Math.sin(w.a)) * (.4 + w.s * 1.3); if (rnd() < F[1] * .42 * Math.max(.12, push) * .985 ** f.gen) this.ignite(x + a, y + b, f.gen + 1); if (v === ICE) this.ignite(x + a, y + b); } }
+      f.s -= dt; if (f.s <= 0) { f.s = rnd(.14, .3); for (const [a, b] of NB) { const v = G.tile(x + a, y + b), F = FUEL[v]; if (!F || !F[1]) continue; const push = 1 + (a * Math.cos(w.a) + b * Math.sin(w.a)) * (.4 + w.s * 1.3); if (rnd() < F[1] * .42 * Math.max(.12, push) * .985 ** f.gen) this.ignite(x + a, y + b, f.gen + 1, f.foe); if (v === ICE) this.ignite(x + a, y + b); } }
       if (f.t >= f.d) { this.fire.delete(k); this.burnt(k, f); }
     }
     if (near && rnd() < dt * Math.min(9, 2 + near)) AU.play('crackle'); this.near = near;
@@ -106,7 +107,7 @@ const EL = {
     for (const [k, i] of this.ice) { i.t += dt; if (i.t > i.d) { this.thaw(k); FX.burst(tkx(k) * T + 8, tky(k) * T + 8, 5, i.v === LAVA ? EC.fire : EC.water, { sp: 50 }); } }
     for (const L of [this.arcs, this.bolts]) for (let i = L.length - 1; i >= 0; i--) if ((L[i].t += dt) > L[i].d) L.splice(i, 1);
     // Contacts du joueur
-    const cx = Math.floor(p.x / T), cy = Math.floor((p.y + 4) / T); if (!(p.glide > 0)) { if (this.fire.has(TK(cx, cy)) && p.dash <= 0) hurtPlayer(1, rnd(TAU), { el: 'fire' }); if (this.isWet(cx, cy)) p.wet = 1; }
+    const cx = Math.floor(p.x / T), cy = Math.floor((p.y + 4) / T); if (!(p.glide > 0)) { const f = this.fire.get(TK(cx, cy)); if (f && f.foe && p.dash <= 0) hurtPlayer(1, rnd(TAU), { el: 'fire' }); if (this.isWet(cx, cy)) p.wet = 1; }
   },
   // Orage : la foudre s'annonce, puis frappe le métal en priorité
   storm(dt) {
@@ -117,7 +118,7 @@ const EL = {
   lightning(x, y, rod) {
     for (let i = 0; i < 3; i++) this.zap(x + rnd(-14, 14), y - 330, x, y, i ? '#fff27a' : '#ffffff', .35, i ? 2 : 5); FX.flash('#fffbe0', .8); FX.shake(.75); FX.freeze(.07); FX.ring(x, y, 42, '#fff27a', .35, 8); FX.star(x, y, 34, '#fff27a', .16); FX.sparks(x, y, -1.57, 16, EC.elec, 230); AU.play('thunder'); Native.vib(80, 230);
     for (const e of G.ents) if (e.hittable && dist(e, { x, y }) < 26 + e.r) hitEnemy(e, 5 + atk(), angTo({ x, y }, e), { el: 'elec', pierce: true, noImpact: true, kb: 1.3 }); if (dist(G.p, { x, y }) < 22) hurtPlayer(2, angTo({ x, y }, G.p), { el: 'elec' });
-    this.area('fire', x, y, 14); this.shock(Math.floor(x / T), Math.floor(y / T), 3 + atk(), false); if (rod) this.react('rod', x, y); scorch(x, y, 12);
+    this.area('fire', x, y, 14, { foe: true }); this.shock(Math.floor(x / T), Math.floor(y / T), 3 + atk(), false); if (rod) this.react('rod', x, y); scorch(x, y, 12);
   },
   // --- Rendu ---
   drawLow(g, x0, y0, x1, y1) {
@@ -127,8 +128,8 @@ const EL = {
     for (const a of this.arcs) { const k = a.t / a.d; for (const [x, y, d] of a.cells) { const u = k * 10 - d; if (u < 0 || u > 5) continue; g.fillStyle = 'rgba(255,242,122,.35)'; g.fillRect(x * T, y * T, T, T); g.fillStyle = rnd() < .5 ? '#fff' : '#fff27a'; let X = x * T + rnd(16), Y = y * T + rnd(16); for (let i = 0; i < 6; i++) { g.fillRect(X, Y, 2, 1.5); X += rnd(-4, 4); Y += rnd(-4, 4); } } }
     const s = this.strike; if (s) { const k = clamp(s.t / 1.15, 0, 1); g.strokeStyle = (s.t * 14 | 0) % 2 ? '#fff' : '#fff27a'; g.lineWidth = 1.5; g.beginPath(); g.arc(s.x, s.y, lerp(30, 6, k), 0, TAU); g.stroke(); g.fillStyle = 'rgba(255,242,122,.25)'; disc(g, s.x, s.y, 20 * k); }
   },
-  flameAt(g, x, y, big, seed, k = 1) { const f = obj('flame', '', ((G.tt * 11 + seed * 7) | 0) % 6), s = (big ? 1.7 : 1) * k, lean = Math.cos(this.wind.a) * this.wind.s * 4; g.drawImage(f, x - 10 * s + lean, y - 24 * s, 20 * s, 26 * s); },
-  drawFire(g, x, y, f) { const k = Math.min(1, f.t * 6, (f.d - f.t) * 3 + .3); this.flameAt(g, x * T + 8, y * T + (f.big ? 8 : 15), f.big, h2(x, y, 1), k); if (f.big) this.flameAt(g, x * T + 4, y * T + 14, false, h2(y, x, 1), k); },
+  flameAt(g, x, y, big, seed, k = 1, foe) { const f = obj('flame', foe ? 'x' : '', ((G.tt * 11 + seed * 7) | 0) % 6), s = (big ? 1.7 : 1) * k, lean = Math.cos(this.wind.a) * this.wind.s * 4; g.drawImage(f, x - 10 * s + lean, y - 24 * s, 20 * s, 26 * s); },
+  drawFire(g, x, y, f) { const k = Math.min(1, f.t * 6, (f.d - f.t) * 3 + .3); this.flameAt(g, x * T + 8, y * T + (f.big ? 8 : 15), f.big, h2(x, y, 1), k, f.foe); if (f.big) this.flameAt(g, x * T + 4, y * T + 14, false, h2(y, x, 1), k, f.foe); },
   drawTop(g) {
     for (const b of this.bolts) { const k = 1 - b.t / b.d; for (const [w, c] of [[b.w + 3, 'rgba(120,180,255,.35)'], [b.w, b.c], [Math.max(1, b.w - 1.5), '#fff']]) { g.strokeStyle = c; g.lineWidth = Math.max(.5, w * k); g.beginPath(); b.P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); } }
   },
@@ -142,9 +143,9 @@ const EL = {
 };
 // Marque de brûlure au sol
 function scorch(x, y, r) { Ground.mark(x, y, r + 4, g => { g.fillStyle = 'rgba(20,12,26,.4)'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, q = r * (.5 + h2(i, x | 0, 3) * .6); disc(g, x + Math.cos(a) * q * .7, y + Math.sin(a) * q * .5, 3); } disc(g, x, y, r * .6); }); }
-// Flamme en pixels, six images
+// Flamme en pixels, six images. Dorée : la tienne, inoffensive. Violette : celle d'un monstre, elle brûle.
 function buildFlames() {
-  for (let k = 0; k < 6; k++) { const c = mkCanvas(20, 26), g = c.g; for (const [col, s] of [['#a02030', 1], ['#f0503c', .84], ['#ff8a3c', .66], ['#ffd24a', .44], ['#fff8d0', .22]]) { g.fillStyle = col; for (const [x, h, w, ph] of [[10, 24, 7, 0], [5, 14, 4, 2], [15, 16, 4, 4]]) for (let j = 0; j < h * s; j++) { const q = j / (h * s), r = w * s * Math.sqrt(1 - q) * (.7 + .3 * Math.sin(q * 6 + k + ph)), sx = Math.sin(q * 4 + (k + ph) / 6 * TAU) * q * 3; g.fillRect(Math.round(x + sx - r), 25 - j, Math.max(1, Math.round(r * 2)), 1); } } OBJ.set('flame||' + k, c); }
+  for (const [foe, CL] of [['', [['#a02030', 1], ['#f0503c', .84], ['#ff8a3c', .66], ['#ffd24a', .44], ['#fff8d0', .22]]], ['x', [['#3a0a4a', 1], ['#8a1f9a', .84], ['#e03ca0', .66], ['#ff8ad0', .44], ['#fff0ff', .22]]]]) for (let k = 0; k < 6; k++) { const c = mkCanvas(20, 26), g = c.g; for (const [col, s] of CL) { g.fillStyle = col; for (const [x, h, w, ph] of [[10, 24, 7, 0], [5, 14, 4, 2], [15, 16, 4, 4]]) for (let j = 0; j < h * s; j++) { const q = j / (h * s), r = w * s * Math.sqrt(1 - q) * (.7 + .3 * Math.sin(q * 6 + k + ph)), sx = Math.sin(q * 4 + (k + ph) / 6 * TAU) * q * 3; g.fillRect(Math.round(x + sx - r), 25 - j, Math.max(1, Math.round(r * 2)), 1); } } OBJ.set('flame|' + foe + '|' + k, c); }
 }
 // Petites actions différées, liées au temps du jeu
 const LATER = [];

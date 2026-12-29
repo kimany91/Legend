@@ -1,7 +1,7 @@
 'use strict';
 // --- Collisions -------------------------------------------------------------
 // who : 'p' joueur, 'e' monstre au sol, 'f' volant, 'k' projeté (peut tomber à l'eau), 'g' en paravoile
-const MOBV = new Uint8Array(32), FLYV = new Uint8Array(32); for (const v of MOBWALK) MOBV[v] = FLYV[v] = 1; for (const v of FLYOVER) FLYV[v] = 1;
+const MOBV = new Uint8Array(40), FLYV = new Uint8Array(40); for (const v of MOBWALK) MOBV[v] = FLYV[v] = 1; for (const v of FLYOVER) FLYV[v] = 1;
 function blocked(x, y, who) {
   const R = G.room; let cx = Math.floor(x / T), cy = Math.floor(y / T);
   if (!R.inf) { if (who === 'p' || who === 'g') { cx = clamp(cx, 0, COLS - 1); cy = clamp(cy, 0, ROWS - 1); } else if (cx <= 0 || cy <= 0 || cx >= COLS - 1 || cy >= ROWS - 1) return true; }
@@ -58,18 +58,20 @@ class Enemy {
     this.hp = this.max = Math.round(d.hp * (d.small ? 1 : 1 + .32 * tier)); this.dmg = d.dmg + (tier >= 4 && !d.boss ? 1 : 0);
     this.sx = this.sy = 1; this.vsx = this.vsy = 0; this.flash = 0; this.kx = this.ky = 0; this.z = 0; this.t = rnd(3); this.st = 'idle'; this.tm = rnd(.3, 1.1); this.dir = rnd(TAU); this.flip = rnd() < .5; this.stun = 0; this.burn = 0; this.wet = 0; this.frz = 0; this.cold = 0; this.slow = 0; this.jolt = 0; this.disarm = 0; this.tele = 0; this.appear = .3 + rnd(.25); this.h = d.boss ? 9 : 5; this.sc = d.sc || 1; this.alpha = 1; this.jit = 0; this.off = 0; this.lau = 0; this.wk = rnd(4); this.lean = 0; this.alert = 0; this.aware = false; this.taunt = 0;
   }
-  get hittable() { return !this.dead && this.appear <= 0 && this.z < 16 && this.alpha > .5 && !this.under; }
+  get hittable() { return !this.dead && this.appear <= 0 && this.z < 16 && this.alpha > .5 && !this.under && !this.ride; }
   get who() { return this.d.fly ? 'f' : 'e'; }
   go(a, sp, dt) { if (this.slow > 0) sp *= .5; if (Math.abs(Math.cos(a)) > .2) this.flip = Math.cos(a) < 0; this.wk += sp * dt / 9; this.lean = lerp(this.lean, Math.cos(a) * Math.min(.22, sp / 500), .2); return moveBox(this, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt, this.h, this.who); }
-  notice(q) { if (this.aware || this.dead) return; this.aware = true; this.alert = .75; this.vsy = 9; this.vsx = -7; this.vz = 95; this.tm = Math.max(this.tm, .45); if (!q) AU.play('alert'); if (this.grp) for (const o of G.ents) if (o !== this && o.grp === this.grp && !o.aware) setTimeoutG(rnd(.08, .3), () => o.notice(true)); }
+  notice(q) { if (this.aware || this.dead || this.d.peace) return; this.aware = true; if (this.d.nm) this.meet(); if (this.st === 'hide') return; this.alert = .75; this.vsy = 9; this.vsx = -7; this.vz = 95; this.tm = Math.max(this.tm, .45); if (!q) AU.play('alert'); if (this.grp) for (const o of G.ents) if (o !== this && o.grp === this.grp && !o.aware) setTimeoutG(rnd(.08, .3), () => o.notice(true)); }
+  // Première rencontre : on fait les présentations
+  meet() { const k = 'm:' + this.type; if (G.S.f[k]) return; G.S.f[k] = 1; G.banner = { s: this.d.nm, t: 0, d: 3.6, sub: this.d.say, c: this.d.c[2] === '#ffffff' ? '#fff' : this.d.c[2] }; AU.play('text'); }
   // Tranquille : il vit sa vie autour de son point d'attache
   calm(dt) {
-    const s = this.d.ai; this.tm -= dt; this.moving = this.st === 'stroll'; if (s === 'worm' || s === 'wiz' || s === 'bat') return false;
+    const s = this.d.ai; if (s === 'mimic') { AI.mimic(this, dt, G.p); return true; } if (this.d.peace) { if (dist(this, G.p) < 60) this.meet(); return false; } this.tm -= dt; this.moving = this.st === 'stroll'; if (s === 'worm' || s === 'wiz' || s === 'bat') return false;
     if (this.st !== 'stroll') { this.st = 'idle'; if (this.tm <= 0) { this.st = 'stroll'; this.tm = rnd(.6, 1.6); this.dir = Math.hypot(this.x - this.hx, this.y - this.hy) > 40 ? Math.atan2(this.hy - this.y, this.hx - this.x) : rnd(TAU); if (s === 'slime') this.sy = 1.3; } }
     else { if (s === 'slime') this.z = Math.abs(Math.sin(this.tm * 9)) * 6; if (this.go(this.dir, 20, dt) || this.tm <= 0) { this.st = 'idle'; this.z = 0; this.tm = rnd(.8, 2.6); } } return true;
   }
   update(dt) {
-    const p = G.p; this.t += dt; this.flash = Math.max(0, this.flash - dt); this.alert -= dt; this.jolt -= dt; this.disarm -= dt; this.slow -= dt;
+    if (this.gone) return; const p = G.p; this.t += dt; this.flash = Math.max(0, this.flash - dt); this.alert -= dt; this.jolt -= dt; this.disarm -= dt; this.slow -= dt;
     // Ressort : écrasement et étirement élastiques
     const K = 330, C = 15; this.vsx += ((1 - this.sx) * K - this.vsx * C) * dt; this.vsy += ((1 - this.sy) * K - this.vsy * C) * dt; this.sx = clamp(this.sx + this.vsx * dt, .4, 1.9); this.sy = clamp(this.sy + this.vsy * dt, .4, 1.9); if (this.tele <= 0) this.off *= .8; this.lean *= .92;
     if (this.appear > 0) { this.appear -= dt; if (this.appear <= 0) { FX.smoke(this.x, this.y, 6); this.sx = .4; this.sy = 1.8; } return; }
@@ -84,20 +86,21 @@ class Enemy {
       if (this.lau > 0 && v > 120) { if (rnd() < dt * 50) FX.smoke(this.x, this.y, 1, undefined, 10, 3); for (const o of G.ents) if (o !== this && o.hittable && !o.d.invuln && !o.lau && dist(o, this) < o.r + this.r) hitEnemy(o, 1, Math.atan2(this.ky, this.kx), { noImpact: true, kb: 1 }); }
       this.kx *= f; this.ky *= f;
     }
-    this.lau -= dt; const v = G.tile(cx, cy);
+    this.lau -= dt; if (this.fuse !== undefined && !this.sad && !(this.frz > 0)) { MOB.fuse(this, dt); if (this.gone) return; } const v = G.tile(cx, cy);
     if (!this.d.fly && !this.under && this.z < 4 && (v === WATER || v === LAVA) && this.lau <= .1 && !this.d.boss) { drown(this, v); return; }
     if (this.frz > 0) { this.frz -= dt; if (rnd() < dt * 6) FX.part({ x: this.x + rnd(-7, 7), y: this.y - rnd(12), vy: 10, d: .4, c: '#fff', s: 1 }); if (this.frz <= 0) EL.unfreeze(Object.assign(this, { frz: .01 }), true); return; }
     // Le feu : panique, propagation
     if (EL.hot(cx, cy) && this.d.el !== 'fire' && !this.d.fly && this.burn < .5 && !this.d.invuln) { if (this.wet > 0) { this.wet = 0; EL.steam(cx, cy, 3); } else this.burn = 2.2; }
     if (EL.isWet(cx, cy)) { this.wet = Math.max(this.wet, 1.5); if (this.burn > 0) { this.burn = 0; EL.steam(cx, cy, 4); } } if (this.wet > 0) { this.wet -= dt; if (rnd() < dt * 7) FX.part({ x: this.x + rnd(-6, 6), y: this.y - rnd(8), vy: 30, d: .35, c: '#8cd0ff', s: 1 }); }
-    if (this.burn > 0) { const b = this.burn; this.burn -= dt; if (rnd() < dt * 26) FX.part({ x: this.x + rnd(-6, 6), y: this.y + rnd(-10, 3), vy: -40, d: .45, c: pick(EC.fire), s: 2 }); if (rnd() < dt * 5) EL.ignite(cx, cy); if ((b * 2 | 0) !== (this.burn * 2 | 0)) hitEnemy(this, .7, 0, { quiet: true, kb: 0 }); if (this.dead) return; if (!this.d.boss && !this.d.fly) { this.aware = true; this.tele = 0; this.st = 'idle'; this.moving = true; this.run = (this.run || 0) - dt; if (this.run <= 0) { this.run = rnd(.2, .5); this.dir = rnd(TAU); } if (this.go(this.dir, 105, dt)) this.dir = rnd(TAU); this.z = Math.abs(Math.sin(this.t * 16)) * 3; this.touch(p); return; } }
+    if (this.burn > 0) { const b = this.burn; this.burn -= dt; if (rnd() < dt * 26) FX.part({ x: this.x + rnd(-6, 6), y: this.y + rnd(-10, 3), vy: -40, d: .45, c: pick(EC.fire), s: 2 }); if (rnd() < dt * 5) EL.ignite(cx, cy); if ((b * 2 | 0) !== (this.burn * 2 | 0)) hitEnemy(this, .7, 0, { quiet: true, kb: 0 }); if (this.dead) return; if (!this.d.boss && !this.d.fly) { this.aware = true; this.tele = 0; this.st = 'idle'; this.moving = true; this.run = (this.run || 0) - dt; if (this.run <= 0) { this.run = rnd(.2, .5); this.dir = rnd(TAU); } if (this.go(this.dir, 105, dt)) this.dir = rnd(TAU); this.z = Math.abs(Math.sin(this.t * 16)) * 3; return; } }
     if (this.stun > 0) { this.stun -= dt; this.z *= .8; if (rnd() < dt * 8) FX.part({ x: this.x + rnd(-7, 7), y: this.y - 14, vy: -8, d: .35, c: '#ffd24a', s: 1 }); return; }
-    const D = dist(this, p); if (G.room.inf && !this.d.boss) { if (!this.aware) { if (D < 104 && !(p.glide > 0)) this.notice(); else if (this.calm(dt)) return; } else if (D > 290) { this.aware = false; this.tele = 0; this.st = 'idle'; this.z = 0; } }
+    const D = dist(this, p); if (G.room.inf && !this.d.boss) { if (!this.aware) { if (D < 104 && !(p.glide > 0)) this.notice(); else if (this.calm(dt)) return; } else if (D > 290) { this.aware = false; this.tele = 0; this.off = 0; this.st = 'idle'; this.z = 0; this.alpha = 1; this.woke = 0; this.skin = null; } }
+    if (!G.room.inf && this.d.nm && !this.aware && this.st !== 'hide') { this.aware = true; this.meet(); } if (this.ride) { this.appear = 0; return; }
     if (this.taunt > 0) { this.taunt -= dt; this.z = Math.abs(Math.sin(this.taunt * 14)) * 7; if (this.taunt <= 0) this.z = 0; return; }
     if (!this.vz) AI[this.d.ai](this, this.slow > 0 ? dt * .6 : dt, p); if (!this.dead) this.touch(p);
     for (const o of G.ents) if (o !== this && !o.dead && !o.under && !this.d.invuln && !o.d.invuln && !this.d.boss) { const d = dist(this, o), m = (this.r + o.r) * .8; if (d < m && d > .01) { const a = angTo(o, this); moveBox(this, Math.cos(a) * 22 * dt, Math.sin(a) * 22 * dt, this.h, this.who); } }
   }
-  touch(p) { if (this.z < 11 && !this.under && this.alpha > .6 && this.stun <= 0 && dist(this, p) < this.r + 3.5) hurtPlayer(this.dmg, angTo(this, p), { el: this.burn > 0 ? 'fire' : this.d.el, idle: this.st === 'idle' && this.z < 1 }); }
+  touch(p) { if (this.d.dmg <= 0 || p.stuck || this.type === 'mimic' && this.st === 'hide' || this.st === 'shell' || this.type === 'boumbo' || this.type === 'main' && this.st !== 'down' && this.st !== 'fall' || this.type === 'main' && this.st === 'down') return; if (this.z < 11 && !this.under && this.alpha > .6 && this.stun <= 0 && dist(this, p) < this.r + 3.5) hurtPlayer(this.dmg, angTo(this, p), { el: this.burn > 0 ? 'fire' : this.d.el, idle: this.st === 'idle' && this.z < 1 }); }
   // Le corps est catapulté : il fauche les herbes, casse les arbres, ricoche sur l'eau, renverse les autres
   updDead(dt) {
     const D = this.dead; D.t += dt; D.rot += D.spin * dt; D.vz -= 430 * dt; this.z += D.vz * dt; let v = Math.hypot(D.vx, D.vy);
@@ -122,7 +125,7 @@ class Enemy {
   }
   draw(g, mask) {
     if (this.appear > 0) { if (!mask) { const k = 1 - this.appear / .5; g.fillStyle = 'rgba(16,8,32,.3)'; disc(g, this.x, this.y + 3, 5 * clamp(k, 0, 1)); } return; }
-    const d = this.d; let s = d.spr, y = this.y + 6, rot = this.lean, sx = this.sx * this.sc, sy = this.sy * this.sc, x = this.x + Math.cos(this.dir) * this.off, still = this.frz > 0;
+    const d = this.d; let s = this.skin || d.spr, y = this.y + 6, rot = this.lean, sx = this.sx * this.sc, sy = this.sy * this.sc, x = this.x + Math.cos(this.dir) * this.off, still = this.frz > 0;
     if (this.jit > 0 && FX.stop > 0) x += (Math.floor(FX.now * 60) % 2 ? 1.5 : -1.5); if (this.jolt > 0) x += rnd(-1.5, 1.5);
     if (d.boss) y = this.y + 10; y += Math.sin(this.dir) * this.off * .6;
     if (this.type === 'bat') { s = still || (this.t * (this.aware ? 11 : 7) | 0) % 2 ? 'bat1' : 'bat2'; y -= 7 + Math.sin(this.t * 6) * 2; }
@@ -135,7 +138,8 @@ class Enemy {
     if (this.under) { if (!mask) { const w = Math.sin(this.t * 14); g.fillStyle = '#6b4a30'; disc(g, this.x, this.y + 3 + w * .5, 5); g.fillStyle = '#b88858'; disc(g, this.x - 1, this.y + 1 + w * .5, 3); } return; }
     if (!mask && this.alpha > .3) shadow(g, this.x, this.y + (d.boss ? 11 : 6), (this.r * 2 + 1) * (1 - Math.min(.5, this.z / 90)));
     const tl = this.tele > 0 && (this.t * 16 | 0) % 2, dk = this.dead && this.dead.t < .07, o = { sx, sy, rot, flip: this.flip, flash: this.flash > 0 || dk || tl ? 1 : 0, tint: this.flash > 0 || dk ? '#fff' : '#ff5a4a', alpha: this.alpha };
-    spr(g, SPR[s], x, y - this.z, o); if (mask) return;
+    if (this.type === 'main' && this.st === 'fly') { g.fillStyle = `rgba(16,8,32,${.25 + .2 * Math.sin(this.t * 10)})`; g.beginPath(); g.ellipse(this.x, this.y + 5, 14, 9, 0, 0, TAU); g.fill(); return; }
+    if (this.risen) o.tint = '#8cff9a'; spr(g, SPR[s], x, y - this.z, o); if (this.risen && !mask) spr(g, SPR[s], x, y - this.z, Object.assign({}, o, { flash: 1, tint: '#4aff7a', alpha: .3 })); if (PAINT[this.type] && !still) PAINT[this.type](g, this, x, y - this.z, o); if (mask) return;
     if (still) { spr(g, SPR[s], x, y, Object.assign({}, o, { flash: 1, tint: '#a8e8ff', alpha: .72 })); const w = this.r + 3; g.fillStyle = 'rgba(200,244,255,.35)'; g.fillRect(x - w, y - w * 2.2, w * 2, w * 2.3); g.fillStyle = '#fff'; g.fillRect(x - w, y - w * 2.2, w * 2, 1); g.fillRect(x - w, y - w * 2.2, 1, w * 2.3); g.fillRect(x - w + 3, y - w * 2.2 + 3, 1, 6); g.fillStyle = '#5cb0f0'; g.fillRect(x + w - 1, y - w * 2.2, 1, w * 2.3); g.fillRect(x - w, y, w * 2, 1); return; }
     if (this.jolt > 0 && (this.t * 26 | 0) % 2) spr(g, SPR[s], x, y - this.z, Object.assign({}, o, { flash: 1, tint: '#fff27a' })); if (this.slow > 0 && !this.dead) spr(g, SPR[s], x, y - this.z, Object.assign({}, o, { flash: 1, tint: '#8cd8ff', alpha: .3 }));
     if (this.burn > 0) EL.flameAt(g, x, y - this.z + 2, d.boss, this.wk | 0, .95);
@@ -154,7 +158,7 @@ function updFalls(dt) { for (const f of G.falls) { f.t += dt; if (f.t > .42 && !
 function drawFall(g, f) { const k = Math.min(1, f.t / .42), r = f.s * (k * k) * 1.5; g.save(); g.translate(f.x, f.y); g.rotate(r); g.globalAlpha = f.t > .5 ? 1 - (f.t - .5) / .12 : 1; g.drawImage(obj('trunk', f.b, 0), -13, -11); g.drawImage(obj('crown', f.b, f.k), -15, -35); g.restore(); }
 function crackMark(x, y, r) { Ground.mark(x, y, r + 2, g => { g.fillStyle = 'rgba(16,8,32,.55)'; for (let i = 0; i < 7; i++) { let a = i / 7 * TAU + rnd(.5), X = x, Y = y; for (let j = 0; j < r / 2; j++) { g.fillRect(X, Y, 2, 1); X += Math.cos(a) * 2; Y += Math.sin(a) * 1.6; a += rnd(-.5, .5); } } }); }
 function splatWall(x, y, a, e) { FX.freeze(.07); FX.shake(.6, a); FX.punch(.04, x, y); FX.star(x, y, 30, '#fff', .13); FX.ring(x, y, 34, e.d.c[2] || '#fff', .26, 6); FX.burst(x, y, 16, ['#bcc4d4', '#8c94a8', e.d.c[0]], { ang: a + Math.PI, spread: 2.4, sp: 190 }); crackMark(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 11); G.splat(x, y, e.d.c[1]); FX.num(x, y - 16, 'SPLAF !', '#ffd24a', 1.5); AU.play('slam'); Native.vib(40, 230); }
-function wallSlam(e, a, v) {
+function wallSlam(e, a, v) { if (e.kick && e.fuse > .05) { e.fuse = .05; return; }
   const X = Math.floor((e.x + Math.cos(a) * 12) / T), Y = Math.floor((e.y + Math.sin(a) * 12) / T), t = G.tile(X, Y); FX.freeze(.06); FX.shake(.4, a); FX.star(e.x + Math.cos(a) * 7, e.y + Math.sin(a) * 7, 22, '#fff', .12); FX.smoke(e.x, e.y, 6); e.sx = .5; e.sy = 1.5; AU.play('slam'); e.stun = Math.max(e.stun, .7);
   if (t === SOLID && G.room.inf && woodyAt(X, Y) && v > 230) snapTree(X, Y, a); else if (t === BARREL) EL.burnt(TK(X, Y), { v: BARREL }); else if (t === BUSH || t === POT || t === CRATE) breakTile(X, Y, true); else crackMark(e.x + Math.cos(a) * 9, e.y + Math.sin(a) * 9, 8);
   if (e.frz > 0) { EL.unfreeze(e, true); hitEnemy(e, 4, a, { noImpact: true, pierce: true, kb: .2 }); EL.react('shatter', e.x, e.y); } else hitEnemy(e, 1.5, a, { noImpact: true, pierce: true, kb: .1, slam: true });
@@ -166,7 +170,7 @@ const AI = {
   slime(e, dt, p) {
     const f = e.d.fast || 1; e.tm -= dt * f;
     if (e.st === 'idle') { if (e.tm < .18) { e.sy = lerp(e.sy, .65, .3); e.sx = lerp(e.sx, 1.3, .3); } if (e.tm <= 0) { e.st = 'hop'; e.tm = .36; e.dir = rnd() < .7 ? angTo(e, p) + rnd(-.35, .35) : rnd(TAU); e.sy = 1.4; e.sx = .7; } }
-    else { e.z = Math.sin((1 - clamp(e.tm / .36, 0, 1)) * Math.PI) * 13; e.go(e.dir, 72 * f, dt); if (e.tm <= 0) { e.z = 0; e.st = 'idle'; e.tm = rnd(.35, .9); e.sy = .52; e.sx = 1.5; if (rnd() < .6) FX.smoke(e.x, e.y + 5, 2, [e.d.c[2], e.d.c[0]], 26, 3); if (e.d.el === 'fire' && rnd() < .35) EL.ignite(Math.floor(e.x / T), Math.floor(e.y / T)); } }
+    else { e.z = Math.sin((1 - clamp(e.tm / .36, 0, 1)) * Math.PI) * 13; e.go(e.dir, 72 * f, dt); if (e.tm <= 0) { e.z = 0; e.st = 'idle'; e.tm = rnd(.35, .9); e.sy = .52; e.sx = 1.5; if (rnd() < .6) FX.smoke(e.x, e.y + 5, 2, [e.d.c[2], e.d.c[0]], 26, 3); if (e.d.el === 'fire' && rnd() < .35) EL.ignite(Math.floor(e.x / T), Math.floor(e.y / T), 0, true); } }
   },
   bat(e, dt, p) {
     e.tm -= dt; if (e.tm <= 0) { e.tm = rnd(.5, 1.3); e.sw = rnd() < .45; e.turn = rnd(-3, 3); }
@@ -312,6 +316,7 @@ function updProj(q, dt) {
   }
   q.x += q.vx * dt; q.y += q.vy * dt;
   if (q.k !== 'beam' && rnd() < dt * 16) FX.part({ x: q.x, y: q.y, d: .25, c: pick(PC[q.k]), s: 2, vx: rnd(-8, 8), vy: rnd(-8, 8) }); if (q.k === 'beam') for (let i = 0; i < 2; i++) FX.part({ x: q.x + rnd(-3, 3), y: q.y + rnd(-3, 3), d: .22, c: pick(PC.beam), s: 2 });
+  if (q.k === 'poly') { if (rnd() < dt * 60) FX.part({ x: q.x + rnd(-5, 5), y: q.y + rnd(-5, 5), d: .5, c: pick(PC.poly), s: 2 }); if (q.friend) { for (const e of G.ents) if (e.hittable && !e.d.invuln && !e.d.boss && !e.d.peace && dist(q, e) < e.r + 7) { MOB.become(e, 'cocotte'); FX.num(e.x, e.y - 22, 'COT ?', '#ff8ad0', 2); q.gone = true; return; } } else if (dist(q, p) < 11 && !(p.glide > 0) && !p.stuck) { if (p.dash > 0) { hurtPlayer(0, 0); return; } q.gone = true; if (!(p.poly > 0)) { p.poly = 5; p.sw = null; FX.smoke(p.x, p.y, 18, ['#ffd0f0', '#fff'], 70, 8); FX.flash('#ff8ad0', .5); FX.shake(.4); AU.play('pop'); FX.num(p.x, p.y - 20, 'COT ?!', '#ff8ad0', 2.5); } return; }  if (q.t > q.d || blocked(q.x, q.y, 'f')) { q.gone = true; FX.burst(q.x, q.y, 8, PC.poly, { sp: 60 }); } return; }
   const wall = blocked(q.x, q.y, 'f'), tx = Math.floor(q.x / T), ty = Math.floor(q.y / T);
   if (q.friend) { if (!q.friendHit) q.friendHit = new Set(); for (const e of G.ents) if (e.hittable && !e.d.invuln && !q.friendHit.has(e) && dist(q, e) < e.r + 5) { q.friendHit.add(e); hitEnemy(e, q.dmg, Math.atan2(q.vy, q.vx), { noImpact: !q.big, el: q.el || PEL[q.k] || (q.k === 'shard' ? 'ice' : null), pw: .5 }); q.gone = true; } }
   else if (dist(q, { x: p.x, y: p.y - 3 }) < q.r + 4.5 && !(p.glide > 0)) {
@@ -320,7 +325,7 @@ function updProj(q, dt) {
     if (hurtPlayer(q.dmg, Math.atan2(q.vy, q.vx), { el: PEL[q.k] })) q.gone = true;
   }
   if (wall || q.t > q.d) q.gone = true;
-  if (q.gone) { FX.burst(q.x, q.y, 6, PC[q.k] || ['#fff'], { sp: 60, d: .35 }); const e = PEL[q.k]; if (e === 'fire') EL.ignite(tx, ty); if (e === 'ice') EL.area('ice', q.x, q.y, 6); if (e === 'elec') EL.shock(tx, ty, 2, q.friend); }
+  if (q.gone) { FX.burst(q.x, q.y, 6, PC[q.k] || ['#fff'], { sp: 60, d: .35 }); const e = PEL[q.k]; if (e === 'fire') EL.ignite(tx, ty, 0, !q.friend); if (e === 'ice') EL.area('ice', q.x, q.y, 6); if (e === 'elec') EL.shock(tx, ty, 2, q.friend); }
 }
 function drawProj(g, q) {
   const X = q.x, Y = q.y, s = SPELL[q.k];
@@ -336,13 +341,14 @@ function drawProj(g, q) {
   if (q.k === 'icicle' || q.k === 'shard') { g.save(); g.translate(X, Y); g.rotate(Math.atan2(q.vy, q.vx)); g.fillStyle = '#1a4a7a'; g.beginPath(); g.moveTo(9, 0); g.lineTo(-6, -4); g.lineTo(-6, 4); g.fill(); g.fillStyle = '#c8f4ff'; g.beginPath(); g.moveTo(7, 0); g.lineTo(-5, -3); g.lineTo(-5, 2); g.fill(); g.restore(); return; }
   if (q.k === 'spark') { g.fillStyle = 'rgba(255,242,122,.35)'; disc(g, X, Y, 7); g.fillStyle = '#fff27a'; disc(g, X, Y, 3); g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const a = rnd(TAU), r = rnd(4, 8); g.fillRect(X + Math.cos(a) * r, Y + Math.sin(a) * r, 2, 2); } return; }
   if (q.k === 'gel' || q.k === 'pebble') { g.fillStyle = '#1a1226'; disc(g, X, Y, 4); g.fillStyle = PC[q.k][0]; disc(g, X, Y, 3); g.fillStyle = '#fff'; g.fillRect(X - 1, Y - 2, 1, 1); return; }
+  if (q.k === 'tete') { shadow(g, X, Y + 14, 10); spr(g, SPR[q.skin], X, Y, { mid: true, rot: q.t * 20 }); return; } if (q.k === 'poly') { for (let i = 0; i < 5; i++) { const a = q.t * 9 + i / 5 * TAU; g.fillStyle = i % 2 ? '#ff8ad0' : '#ffd24a'; g.fillRect(X + Math.cos(a) * 6 - 1, Y + Math.sin(a) * 6 - 1, 3, 3); } g.fillStyle = '#fff'; disc(g, X, Y, 3); return; }
   if (!q.friend) { g.fillStyle = 'rgba(255,255,255,.22)'; disc(g, X, Y, 6 + Math.sin(q.t * 20)); } spr(g, SPR[q.k], X, Y, { mid: true, rot: q.k === 'bone' ? q.t * 18 : 0 });
 }
 function explode(x, y, o = {}) {
-  const R = o.small ? 26 : 42; FX.freeze(.09); if (!o.small) FX.impact([['w', .035], ['k', .05]], x, y, 0, [], '#ff8a3c'); FX.shake(o.small ? .5 : 1); FX.punch(o.small ? .03 : .07, x, y); FX.flash('#fff0a0', o.small ? .25 : .6); FX.ring(x, y, R + 12, '#fff0a0', .35, 9); FX.ring(x, y, R, '#ff8a3c', .28, 6);
+  const R = o.small ? 26 : 42; if (!o.foe) PUZ.el('bomb', x, y, R - 8, o); FX.freeze(.09); if (!o.small) FX.impact([['w', .035], ['k', .05]], x, y, 0, [], '#ff8a3c'); FX.shake(o.small ? .5 : 1); FX.punch(o.small ? .03 : .07, x, y); FX.flash('#fff0a0', o.small ? .25 : .6); FX.ring(x, y, R + 12, '#fff0a0', .35, 9); FX.ring(x, y, R, '#ff8a3c', .28, 6);
   FX.burst(x, y, o.small ? 16 : 34, ['#ffd24a', '#ff8a3c', '#f0405a', '#fff'], { sp: 170, up: 110 }); FX.smoke(x, y, o.small ? 8 : 16, ['#6a5a70', '#a898a8', '#f4efe0'], 70, 9); AU.play('boom'); AU.muffle(.3); Native.vib(90, 255); if (!o.small) scorch(x, y, 17);
   for (const e of G.ents) if (e.hittable && !e.d.invuln && dist(e, { x, y }) < R + e.r * .6) hitEnemy(e, (o.small ? 2 : 4) + atk(), Math.atan2(e.y - y, e.x - x), { pierce: true, noImpact: true, kb: 2, heavy: true, launch: true, el: o.el });
-  if (o.el && dist(G.p, { x, y }) < R - 12) hurtPlayer(1, angTo({ x, y }, G.p), { el: 'fire' });
+  const pd = dist(G.p, { x, y }); if (pd < R - 6 && !(G.p.glide > 0)) { const a = angTo({ x, y }, G.p); if (o.foe) hurtPlayer(1, a, { el: 'fire' }); else if (G.p.dash <= 0) { G.p.kx += Math.cos(a) * 190; G.p.ky += Math.sin(a) * 190; } }
   for (const q of G.projs) if ((q.k === 'bomb' || q.k === 'barrel') && Math.hypot(q.x - x, q.y - y) < R + 8) q.t = Math.max(q.t, q.k === 'bomb' ? .85 : 2.1);
   const x0 = Math.floor((x - R) / T), y0 = Math.floor((y - R) / T), n = Math.ceil(R * 2 / T); for (let b = y0; b <= y0 + n; b++) for (let a = x0; a <= x0 + n; a++) if (Math.hypot(a * T + 8 - x, b * T + 8 - y) < R - 4) {
     const v = G.tile(a, b); if (v === BUSH || v === POT || v === CRATE || (v === CRACK && !o.small) || v === ROCK2 && !o.small && G.room.inf) breakTile(a, b, true); else if (v === BARREL) { const k = TK(a, b); if (!EL.fire.has(k)) EL.fire.set(k, { t: 0, d: rnd(.08, .22), v, gen: 0, s: 1 }); } else if (v === SOLID && G.room.inf && woodyAt(a, b) && !o.small) snapTree(a, b, Math.atan2(b * T + 8 - y, a * T + 8 - x)); else if (v === TALL || v === FLOWER || v === BURN) EL.ignite(a, b); else if (v === ICE) EL.thaw(TK(a, b));
@@ -351,7 +357,7 @@ function explode(x, y, o = {}) {
 
 // --- Coups ----------------------------------------------------------------------
 function hitEnemy(e, dmg, ang, o = {}) {
-  if (e.dead || e.appear > 0) return false; e.notice(true);
+  if (e.dead || e.appear > 0) return false; e.notice(true); if (MOB.hit(e, dmg, ang, o)) return false;
   const p = G.p, S = G.S, hx = lerp(p.x, e.x, .72), hy = lerp(p.y, e.y, .72) - 4;
   const X = o.pierce || o.noImpact ? e.x : hx, Y = (o.pierce || o.noImpact ? e.y - 4 : hy) - e.z * .5;
   // Garde du chevalier : frapper de dos, pendant sa fente, en ruée, ou le désarmer à la foudre
@@ -395,14 +401,19 @@ function killEnemy(e, ang, X, Y, o = {}) {
   AU.play('kill', G.kstreak - 1); AU.muffle(lastOne ? .4 : .14); Native.vib(lastOne ? 70 : 38, 230);
 }
 function popEnemy(e) {
+  MOB.die(e);
   const x = e.x, y = e.y, D = e.dead; FX.burst(x, y, 22, e.d.c, { sp: 150, up: 120 }); FX.ring(x, y, 26, e.d.c[2] || '#fff', .28, 5); FX.smoke(x, y, 7, ['#f4efe0', e.d.c[0]], 45, 6); FX.shake(.18); FX.star(x, y - 4, 17, e.d.c[0], .1); AU.play('pop'); G.splat(x, y + 4, e.d.c[1]); if (D.sm > 2) { FX.num(x, y - 22, 'CARNAGE x' + D.sm, '#ff8a3c', 1.5); }
   // Un gluant élémentaire libère ce qu'il contient
   const el = e.d.el; if (el && e.d.ai === 'slime') { const cx = Math.floor(x / T), cy = Math.floor(y / T); FX.ring(x, y, 32, EC[el][0], .35, 7); if (el === 'fire') { EL.area('fire', x, y, 20); AU.play('fire'); } if (el === 'ice') { EL.area('ice', x, y, 24); AU.play('ice'); } if (el === 'elec') { EL.shock(cx, cy, 2, true); AU.play('zap'); } for (const o of G.ents) if (o !== e && o.hittable && dist(o, e) < 34) { if (el === 'elec') EL.zap(x, y - 4, o.x, o.y - 4); hitEnemy(o, 1.5, angTo(e, o), { el, noImpact: true, pierce: true, kb: .6 }); } }
   if (e.d.split) for (const s of [-1, 1]) { const m = new Enemy(e.d.split, x, y, 0); m.appear = 0; m.aware = true; m.kx = s * 130; m.ky = rnd(-60, 60); m.d = Object.assign({}, m.d, { spr: e.d.spr, c: e.d.c }); if (boxHit(x, y, 5, 'e')) { const q = G.nearGround(x, y); m.x = q[0]; m.y = q[1]; } G.ents.push(m); }
-  if (!e.d.small) { const [a, b] = G.nearGround(x, y); dropLoot(a, b, 1 + Math.min(.8, G.kstreak * .08 + D.sm * .12)); }
+  if (!e.d.small) { const [a, b] = G.nearGround(x, y); dropLoot(a, b, 1 + Math.min(.8, G.kstreak * .08 + D.sm * .12)); if (e.d.el) toolDrop(a, b, .16, e.d.el); }
+}
+// Un objet élémentaire tombe : plutôt celui qui te manque
+function toolDrop(x, y, ch, el) {
+  const S = G.S; if (rnd() > ch) return false; if (!el) { let b = 0; for (const k in S.known) { const w = (1.15 - (S.dur[k] || 0) / toolMax(k)) * rnd(.5, 1); if (w > b) { b = w; el = k; } } } if (!el) return false; addDrop('tool', x, y, { el, n: Math.ceil(toolMax(el) * .4), d: 30 }); return true;
 }
 function dropLoot(x, y, k = 1) {
-  const S = G.S, r = Math.random() / k, low = G.p.hp <= S.maxHp * .5;
+  const S = G.S; toolDrop(x, y, .05 * k); const r = Math.random() / k, low = G.p.hp <= S.maxHp * .5;
   if (r < (low ? .3 : .12)) addDrop('heart', x, y);
   else if (r < (low ? .3 : .12) + (S.bombs < S.maxBombs ? .1 : 0)) addDrop('bomb', x, y);
   else if (r < .72) { const n = rnd() < .3 ? 3 : 1 + (rnd(2) | 0); for (let i = 0; i < n; i++) addDrop('gem', x, y); if (rnd() < .08 + (S.done || 0) * .03) addDrop('gem5', x, y); }
@@ -414,4 +425,4 @@ function updDrop(d, dt) {
   if (d.t > .35) { if (D < (G.clear && !G.room.inf ? 200 : 46)) { const a = angTo(d, p), s = Math.min(D, (G.clear && !G.room.inf ? 190 : 150) * dt); d.x += Math.cos(a) * s; d.y += Math.sin(a) * s; } if (D < 11 && !(p.glide > 0)) { d.gone = true; collect(d.k, d); } }
   if (d.t > d.d) d.gone = true;
 }
-function drawDrop(g, d) { if (d.d - d.t < 2.5 && (d.t * 12 | 0) % 2) return; shadow(g, d.x, d.y + 4, 7); const w = d.k.startsWith('gem') ? Math.max(.25, Math.abs(Math.cos(d.t * 4))) : 1; spr(g, SPR[d.k], d.x, d.y + 4 - d.z - Math.abs(Math.sin(d.t * 3)) * 2, { sx: w }); if ((d.t * 3 % 2) < .12) { g.fillStyle = '#fff'; g.fillRect(d.x - 2, d.y - 5, 5, 1); g.fillRect(d.x, d.y - 7, 1, 5); } }
+function drawDrop(g, d) { if (d.d - d.t < 2.5 && (d.t * 12 | 0) % 2) return; shadow(g, d.x, d.y + 4, 7); const w = d.k.startsWith('gem') ? Math.max(.25, Math.abs(Math.cos(d.t * 4))) : 1; spr(g, d.k === 'tool' ? SPR['i_' + d.el] : SPR[d.k], d.x, d.y + 4 - d.z - Math.abs(Math.sin(d.t * 3)) * 2, { sx: w }); if ((d.t * 3 % 2) < .12) { g.fillStyle = '#fff'; g.fillRect(d.x - 2, d.y - 5, 5, 1); g.fillRect(d.x, d.y - 7, 1, 5); } }

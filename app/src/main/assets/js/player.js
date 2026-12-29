@@ -26,25 +26,34 @@ const IN = {
 // Puissance : la lame, plus un demi-point par éclat retrouvé
 const atk = () => G.S.sword + G.S.done * .5;
 const SWC = [['#fff', '#fff'], ['#ffffff', '#a8c8ff'], ['#e0ffff', '#46d8e8'], ['#fffbd0', '#ffb02c']];
+// Objets élémentaires : de vraies choses, qui s'usent puis cassent
+const TOOL = { fire: ['Bougie', 26, 'Ta bougie est fondue'], water: ['Gourde', 22, 'Ta gourde est percée'], ice: ['Boule à neige', 16, 'Ta boule à neige éclate'], elec: ['Éclair en bocal', 18, 'Ton bocal vole en éclats'], wind: ['Éventail', 22, 'Ton éventail se déchire'] };
+const toolMax = k => Math.round(TOOL[k][1] * (1 + .2 * (G.S.tier || 0)));
+function giveTool(k, n) { const S = G.S; S.items[k] = 1; S.known[k] = 1; S.dur[k] = Math.min(toolMax(k), (S.dur[k] || 0) + (n || toolMax(k))); }
+function wearTool(k) {
+  const S = G.S, p = G.p, m = toolMax(k); S.dur[k]--; G.durT = 1; G.durK = k; if (S.dur[k] === Math.round(m * .25)) { FX.num(p.x, p.y - 24, TOOL[k][0] + ' presque usé' + (k === 'ice' || k === 'fire' || k === 'water' ? 'e' : ''), '#ff8a3c'); AU.play('warn'); } if (S.dur[k] > 0) return;
+  S.dur[k] = 0; delete S.items[k]; G.banner = { s: TOOL[k][2], t: 0, d: 2.4, sub: "Coffres, monstres et boutiques en ont d'autres", c: EC[k][0] }; FX.burst(p.x, p.y - 12, 26, EC[k], { sp: 190, up: 150, s: 3 }); FX.ring(p.x, p.y - 4, 46, EC[k][0], .4, 8); FX.shake(.5); FX.freeze(.08); FX.star(p.x, p.y - 12, 26, EC[k][0]); AU.play('shatter'); AU.play('pot'); Native.vib(60, 220);
+}
 const CD = { bomb: .5, fire: 1.4, water: 1.2, ice: 1.9, elec: 1.6, wind: 1 };
 class Player {
   constructor(x, y, hp) { this.x = x; this.y = y; this.hp = hp; this.face = Math.PI / 2; this.dir = 'D'; this.flip = false; this.kx = this.ky = 0; this.vx = this.vy = 0; this.inv = 0; this.dash = 0; this.dashCd = 0; this.sw = null; this.swCd = 0; this.comb = 0; this.combT = 0; this.w = 0; this.sx = this.sy = 1; this.vsx = this.vsy = 0; this.moving = false; this.cd = {}; this.scarf = []; for (let i = 0; i < 9; i++) this.scarf.push({ x, y }); this.flash = 0; this.after = null; this.side = 1; this.buf = 0; this.inf = null; this.glide = 0; this.z = 0; this.crit = 0; this.lift = 0; this.wet = 0; this.cold = 0; this.lean = 0; this.safe = [x, y]; }
   warp(x, y) { const dx = x - this.x, dy = y - this.y; this.x = x; this.y = y; for (const s of this.scarf) { s.x += dx; s.y += dy; } this.safe = [x, y]; }
   setFace(a) { this.face = a; const c = Math.cos(a), s = Math.sin(a); if (Math.abs(c) > Math.abs(s) * .9) { this.dir = 'S'; this.flip = c < 0; } else { this.dir = s > 0 ? 'D' : 'U'; this.flip = false; } }
-  target(range) { let b = null, bd = 1e9; for (const e of G.ents) if (e.hittable && !e.d.invuln) { const d = dist(e, this) - e.r * .75; if (d < range && d < bd) { bd = d; b = e; } } return b; }
+  target(range) { let b = null, bd = 1e9; for (const e of G.ents) if (e.hittable && !e.d.invuln && !e.d.peace && !(e.type === 'mimic' && (e.st === 'hide' || !e.woke) && this.buf <= 0)) { const d = dist(e, this) - e.r * .75; if (d < range && d < bd) { bd = d; b = e; } } return b; }
   update(dt) {
     this.inv = Math.max(0, this.inv - dt); this.dashCd -= dt; this.swCd -= dt; this.combT -= dt; this.flash -= dt; this.buf -= dt; this.crit -= dt; this.lift -= dt; this.cold -= dt; this.wet = Math.max(0, this.wet - dt);
-    if (this.inf && (this.inf.t -= dt) <= 0) this.inf = null;
+    if (this.inf && (this.inf.t -= dt) <= 0) this.inf = null; if (this.held && (this.held.t -= dt) <= 0) this.held = null;
     for (const k in this.cd) this.cd[k] = Math.max(0, this.cd[k] - dt);
     this.vsx += ((1 - this.sx) * 420 - this.vsx * 19) * dt; this.vsy += ((1 - this.sy) * 420 - this.vsy * 19) * dt; this.sx = clamp(this.sx + this.vsx * dt, .5, 1.7); this.sy = clamp(this.sy + this.vsy * dt, .5, 1.7);
-    let [ix, iy] = IN.axis(); this.moving = !!(ix || iy); this.lean = lerp(this.lean, ix * .09, 1 - Math.exp(-dt * 10));
+    if (!MOB.player(this, dt)) { this.moving = false; return; }
+    let [ix, iy] = IN.axis(); if (this.conf > 0) { ix = -ix; iy = -iy; } this.moving = !!(ix || iy); this.lean = lerp(this.lean, ix * .09, 1 - Math.exp(-dt * 10));
     if (IN.tap) { IN.tap = false; this.buf = .18; }
     if (this.glide > 0) { IN.dash = null; this.updGlide(dt, ix, iy); return; }
     if (IN.dash !== null) { const a = IN.dash; IN.dash = null; if (G.S.items.glider && (this.lift > 0 || this.nearHeat())) { this.startGlide(a); return; } if (this.dashCd <= 0) this.startDash(a); }
     if (this.dash > 0) {
       this.dash -= dt; const hit = moveBox(this, Math.cos(this.dashA) * 330 * dt, Math.sin(this.dashA) * 330 * dt, 5, 'p');
       this.gT = (this.gT || 0) - dt; if (this.gT <= 0) { this.gT = .024; FX.ghost(this.spr(), this.x, this.y + 6, { flip: this.flip, sx: this.sx, sy: this.sy }, this.inf ? EC[this.inf.el][0] : '#5cd0f0'); }
-      if (G.S.sword) for (const e of G.ents) if (e.hittable && !e.d.invuln && !this.dHit.has(e) && dist(e, this) < e.r + 11) { this.dHit.add(e); this.after = { a: this.dashA, t: 0 }; hitEnemy(e, atk() * 2 * this.bonus(), this.dashA, { dash: true, el: this.inf && this.inf.el, pw: .6 }); }
+      if (G.S.sword && !(this.poly > 0)) for (const e of G.ents) if (e.hittable && !e.d.invuln && !e.d.peace && !this.dHit.has(e) && dist(e, this) < e.r + 11) { this.dHit.add(e); this.after = { a: this.dashA, t: 0 }; hitEnemy(e, atk() * 2 * this.bonus(), this.dashA, { dash: true, el: this.inf && this.inf.el, pw: .6 }); }
       if (G.S.sword) this.cutAround(14, null);
       if (hit && this.dash > .02 && !this.dHit.size) { this.dash = .02; }
       if (this.dash <= 0) { this.inv = Math.max(this.inv, .16); this.sx = 1.3; this.sy = .75; const c = this.cell(); if (G.tile(...c) === ICE) { this.vx = Math.cos(this.dashA) * 170; this.vy = Math.sin(this.dashA) * 170; } } this.ground(); return;
@@ -57,7 +66,7 @@ class Player {
     if (this.after && (this.after.t += dt) > .2) this.after = null; this.ground();
     // Épée
     if (this.sw) this.updSwing(dt);
-    else if (G.S.sword && this.swCd <= 0) {
+    else if (G.S.sword && this.swCd <= 0 && !(this.poly > 0)) {
       const t = this.target(21);
       if (t) this.swing(angTo(this, t)); else if (this.buf > 0) { this.buf = 0; this.swing(this.face); }
       else if (this.moving) { const cx = Math.floor((this.x + Math.cos(this.face) * 12) / T), cy = Math.floor((this.y + Math.sin(this.face) * 12) / T), v = G.tile(cx, cy); if (v === BUSH || v === POT || v === CRATE) this.swing(Math.atan2(cy * T + 8 - this.y, cx * T + 8 - this.x)); }
@@ -68,12 +77,12 @@ class Player {
   nearHeat() { const [x, y] = this.cell(); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (EL.hot(x + a, y + b)) return true; return false; }
   // Le sol se dérobe (glace fondue) : retour au dernier appui sûr
   ground() { const v = G.tile(...this.cell()); if (v === WATER || v === LAVA) { splash(this.x, this.y, 16); const [x, y] = this.safe; hurtPlayer(1, angTo(this, { x, y }), { el: v === LAVA ? 'fire' : 'water' }); this.warp(x, y); this.vx = this.vy = this.kx = this.ky = 0; this.inv = Math.max(this.inv, 1); } else if (v !== ICE && v !== OBSI && !boxHit(this.x, this.y, 5, 'p')) this.safe = [this.x, this.y]; }
-  startDash(a) { this.dash = .17; this.dashA = a; this.dashCd = .46; this.dHit = new Set(); this.pd = false; this.sw = null; this.setFace(a); this.sx = Math.abs(Math.cos(a)) > .7 ? 1.45 : .7; this.sy = Math.abs(Math.cos(a)) > .7 ? .72 : 1.4; FX.smoke(this.x, this.y + 5, 7, undefined, 40, 5); FX.kx -= Math.cos(a) * 2; FX.ky -= Math.sin(a) * 2; AU.play('dash'); Native.vib(8, 70); G.tutDash = true; }
+  startDash(a) { if (this.conf > 0) a += Math.PI; if (this.poly > 0) { FX.num(this.x, this.y - 16, 'COT !', '#fff'); FX.burst(this.x, this.y - 4, 7, ['#fff', '#e8e8f0'], { sp: 60, d: .9 }); } const L = this.leech; if (L) { L.shk2 = (L.shk2 || 0) + 1; L.sx = 1.5; if (L.shk2 >= 2) { L.ride = 0; this.leech = null; L.st = 'idle'; L.tm = 1.5; L.stun = 1; L.kx = -Math.cos(a) * 260; L.ky = -Math.sin(a) * 260; L.lau = .4; L.vz = 120; FX.num(this.x, this.y - 22, 'PLOP !', '#ff8ad0', 2); AU.play('pop'); } } this.dash = .17; this.dashA = a; this.dashCd = .46; this.dHit = new Set(); this.pd = false; this.sw = null; this.setFace(a); this.sx = Math.abs(Math.cos(a)) > .7 ? 1.45 : .7; this.sy = Math.abs(Math.cos(a)) > .7 ? .72 : 1.4; FX.smoke(this.x, this.y + 5, 7, undefined, 40, 5); FX.kx -= Math.cos(a) * 2; FX.ky -= Math.sin(a) * 2; AU.play('dash'); Native.vib(8, 70); G.tutDash = true; }
   // Paravoile au sol : la chaleur ou une rafale te soulève
-  startGlide(a) { this.glide = 1.5; this.glT = 0; this.sw = null; this.dash = 0; this.dashCd = .5; this.setFace(a); this.vx = Math.cos(a) * 150; this.vy = Math.sin(a) * 150; this.inv = .5; this.sx = .7; this.sy = 1.5; FX.ring(this.x, this.y + 4, 30, '#fff', .3, 5); FX.smoke(this.x, this.y + 5, 12, undefined, 60, 6); FX.shake(.2); AU.play('glide'); Native.vib(30, 140); }
+  startGlide(a) { this.glide = 1.2; this.glT = 0; this.heat = 0; this.sw = null; this.dash = 0; this.dashCd = .5; this.setFace(a); this.vx = Math.cos(a) * 150; this.vy = Math.sin(a) * 150; this.inv = .5; this.sx = .7; this.sy = 1.5; FX.ring(this.x, this.y + 4, 30, '#fff', .3, 5); FX.smoke(this.x, this.y + 5, 12, undefined, 60, 6); FX.shake(.2); AU.play('glide'); Native.vib(30, 140); }
   updGlide(dt, ix, iy) {
     this.glT += dt; const k = 1 - Math.exp(-dt * 2.6), a = Math.atan2(iy, ix); if (this.moving) { this.vx = lerp(this.vx, Math.cos(a) * 135, k); this.vy = lerp(this.vy, Math.sin(a) * 135, k); this.setFace(Math.atan2(this.vy, this.vx)); }
-    if (this.nearHeat()) { this.glide = Math.max(this.glide, 1.3); if (rnd() < dt * 30) FX.part({ x: this.x + rnd(-8, 8), y: this.y + 4, vy: -90, d: .4, c: '#fff', s: 1 }); }
+    if (this.nearHeat() && this.heat < 1) { this.heat += dt; this.glide = Math.max(this.glide, .9); if (rnd() < dt * 30) FX.part({ x: this.x + rnd(-8, 8), y: this.y + 4, vy: -90, d: .4, c: '#fff', s: 1 }); }
     this.z = lerp(this.z, this.glide > .35 ? 24 : 9, 1 - Math.exp(-dt * 5)); const h = moveBox(this, this.vx * dt, this.vy * dt, 4, 'g'); if (h & 1) this.vx *= -.3; if (h & 2) this.vy *= -.3; this.glide -= dt;
     if (rnd() < dt * 16) FX.part({ k: 'line', x: this.x + rnd(-14, 14), y: this.y - this.z + rnd(-12, 6), vx: -this.vx * .5, vy: -this.vy * .5, d: .25, c: '#fff', drag: 1 });
     if (this.glide <= 0) { if (boxHit(this.x, this.y, 5, 'p') || G.tile(...this.cell()) === STAIRS) { if (this.glT < 4.5) { this.glide = .12; return; } const [x, y] = G.nearGround(this.x, this.y); this.x = x; this.y = y; } this.land(1); }
@@ -95,7 +104,7 @@ class Player {
       // Bombes et tonneaux volent, les tirs repartent
       for (const q of G.projs) if ((q.k === 'bomb' || q.k === 'barrel') && !s.hit.has(q) && this.inArc(q.x, q.y, 5)) { s.hit.add(q); q.vx = Math.cos(s.a) * 330; q.vy = Math.sin(s.a) * 330; q.kick = true; q.t = Math.min(q.t, .3); FX.freeze(.05); FX.star(q.x, q.y, 18, '#ffd24a'); AU.play('clang'); }
       for (const q of G.projs) if (!q.friend && !s.hit.has(q) && !['rock', 'fire', 'bomb'].includes(q.k) && this.inArc(q.x, q.y, 3)) { s.hit.add(q); const sp = Math.hypot(q.vx, q.vy) * 2; q.friend = true; q.dmg = 1 + atk(); q.big = true; q.a = s.a; q.vx = Math.cos(s.a) * sp; q.vy = Math.sin(s.a) * sp; q.t = 0; FX.star(q.x, q.y, 18, '#46d8e8'); FX.freeze(.06); FX.sparks(q.x, q.y, s.a, 8); if (!s.rv) { s.rv = true; FX.num(q.x, q.y - 8, 'RENVOI', '#46d8e8'); } AU.play('clang'); Native.vib(18, 160); }
-      if (!s.cut && s.t > s.d * .3) { s.cut = true; this.cutAround(s.R - 5, s); }
+      PUZ.blow(this, s); if (!s.cut && s.t > s.d * .3) { s.cut = true; this.cutAround(s.R - 5, s); }
     }
     if (s.t >= s.d) this.sw = null;
   }
@@ -114,20 +123,23 @@ class Player {
     if (n) { FX.freeze(.03); FX.shake(.1); }
   }
   use(k) {
-    const S = G.S; if ((this.cd[k] || 0) > 0 || this.dash > 0 || this.glide > 0) return false; const t = this.target(135), a = t ? angTo(this, t) : this.face; if (t) this.setFace(a); const X = this.x + Math.cos(a) * 10, Y = this.y - 2 + Math.sin(a) * 10, D = atk() || 1;
+    if (this.poly > 0) { FX.num(this.x, this.y - 18, 'Cot cot ?', '#ff8ad0'); AU.play('no'); return false; } if (this.stuck) return false;
+    const S = G.S; if ((this.cd[k] || 0) > 0 || this.dash > 0 || this.glide > 0) return false; const t = this.target(135) || (k !== 'bomb' && PUZ.aim(k)), a = t ? angTo(this, t) : this.face; if (t) this.setFace(a); const X = this.x + Math.cos(a) * 10, Y = this.y - 2 + Math.sin(a) * 10; let D = atk() || 1;
     if (k === 'bomb') { if (S.bombs <= 0) { AU.play('no'); return false; } S.bombs--; shoot(this.x, this.y - 2, this.face, 80, 'bomb', 0, { friend: true, d: 9 }); AU.play('jump'); this.cd.bomb = CD.bomb; return true; }
-    this.cd[k] = CD[k]; this.infuse(k); const o = r => ({ friend: true, r, hit: new Set(), dist: 0 });
+    if (!S.items[k]) { G.nope('Plus de ' + TOOL[k][0].toLowerCase()); return false; } const last = S.dur[k] <= 1;
+    this.cd[k] = CD[k]; this.infuse(k); if (last) D *= 2; const o = r => ({ friend: true, r: r * (last ? 1.6 : 1), hit: new Set(), dist: 0 });
     if (k === 'fire') { for (const w of [-.32, 0, .32]) shoot(X, Y, a + w, 150, 'flame', D * .8, Object.assign(o(8), { d: .52 })); AU.play('fire'); FX.shake(.18, a); }
     if (k === 'water') { shoot(X, Y, a, 175, 'wave', D * .6, Object.assign(o(14), { d: .8 })); AU.play('wave'); this.kx -= Math.cos(a) * 70; this.ky -= Math.sin(a) * 70; }
     if (k === 'ice') { shoot(X, Y, a, 190, 'frost', D * .8, Object.assign(o(13), { d: .62 })); AU.play('ice'); FX.shake(.15, a); }
     if (k === 'wind') { shoot(X, Y, a, 250, 'gust', D * .5, Object.assign(o(18), { d: .6 })); AU.play('gust'); this.lift = 1.1; FX.shake(.12, a); if (S.items.glider && !S.f.gl) { S.f.gl = 1; G.banner = { s: 'Paravoile', t: 0, d: 3, sub: 'Rafale puis ruée : tu décolles' }; } }
     if (k === 'elec') this.chain(a, D);
-    FX.ring(this.x, this.y - 2, 20, EC[k][0], .25, 4); FX.sparks(X, Y, a, 8, EC[k], 180); this.sx = .75; this.sy = 1.3; Native.vib(16, 120); return true;
+    FX.ring(this.x, this.y - 2, 20, EC[k][0], .25, 4); FX.sparks(X, Y, a, 8, EC[k], 180); this.sx = .75; this.sy = 1.3; Native.vib(16, 120); this.held = { k, t: .5, a }; wearTool(k); return true;
   }
   // Éclair en chaîne, qui cherche le métal et l'eau
   chain(a, D) {
     AU.play('zap'); FX.flash('#fff8b0', .35); FX.shake(.3, a); FX.freeze(.03); let from = { x: this.x, y: this.y - 6 }; const seen = new Set();
     for (let i = 0; i < 5; i++) { let b = null, bd = i ? 78 : 125; for (const e of G.ents) if (e.hittable && !e.d.invuln && !seen.has(e)) { const d = dist(e, from); if (d < bd && (i || Math.abs(angDiff(angTo(from, e), a)) < 1)) { bd = d; b = e; } } if (!b) break; seen.add(b); EL.zap(from.x, from.y, b.x, b.y - 5, '#fff27a', .26, 3); hitEnemy(b, D * (1.2 - i * .12), angTo(from, b), { el: 'elec', noImpact: true, pierce: true, kb: .4 }); EL.shock(Math.floor(b.x / T), Math.floor((b.y + 4) / T), D * .7, true); from = { x: b.x, y: b.y - 5 }; }
+    const pm = !seen.size && PUZ.aim('elec'); if (pm && Math.abs(angDiff(angTo(this, pm), a)) < .5) { EL.zap(from.x, from.y, pm.x, pm.y - 4, '#fff27a', .3, 4); PUZ.hit(pm, pm.z, 'elec'); return; }
     if (!seen.size) { let X = from.x, Y = from.y; for (let i = 0; i < 14; i++) { X += Math.cos(a) * 8; Y += Math.sin(a) * 8; const cx = Math.floor(X / T), cy = Math.floor(Y / T), v = G.tile(cx, cy); if (EL.conductive(cx, cy)) { EL.shock(cx, cy, D, true); break; } if (v === TALL || v === BUSH || v === BURN || v === BARREL) { EL.ignite(cx, cy); break; } if (blocked(X, Y, 'f')) break; } EL.zap(from.x, from.y, X, Y, '#fff27a', .24, 3); FX.sparks(X, Y, a, 8, EC.elec); }
   }
   spr() { const f = this.glide > 0 ? 1 : this.moving ? [0, 1, 0, 2][(this.w | 0) % 4] : 0; return SPR['hero' + this.dir + f]; }
@@ -137,8 +149,9 @@ class Player {
   }
   drawScarf(g) { this.scarf.forEach((q, i) => { g.fillStyle = INK ? INK[1] : '#1a1226'; g.fillRect(Math.round(q.x * 2) / 2 - 2, Math.round(q.y * 2) / 2 - 2, 4, 4); }); this.scarf.forEach((q, i) => { g.fillStyle = INK ? INK[0] : i % 3 === 2 ? '#b0203c' : '#f0405a'; g.fillRect(Math.round(q.x * 2) / 2 - 1, Math.round(q.y * 2) / 2 - 1, 2, 2); }); }
   draw(g, mask) {
+    if (this.stuck) return; if (this.poly > 0 && !mask) { shadow(g, this.x, this.y + 6, 12); const b = this.moving || this.dash > 0 ? Math.abs(Math.sin(FX.now * 16)) * 4 : 0; spr(g, SPR.cocotte, this.x, this.y + 6 - b, { flip: Math.cos(this.face) < 0, sx: this.sx, sy: this.sy, alpha: this.poly < 1 && (FX.now * 16 | 0) % 2 ? .4 : 1 }); rc(g, '#f0405a', this.x - 4, this.y - b, 8, 2); return; }
     const y = this.y + 6 - this.z, back = this.dir !== 'U';
-    if (!mask) shadow(g, this.x, this.y + 6, 13 - Math.min(5, this.z / 6));
+    if (!mask && !this.noSh) shadow(g, this.x, this.y + 6, 13 - Math.min(5, this.z / 6));
     if (back) this.drawScarf(g);
     if (this.sw && this.dir === 'U') this.drawSword(g);
     const blink = this.inv > 0 && this.dash <= 0 && this.glide <= 0 && !mask && (FX.now * 22 | 0) % 2, bob = this.moving && (this.w | 0) % 2 ? 1.5 : 0;
@@ -147,6 +160,7 @@ class Player {
     if (this.glide > 0) { const k = easeBack(Math.min(1, this.glT * 5)); spr(g, SPR.glider, this.x, y - 11, { sx: 1.5 * k, sy: 1.3 * k, rot: this.vx * .0016 }); }
     if (this.sw && this.dir !== 'U') this.drawSword(g);
     if (!mask) this.drawSlash(g);
+    if (!mask && this.held) { const h = this.held, k = Math.min(1, h.t * 5); spr(g, SPR['i_' + h.k], this.x + Math.cos(h.a) * 11, this.y - 3 - this.z + Math.sin(h.a) * 9, { mid: true, sx: k * 1.1, sy: k * 1.1, rot: Math.sin(h.t * 30) * .25 }); }
     if (!mask && this.inf && rnd() < .3) { const c = EC[this.inf.el]; FX.part({ x: this.x + rnd(-7, 7), y: this.y + rnd(-8, 5), vy: -24, d: .4, c: pick(c), s: 1 }); }
   }
   drawSword(g) { const a = this.swAng(), s = [SPR.sword, SPR.sword, SPR.sword2, SPR.sword3][G.S.sword], c = INK ? inkOf(s, INK) : this.inf && (FX.now * 24 | 0) % 2 ? whiteOf(s, EC[this.inf.el][0]) : s; g.save(); g.translate(Math.round(this.x + Math.cos(a) * 5), Math.round(this.y - 2 + Math.sin(a) * 5)); g.rotate(a); g.scale(1.15, 1.15); g.drawImage(c, 0, -4); g.restore(); if (this.inf && !INK) FX.part({ x: this.x + Math.cos(a) * 24, y: this.y - 2 + Math.sin(a) * 24, vx: rnd(-20, 20), vy: rnd(-30, 10), d: .3, c: pick(EC[this.inf.el]), s: 2 }); }

@@ -1,10 +1,10 @@
 'use strict';
 // Types de cases
 const FLOOR = 0, SOLID = 1, WATER = 2, BUSH = 3, ROCK2 = 4, PATH = 5, STAIRS = 6, POT = 7, CRACK = 8, WALL = 9, LAVA = 10, BLOCK = 11, TALL = 13, FLOWER = 14, BRIDGE = 15, BURN = 16, STUMP = 17, CRATE = 18, BARREL = 19;
-const OPEN = 20, LOCKED = 21, BOSSD = 22, SHUT = 23, GATE = 24, ICE = 25, ASH = 26, METAL = 27, FIREPIT = 28, OBSI = 29, TPAD = 30, TOWER = 31;
+const OPEN = 20, LOCKED = 21, BOSSD = 22, SHUT = 23, GATE = 24, ICE = 25, ASH = 26, METAL = 27, FIREPIT = 28, OBSI = 29, TPAD = 30, TOWER = 31, THING = 32; // THING : case occupée par un mécanisme
 const WALKABLE = new Set([FLOOR, PATH, STAIRS, TALL, FLOWER, BRIDGE, OPEN, ICE, ASH, OBSI, TPAD, STUMP]);
 const MOBWALK = new Set([FLOOR, PATH, TALL, FLOWER, BRIDGE, ICE, ASH, OBSI, TPAD, STUMP]);
-const FLYOVER = new Set([WATER, LAVA, BUSH, ROCK2, POT, BLOCK, BURN, CRATE, BARREL, METAL, FIREPIT]);
+const FLYOVER = new Set([WATER, LAVA, BUSH, ROCK2, POT, BLOCK, BURN, CRATE, BARREL, METAL, FIREPIT, THING]);
 const BREAKABLE = new Set([BUSH, POT, CRATE, BARREL, TALL]);
 const DIRS = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
 const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
@@ -25,15 +25,57 @@ const BIOME_ENEMIES = {
   meadow: ['slime', 'slime', 'spit', 'bat', 'gob'], forest: ['gob', 'spit', 'slime', 'slimeE', 'gob'], autumn: ['gob', 'slime', 'bat', 'spit', 'skel'], taiga: ['gob', 'slimeI', 'spit', 'bat', 'gob'], snow: ['slimeI', 'knight', 'wizI', 'slimeI', 'skel'],
   savanna: ['gob', 'worm', 'slimeF', 'spit', 'gob'], desert: ['worm', 'slimeF', 'spit', 'gob', 'worm'], swamp: ['slime', 'spit', 'slimeE', 'wizE', 'bat'], mount: ['gob', 'slimeE', 'knight', 'bat', 'wizE'], grave: ['skel', 'skel', 'bat', 'wiz', 'skel'], dead: ['knight', 'wizF', 'skel', 'slimeF', 'slimeK'],
 };
+// Où l'on croise qui
+const ODD = {
+  meadow: ['chap', 'cocotte', 'mimic', 'toro', 'carap'], forest: ['spore', 'chap', 'totem', 'boumbo', 'sangsue'], autumn: ['toro', 'chef', 'spore', 'cocotte', 'chap'], taiga: ['toro', 'glouton', 'totem', 'mimic'], snow: ['bouh', 'glouton', 'carap', 'reflet'],
+  savanna: ['toro', 'chap', 'boumbo', 'totem', 'cocotte'], desert: ['boumbo', 'mimic', 'main', 'carap'], swamp: ['sangsue', 'sorc', 'spore', 'glouton'], mount: ['boumbo', 'toro', 'main', 'chef'], grave: ['fosso', 'bouh', 'main', 'reflet'], dead: ['reflet', 'sorc', 'fosso', 'chef', 'main'],
+};
+const ODDDUN = [['boumbo', 'mimic', 'carap', 'totem'], ['bouh', 'glouton', 'mimic', 'sangsue', 'boumbo'], ['reflet', 'chef', 'main', 'fosso', 'totem'], ['reflet', 'sorc', 'main', 'fosso', 'chef', 'glouton']];
+const ODDEASY = ['cocotte', 'chap', 'boumbo', 'carap', 'totem', 'sangsue'];
 const sstep = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const spread = v => clamp((v - .5) * 1.75 + .5, 0, 1);
 
 const RG = 48;                // une région : 48 x 48 cases, générée à la demande
 const D4 = [-RG, 1, RG, -1];
-const PASS = new Uint8Array(32), PASSB = new Uint8Array(32);
+const PASS = new Uint8Array(40), PASSB = new Uint8Array(40);
 for (const v of WALKABLE) PASS[v] = PASSB[v] = 1; for (const v of BREAKABLE) PASSB[v] = 1;
 const _cost = new Float32Array(RG * RG), _prev = new Int32Array(RG * RG), _hk = new Int32Array(RG * RG * 6), _hf = new Float32Array(RG * RG * 6), _q = new Int32Array(RG * RG);
 
+// --- Structures à énigmes ------------------------------------------------------
+// Plans en texte. # mur, M métal, w eau, l lave, t herbe haute, S arbre ou mur, f fleurs, r rocher, ~ terrain d'origine.
+// Les autres signes sont des mécanismes : C coffre scellé, U socle (prête l'objet utile), Q stèle, B braséro, F flamme maudite,
+// P moulin, I glaçon, O cristal, E borne, L dalle, g herse, W puits, G géant, X épouvantail, K table, Z oeuf, A forge, D porte, 1-4 échos, a-c coffres menteurs
+const PZK = {
+  cercle: { n: 'Cercle des braises', need: ['fire'], easy: 1, say: 'Cinq soeurs dorment. Réveille-les toutes avant que la première se rendorme.', map: ['.........', '....B....', '.........', '.B.....B.', '....C....', '.........', '..B...B..', '.U.....Q.', '.........'] },
+  maudit: { n: 'Feux maudits', need: ['water'], say: "Ce qui brûle monte la garde. Ce qui coule n'a peur de rien.", map: ['.........', '.F.....F.', '...###...', '...#C#...', '.........', '.F.....F.', '.U.....Q.', '.........', '.........'] },
+  glacon: { n: 'Dormeur de glace', need: ['fire'], easy: 1, say: "Il dort debout depuis cent hivers. Es-tu sûr de vouloir l'éveiller ?", map: ['.........', '.r.....r.', '.........', '....I....', '.........', '.U.....Q.', '.........'] },
+  ile: { n: 'Île sans pont', need: ['ice'], say: 'Marche là où nagent les poissons.', map: ['wwwwwwwww', 'wwwwwwwww', 'www...www', 'www.C.www', 'www...www', 'wwwwwwwww', 'wwwwwwwww', '.U.....Q.', '.........'] },
+  volcan: { n: 'Île de lave', need: ['water'], say: 'La colère du sol se calme quand on lui donne à boire.', map: ['lllllllll', 'lllllllll', 'lll...lll', 'lll.C.lll', 'lll...lll', 'lllllllll', 'lllllllll', '.U.....Q.', '.........'] },
+  circuit: { n: 'Machine des anciens', need: ['water', 'elec'], say: "Il me manque une gorgée d'eau pour que l'éclair me traverse.", map: ['....C....', '....O....', '....M....', '....M....', '.........', '.........', '....M....', '....E....', '.U.....Q.', '.........', '.........'] },
+  moulins: { n: 'Moulins muets', need: ['wind'], say: "Trois ailes, un seul souffle. Aucune ne doit s'arrêter avant les autres.", map: ['.........', '....C....', '.P.....P.', '.........', '.........', '....P....', '.........', '.U.....Q.', '.........'] },
+  echo: { n: 'Pierres qui chantent', need: [], easy: 1, say: 'Écoute, puis répète. Du bout du corps, dans le même ordre.', map: ['.........', '....1....', '.........', '.4..C..2.', '.........', '....3....', '.........', '.......Q.', '.........'] },
+  epouvantail: { n: 'Épouvantail', need: ['fire'], easy: 1, say: "Il te regarde. Il t'a toujours regardé. Il a horreur du feu.", map: ['.ttttttt.', 'ttttttttt', 'ttttttttt', 'ttttXtttt', 'ttttttttt', 'ttttttttt', '.tt...tt.', '.U.....Q.', '.........'] },
+  puits: { n: 'Puits assoiffé', need: ['water'], easy: 1, say: 'Même les puits ont soif. Trois gorgées, et je te rends ce que je garde.', map: ['.........', '..f...f..', '....W....', '..f...f..', '.U.....Q.', '.........', '.........'] },
+  geant: { n: 'Géant enrhumé', need: ['wind'], say: "Il a avalé un trésor. Surtout, ne lui souffle pas dans le nez.", map: ['.........', '...YGY...', '.........', '.........', '.........', '.U.....Q.', '.........'] },
+  docteur: { n: "Table du docteur", need: ['elec'], say: "Le docteur n'a jamais fini son oeuvre. Il lui manquait une étincelle.", map: ['.r.....r.', '.........', '...YKY...', '.........', '.U.....Q.', '.........', '.........'] },
+  forge: { n: 'Forge endormie', need: ['fire', 'water'], easy: 1, say: "Rougis-la, puis noie-la. Ce qui est usé redeviendra neuf.", map: ['.........', '.##...##.', '...YAY...', '.........', '.U.....Q.', '.........', '.........'] },
+  dalle: { n: 'Dalle affamée', need: ['water', 'ice'], say: "Ton poids m'ouvre, mais tu ne peux être à deux endroits. Laisse-moi un bloc d'eau dure.", map: ['..#####..', '..#.C.#..', '..#...#..', '..##g##..', '.........', '....L....', '.........', '.U.....Q.', '.........'] },
+  oeuf: { n: 'Oeuf géant', need: ['fire'], easy: 1, say: "Il a froid. Réchauffe-le trois fois, et cours si sa mère t'entend.", map: ['.........', '..f...f..', '....Z....', '..f...f..', '.U.....Q.', '.........', '.........'] },
+  porte: { n: 'Porte sans mur', need: [], easy: 1, say: "Fais trois fois le tour de ce qui n'a pas de mur, dans le sens du soleil.", map: ['.........', '.........', '.........', '....D....', '.........', '.........', '.........', '.......Q.', '.........'] },
+  haies: { n: 'Labyrinthe', need: ['fire'], easy: 1, say: 'Les sages cherchent le chemin. Les autres ont une bougie.', map: ['SSSSSSSSSSS', 'S.........S', 'S.SSSSSSS.S', 'S.S.....S.S', 'S.S.SSS.S.S', 'S.S.SC..S.S', 'S.S.SSSSS.S', 'S.S.......S', 'S.SSSSSSSSS', 'S.........S', 'SSSSS.SSSSS', '.U.......Q.', '...........'] },
+  menteurs: { n: 'Coffres menteurs', need: [], say: 'Trois plaques. Une seule dit vrai. Deux coffres ont des dents.', map: ['.........', '.........', '.a..b..c.', '.........', '.........', '.......Q.', '.........'] },
+  // Secrets : rien ne les annonce, un petit esprit s'y cache
+  cairn: { sec: 1, need: [], map: ['.fff.', 'f...f', 'f.r.f', 'f...f', '.f.f.'] },
+  fuyarde: { sec: 1, need: [], map: ['.....', '.....', '..5..', '.....', '.....'] },
+  tourniquet: { sec: 1, need: ['wind'], map: ['.f.', '.6.', '...'] },
+  lumignon: { sec: 1, need: ['fire'], map: ['...', '.7.', '...'] },
+  mare: { sec: 1, need: ['ice'], map: ['~rrr~', 'rwwwr', 'rw9wr', 'rwwwr', '~r.r~'] },
+  boulon: { sec: 1, need: ['elec'], map: ['f.f', '.8.', 'f.f'] },
+};
+const PZT = { '.': FLOOR, '#': WALL, M: METAL, E: METAL, '8': METAL, w: WATER, l: LAVA, t: TALL, f: FLOWER, r: ROCK2, L: FLOOR, '5': FLOOR, '9': WATER };
+function stampPuz(p, t, I, woody) {
+  const Z = PZK[p.kind], hw = p.hw; p.m = []; Z.map.forEach((row, j) => { for (let i = 0; i < row.length; i++) { let ch = row[p.flip && p.kind !== 'menteurs' ? row.length - 1 - i : i]; const x = p.x + i - hw, y = p.y + j - p.r; if (ch === '~') continue; if (ch === 'S') { t[I(x, y)] = woody ? SOLID : WALL; continue; } if ((j === row.length || j === Z.map.length - 1) && i === hw) ch = '.'; const v = PZT[ch]; t[I(x, y)] = v === undefined ? THING : v; if (v === undefined || 'EL589'.includes(ch) || (ch === 'r' && p.kind === 'cairn')) p.m.push([ch, i - hw, j - p.r]); } });
+}
 class World {
   constructor(seed, ng = 0) {
     this.seed = seed; this.ng = ng; this.sd = seed % 100000; this.regs = new Map(); this.last = null; this.dun = {}; this.side = {}; this.c = { e: 0, t: 0, h: 0, k: 0 }; this.w = new Float32Array(BK.length); this.b1 = 0; this.b2 = 0; this.mix = 0;
@@ -112,7 +154,8 @@ class World {
       const x = R.n(); if (x < .13) want.push({ type: 'shop', tier: Math.min(2, Math.floor(dg * 2.4)) }); else if (x < .27) want.push({ type: 'fairy' }); else if (x < .36) want.push({ type: 'hint' }); else if (x < .42 && far > 3) want.push({ type: 'heart', hidden: R.chance(.5) ? 'bomb' : null });
       if (R.chance(.3)) want.push({ type: 'gems', hidden: R.chance(.6) ? 'bomb' : 'burn' }); if (!want.length) want.push({ type: 'camp' });
     }
-    const pois = [], front = p => p.type === 'tower' || p.type === 'camp' || p.type === 'ruin' ? [p.x, p.y + 2] : [p.x, p.y + 1];
+    const R2 = new RNG(hash(this.seed, 31, rx, ry)), nb = first ? 1 : 1 + (R2.chance(.45) ? 1 : 0), deck = R2.shuffle(Object.keys(PZK).filter(k => !PZK[k].sec && (!first || PZK[k].easy) && !(PZK[k].wood && !WOODY.has(BK[ob[24 * RG + 24]])))); const PW = deck.slice(0, nb).map(kind => ({ type: 'puz', kind })); if (R2.chance(first ? 1 : .75)) PW.push({ type: 'puz', kind: R2.pick(Object.keys(PZK).filter(k => PZK[k].sec)), sec: 1 });
+    const pois = [], front = p => p.type === 'puz' ? [p.x, p.y + p.r] : p.type === 'tower' || p.type === 'camp' || p.type === 'ruin' ? [p.x, p.y + 2] : [p.x, p.y + 1];
     for (const w of want.slice(0, 5)) {
       let best = null, bv = 1e9;
       if (w.type === 'start') best = { x: this.start.x, y: this.start.y }; else for (let i = 0; i < 70; i++) {
@@ -120,11 +163,16 @@ class World {
         let v = near < 13 ? (13 - near) * .6 : 0; if (t[k] === WATER || t[k] === LAVA) v += 1.4; if (w.hidden === 'burn' && !WOODY.has(BK[ob[k]])) v += 1; if (first && w.type === 'elem') v += Math.abs(near - 13) * .3; if (first && w.type === 'camp') v += (40 - near) * .1; if (v < bv) { bv = v; best = { x, y }; } }
       const p = Object.assign(best, w); p.id = `${rx},${ry},${pois.length}`; if (p.type === 'dungeon' && p.n > 3) this.side[p.n] = { dg, rx, ry }; pois.push(p);
     }
+    // Structures à énigmes : leur emprise est réservée, puis dessinée après les chemins
+    for (const w of PW) {
+      const Z = PZK[w.kind], m = Z.map, hh = (m.length - 1) / 2, hw = (m[0].length - 1) / 2; let best = null, bv = 1e9; for (let i = 0; i < 90; i++) { const x = R2.int(hw + 2, RG - 3 - hw), y = R2.int(hh + 2, RG - 4 - hh); let bad = false; for (const p of pois) { const g = p.type === 'puz' ? p.r + p.hw : 5; if (Math.abs(p.x - x) < hw + g + 1 && Math.abs(p.y - y) < hh + (p.type === 'puz' ? p.r : 5) + 2) bad = true; } if (bad) continue; let v = R2.n(); for (const [a, b] of [[0, 0], [-hw, 0], [hw, 0], [0, hh], [0, -hh]]) if (t[I(x + a, y + b)] === WATER || t[I(x + a, y + b)] === LAVA) v++; if (v < bv) { bv = v; best = { x, y }; } }
+      if (!best) continue; const p = Object.assign(best, w, { r: hh, hw, id: `${rx},${ry},${w.sec ? 's' : 'z'}${pois.length}`, sd: R2.int(0, 1e6), flip: R2.chance(.5) }); pois.push(p); for (let b = -hh; b <= hh; b++) for (let a = -hw; a <= hw; a++) if (Z.map[b + hh][a + hw] !== '~') { t[I(p.x + a, p.y + b)] = FLOOR; if (a || b !== hh) keep[I(p.x + a, p.y + b)] = 1; }
+    }
     // Bâtiments
     const S = (x, y, v, k) => { t[I(x, y)] = v; if (k) keep[I(x, y)] = 1; }, clear = (x, y, a0, b0, b1) => { for (let b = -b0; b <= b1; b++) for (let a = -a0; a <= a0; a++) if (x + a > 0 && y + b > 0 && x + a < RG - 1 && y + b < RG - 1 && !keep[I(x + a, y + b)]) t[I(x + a, y + b)] = FLOOR; };
     for (const p of pois) {
       const { x, y } = p;
-      if (p.type === 'start') { clear(x, y, 2, 2, 2); continue; }
+      if (p.type === 'puz') continue; if (p.type === 'start') { clear(x, y, 2, 2, 2); continue; }
       if (p.type === 'dungeon') { clear(x, y, 3, 2, 3); for (let a = -1; a <= 1; a++) { S(x + a, y - 1, WALL, 1); if (a) S(x + a, y, WALL, 1); } S(x, y, p.n === 3 ? GATE : STAIRS, 1); S(x - 2, y + 1, FIREPIT, 1); S(x + 2, y + 1, FIREPIT, 1); }
       else if (p.type === 'tower') { clear(x, y, 3, 3, 3); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) S(x + a, y + b, TPAD, 1); }
       else if (p.type === 'camp') {
@@ -158,15 +206,19 @@ class World {
     const fill = i => { let a = 0, b = 0; _q[b++] = i; seen[i] = 1; while (a < b) { const k = _q[a++], x = k % RG; for (let d = 0; d < 4; d++) { if ((d === 1 && x === RG - 1) || (d === 3 && x === 0)) continue; const n = k + D4[d]; if (n >= 0 && n < N && !seen[n] && PASSB[t[n]]) { seen[n] = 1; _q[b++] = n; } } } return b; };
     seen.fill(0); fill(I(...hub));
     for (let i = 0; i < N; i++) if (!seen[i] && PASSB[t[i]]) { const c = fill(i); let k = c >= 22, g = -1; for (let j = 0; j < c; j++) { if (keep[_q[j]]) k = true; else if (g < 0 || j < c / 2) g = _q[j]; } if (!k || g < 0) { for (let j = 0; j < c; j++) if (!keep[_q[j]]) t[_q[j]] = SOLID; } else road(hub[0], hub[1], g % RG, (g / RG) | 0, false); }
+    for (const p of pois) if (p.type === 'puz') stampPuz(p, t, I, WOODY.has(BK[ob[I(p.x, p.y)]]));
+    // Une structure a pu refermer un passage : même remède, sans toucher à la structure
+    const inP = i => pois.some(p => p.type === 'puz' && Math.abs(p.x - i % RG) <= p.hw && Math.abs(p.y - ((i / RG) | 0)) <= p.r); seen.fill(0); fill(I(...hub));
+    for (let i = 0; i < N; i++) if (!seen[i] && PASSB[t[i]] && !inP(i)) { const c = fill(i), L = []; let k = false; for (let j = 0; j < c; j++) if (!inP(_q[j])) { L.push(_q[j]); if (keep[_q[j]]) k = true; } const g = L.find(q => !keep[q]); if (g !== undefined && (k || L.length >= 22)) road(hub[0], hub[1], g % RG, (g / RG) | 0, false); else for (const q of L) if (!keep[q]) t[q] = SOLID; }
     // Monstres
     const groups = [], tier = Math.floor(Math.min(dg, 1) * 3.4 + Math.max(0, dg - 1) * 1.5) + this.ng;
     const add = (x, y, kinds, n, rad, ex = {}) => { const m = []; for (let i = 0; i < 60 && m.length < n; i++) { const a = x + R.int(-rad, rad), b = y + R.int(-rad, rad); if (a > 0 && b > 0 && a < RG - 1 && b < RG - 1 && MOBWALK.has(t[I(a, b)]) && !m.some(q => q.cx === X0 + a && q.cy === Y0 + b)) m.push({ cx: X0 + a, cy: Y0 + b, x: (X0 + a) * T + 8, y: (Y0 + b) * T + 8, type: R.pick(kinds) }); } if (m.length) groups.push(Object.assign({ id: `${rx},${ry},g${groups.length}`, x: (X0 + x) * T + 8, y: (Y0 + y) * T + 8, tier, m }, ex)); };
-    for (const p of pois) { if (p.type === 'camp') add(p.x, p.y, dg > .6 ? ['gob', 'knight', 'gob', 'wizF'] : dg > .3 ? ['gob', 'gob', 'spit', 'knight'] : ['gob', 'gob', 'slime'], first ? 3 : 4 + Math.round(Math.min(dg, 1.5) * 2), 3, { camp: p.id }); if (p.type === 'ruin') add(p.x, p.y, ['wizE', 'skel', 'slimeE', 'skel'], 3, 4, { camp: p.id }); }
-    for (let gy = 3; gy < RG - 8; gy += 14) for (let gx = 3; gx < RG - 8; gx += 14) { const x = gx + R.int(1, 10), y = gy + R.int(1, 10); if (!R.chance(.72) || pois.some(p => Math.hypot(p.x - x, p.y - y) < (p.type === 'start' ? 15 : 9))) continue; const kinds = dg < .13 ? ['slime', 'slime', 'bat'] : R.shuffle(BIOME_ENEMIES[BK[ob[I(x, y)]]]).slice(0, 2); add(x, y, kinds, 2 + Math.floor(Math.min(dg, 1.4) * 2 + R.n() * 1.8), 3); }
+    for (const p of pois) { if (p.type === 'camp') add(p.x, p.y, dg > .6 ? ['gob', 'knight', 'gob', 'wizF'] : dg > .3 ? ['gob', 'gob', 'spit', 'knight'] : ['gob', 'gob', 'slime'], first ? 2 : 3 + Math.round(Math.min(dg, 1.3) * 1.2), 3, { camp: p.id }); if (p.type === 'ruin') add(p.x, p.y, ['wizE', 'skel', 'slimeE', 'skel'], 2, 4, { camp: p.id }); }
+    for (let gy = 3; gy < RG - 8; gy += 14) for (let gx = 3; gx < RG - 8; gx += 14) { const x = gx + R.int(1, 10), y = gy + R.int(1, 10); if (!R.chance(.44) || pois.some(p => Math.hypot(p.x - x, p.y - y) < (p.type === 'start' ? 15 : 9))) continue; const kinds = dg < .13 ? ['slime', 'slime', 'bat'] : R.shuffle(BIOME_ENEMIES[BK[ob[I(x, y)]]]).slice(0, 2); const n = 1 + Math.floor(Math.min(dg, 1.2) * 1.2 + R.n() * 1.7); if (R2.chance(first ? .3 : .42)) { let L = ODD[BK[ob[I(x, y)]]]; if (dg < .35) { const E = L.filter(k => ODDEASY.includes(k)); L = E.length ? E : ['chap', 'cocotte', 'boumbo']; } const k = R2.pick(L), pack = k === 'chef' ? 3 : k === 'fosso' || k === 'glouton' ? 2 : k === 'cocotte' || k === 'mimic' ? 0 : Math.min(2, n - 1); add(x, y, [k], k === 'sangsue' ? 2 : 1, 2); if (pack) add(x, y, kinds, pack, 3); } else add(x, y, kinds, n, 3); }
     for (const p of pois) { p.x += X0; p.y += Y0; }
     return { rx, ry, t, base: t.slice(), b1, b2, mx, el, ob, pois, groups, hub: [hub[0] + X0, hub[1] + Y0] };
   }
-  front(p) { return p.type === 'tower' || p.type === 'camp' || p.type === 'ruin' ? [p.x, p.y + 2] : [p.x, p.y + 1]; }
+  front(p) { return p.type === 'puz' ? [p.x, p.y + p.r] : p.type === 'tower' || p.type === 'camp' || p.type === 'ruin' ? [p.x, p.y + 2] : [p.x, p.y + 1]; }
   // Lieu de quête, avec ses coordonnées exactes
   place(q) { return q && this.region(q.rx, q.ry).pois.find(p => p.type === q.type && p.n === q.n && p.lvl === q.lvl && p.el === q.el); }
   dungeonPoi(n) { if (n < 4) return this.place(this.quest.find(q => q.n === n)); const s = this.side[n]; return s && this.region(s.rx, s.ry).pois.find(p => p.n === n); }
@@ -273,8 +325,9 @@ function genDunRoom(world, n, x, y, flags) {
   const cells = [];
   for (let b = 3; b < ROWS - 3; b++) for (let a = 2; a < COLS - 2; a++) if (t[at(a, b)] === FLOOR && Math.hypot(a - 5, b - MY) > 1.5) cells.push([a, b]);
   if (!['entry', 'boss', 'fairy'].includes(r.type)) {
-    const cnt = r.type === 'gems' ? 2 : R.int(3, 4 + Math.min(2, L)), kinds = R.shuffle(DUN_ENEMIES[L]).slice(0, 2);
+    const cnt = r.type === 'gems' ? 2 : R.int(2, 3 + Math.min(1, L)), kinds = R.shuffle(DUN_ENEMIES[L]).slice(0, 2);
     for (const [a, b] of R.shuffle(cells).slice(0, cnt)) spawns.push({ type: R.pick(kinds), x: a * T + 8, y: b * T + 8, tier });
+    if (spawns.length && r.type !== 'gems' && R.chance(r.type === 'fight' ? .6 : .3)) { const k = R.pick(ODDDUN[L]); spawns[0].type = k; if (k === 'sangsue' && spawns[1]) spawns[1].type = k; }
     if (r.type === 'fight' && R.chance(.3)) for (const [a, b] of [[1, 1], [9, 1], [1, 21], [9, 21]]) if (t[at(a, b)] === FLOOR) spawns.push({ type: 'trap', x: a * T + 8, y: b * T + 8, tier });
   }
   const shut = r.type === 'boss' || (['key', 'item', 'bkey'].includes(r.type)) || (r.type === 'fight' && R.chance(.4));

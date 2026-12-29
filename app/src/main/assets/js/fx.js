@@ -5,7 +5,7 @@ const FX = {
   clear() { this.parts.length = this.rings.length = this.texts.length = this.stars.length = this.ghosts.length = 0; },
   freeze(t) { this.stop = Math.max(this.stop, t); },
   slowmo(s, t) { this.slow = s; this.slowT = t; },
-  shake(a, ang) { this.trauma = Math.min(1, this.trauma + a); if (ang !== undefined) { this.kx += Math.cos(ang) * a * 13; this.ky += Math.sin(ang) * a * 13; } },
+  shake(a, ang) { this.trauma = Math.min(1, this.trauma + a); if (ang === ang && ang !== undefined && ang !== null) { this.kx += Math.cos(ang) * a * 13; this.ky += Math.sin(ang) * a * 13; } },
   punch(z, x, y) { this.zoom = Math.max(this.zoom, z); this.zx = x; this.zy = y; this.rot = (Math.random() < .5 ? -1 : 1) * z * .28; },
   flash(c, a) { this.flashC = c; this.flashA = Math.max(this.flashA, OPT.flash ? a : a * .3); },
   // Impact frames : suite d'images plein écran ultra contrastées. styles : w blanc, k noir, i inversé

@@ -43,11 +43,11 @@ const SRC = {
   bone: ['F', 'WW....WW', 'WWWWWWWW', 'HHWWWWHH', 'HH....HH'],
   orb: ['F', '.vvv.', 'vwwvv', 'vwwvP', 'vvvPP', '.PPP.'],
   glider: ['H', '......OO', '...OOOyy', '..OyyOyy', '.OyyOOyR', 'OyyOoOyR', 'OyOo.oOy', 'Ooo...oO', 'n......n', '.n.....n', '..n....n', '...nn.n.', '.....nn.'],
-  i_fire: ['F', '....O.....', '...OO..O..', '..OOO.OO..', '..OOyOOO..', '.OOyyOOOo.', '.OyyyyOOo.', '.OywwyyOo.', '.OywwwyOo.', '..OywwyO..', '...OOOO...'],
-  i_water: ['F', '....q.....', '...qqq....', '...qqqq...', '..qwqqqc..', '..qwqqqc..', '.qwqqqqqc.', '.qwqqqqqc.', '.qqqqqqcc.', '..qqqqcc..', '...cccc...'],
-  i_ice: ['F', '....w.....', 'w...w...w.', '.ww.w.ww..', '..wwqww...', '...qwq....', 'wwwwqwwww.', '...qwq....', '..wwqww...', '.ww.w.ww..', 'w...w...w.', '....w.....'],
-  i_elec: ['F', '.....yyyy.', '....yyyy..', '...yyyy...', '..yyyy....', '.yyyyyyy..', '.wwwyyy...', '...yyy....', '..yyy.....', '..yy......', '.yy.......', '.y........'],
-  i_wind: ['F', '....wwww..', '...w....w.', '........w.', 'wwwwwwwww.', '..........', 'wwwwwwwwww', '.........w', '.wwwww...w', '......w.w.', '....ww....'],
+  i_fire: ['F', '....y.....', '....yy....', '...yYOy...', '...OYYO...', '....OO....', '....kk....', '...wWWH...', '...wWWH...', '...WwWH...', '...wWWH...', '.NyyyyyyN.', '..NNNNNN..'],
+  i_water: ['F', '....nn....', '....NN....', '...rRRr...', '...MMMM...', '..MwMMMd..', '...MMMd...', '..MMMMMd..', '.MwMqqMMd.', '.MwqqqqMd.', '.MMqwqqMd.', '.MMMqqMdd.', '..dddddd..'],
+  i_ice: ['F', '...wwww...', '..wqqqqw..', '.wqwqqqqw.', 'wqqqqGqwqw', 'wqwqGGGqqw', 'wqqGGGGGqw', '.wwwnnwww.', '..wwwwww..', '..NNNNNN..', '.yNNNNNNy.', '.nnnnnnnn.'],
+  i_elec: ['F', '..aaaaaa..', '..AAAAAA..', '...hhhh...', '..hppyyh..', '.hppyyyph.', '.hpyyyppH.', '.hyyyyyyH.', '.hppyyypH.', '.hpyyyppH.', '.hpyypppH.', '..HHHHHH..'],
+  i_wind: ['F', '....LwwL....', '..LLwLLwLL..', '.LwLLwwLLwL.', 'LLwLLwwLLwLL', 'lLLwLwwLwLLl', '.lLLwwwwLLl.', '..lLwwwwLl..', '...llwwll...', '.....NN.....', '.....yy.....', '.....NN.....'],
   fire: ['F', '...O...', '..OO.O.', '.OOyOO.', '.OyyyO.', 'OOywyyO', 'OyywwyO', '.OywyO.', '..OOO..'],
 };
 const LEGS = {
@@ -82,7 +82,7 @@ function initSprites() {
   }
   for (const k in SWAPS) if (SWAPS[k]) SPR[k] = buildSprite(unfold(SRC[SWAPS[k][0]]), SWAPS[k][1]);
   // Cycles de marche fabriqués à partir de la pose de repos : une jambe se lève, l'autre pousse
-  for (const [k, n] of [['gob', 2], ['skel', 2], ['knight', 2], ['spit', 2], ['wiz', 0]]) if (n) for (const f of [1, 2]) { const r = unfold(SRC[k]), w = r[0].length, h = r.length, mid = w / 2, o = r.map(q => q.split('')); for (let x = 0; x < w; x++) if ((x < mid) === (f === 1)) { for (let y = h - n; y < h; y++) o[y][x] = y === h - n ? r[h - 1][x] : '.'; } SPR[k + '_' + f] = buildSprite(o.map(q => q.join(''))); }
+  for (const [k, n] of [['gob', 2], ['skel', 2], ['knight', 2], ['spit', 2], ['wiz', 0], ...MWALK]) if (n) for (const f of [1, 2]) { const r = unfold(SRC[k]), w = r[0].length, h = r.length, mid = w / 2, o = r.map(q => q.split('')); for (let x = 0; x < w; x++) if ((x < mid) === (f === 1)) { for (let y = h - n; y < h; y++) o[y][x] = y === h - n ? r[h - 1][x] : '.'; } SPR[k + '_' + f] = buildSprite(o.map(q => q.join(''))); }
   SPR.kslime = buildKingSlime();
   SPR.shadow = {};
 }

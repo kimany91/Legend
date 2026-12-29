@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const dir = path.join(__dirname, '../app/src/main/assets/js');
 const env = { localStorage: { getItem: () => null, setItem() { } }, window: {}, navigator: {}, document: {} };
 const src = ['util.js', 'worldgen.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-const X = new Function(...Object.keys(env), src + '\nreturn {genWorld,genDungeon,genDunRoom,flood,at,PASS,MOBWALK,BREAKABLE,DIRS,RG,BK,STAIRS,GATE,CRACK,BURN,TPAD,POT,CRATE,BARREL,FLOOR,DOORPOS,MY};')(...Object.values(env)), RG = X.RG, N = +process.argv[2] || 20, S0 = +process.argv[3] || 1; let rooms = 0, ms = 0, nreg = 0, worst = 0; const seenB = {}, touch = {};
+const X = new Function(...Object.keys(env), src + '\nreturn {genWorld,genDungeon,genDunRoom,flood,at,PASS,MOBWALK,BREAKABLE,DIRS,RG,BK,STAIRS,GATE,CRACK,BURN,TPAD,POT,CRATE,BARREL,FLOOR,DOORPOS,MY,PZK};')(...Object.values(env)), RG = X.RG, N = +process.argv[2] || 20, S0 = +process.argv[3] || 1; let rooms = 0, ms = 0, nreg = 0, worst = 0; const seenB = {}, touch = {}, puz = {};
 const free = v => X.PASS[v] || X.BREAKABLE.has(v);
 function checkDungeon(w, n, tag) {
   const D = X.genDungeon(w, n), all = [...D.rooms.values()], cnt = k => all.filter(r => r.type === k).length, id = r => r.x + ',' + r.y;
@@ -23,10 +23,10 @@ for (let seed = S0; seed < S0 + N; seed++) {
     const t0 = process.hrtime.bigint(), r = w.region(rx, ry), dt = Number(process.hrtime.bigint() - t0) / 1e6; ms += dt; worst = Math.max(worst, dt); nreg++; const t = r.t, X0 = rx * RG, Y0 = ry * RG, T2 = `${tag} région ${rx},${ry}`, loc = (x, y) => (y - Y0) * RG + x - X0;
     // Tout ce qui est praticable est relié au lieu principal sans quitter la région
     const s = new Uint8Array(RG * RG), q = [loc(...r.hub)]; s[q[0]] = 1; while (q.length) { const k = q.pop(), x = k % RG; for (const [o, ok] of [[-RG, true], [RG, true], [-1, x > 0], [1, x < RG - 1]]) { const n = k + o; if (ok && n >= 0 && n < t.length && !s[n] && free(t[n])) { s[n] = 1; q.push(n); } } }
-    for (let i = 0; i < t.length; i++) { if (X.MOBWALK.has(t[i])) assert(s[i], `${T2} : poche isolée en ${i % RG},${(i / RG) | 0}`); seenB[X.BK[r.b1[i]]] = (seenB[X.BK[r.b1[i]]] || 0) + 1; }
+    for (let i = 0; i < t.length; i++) { if (X.MOBWALK.has(t[i]) && !r.pois.some(p => p.type === 'puz' && Math.abs(p.x - X0 - i % RG) <= p.hw && Math.abs(p.y - Y0 - ((i / RG) | 0)) <= p.r)) assert(s[i], `${T2} : poche isolée en ${i % RG},${(i / RG) | 0}`); seenB[X.BK[r.b1[i]]] = (seenB[X.BK[r.b1[i]]] || 0) + 1; }
     // Les passages vers l'est et le sud se rejoignent
     const ge = w.gate(rx, ry, false), gs = w.gate(rx, ry, true), E = w.region(rx + 1, ry), Z = w.region(rx, ry + 1); assert(s[ge * RG + RG - 1] && free(E.t[ge * RG]), T2 + ' : passage est'); assert(s[(RG - 1) * RG + gs] && free(Z.t[gs]), T2 + ' : passage sud');
-    for (const p of r.pois) { const [a, b] = w.front(p); assert(s[loc(a, b)], `${T2} : ${p.type} inaccessible`); const v = w.get(p.x, p.y); if (p.type === 'dungeon') { assert(v === (p.n === 3 ? X.GATE : X.STAIRS), T2 + ' entrée effacée'); if (p.n > 3) side.push(p.n); } if (p.type === 'tower') { assert(v === X.TPAD); towers++; } if (p.hidden) assert(v === (p.hidden === 'bomb' ? X.CRACK : X.BURN), T2 + ' secret effacé'); }
+    for (const p of r.pois) { const [a, b] = w.front(p); assert(s[loc(a, b)], `${T2} : ${p.type} inaccessible`); const v = w.get(p.x, p.y); if (p.type === 'dungeon') { assert(v === (p.n === 3 ? X.GATE : X.STAIRS), T2 + ' entrée effacée'); if (p.n > 3) side.push(p.n); } if (p.type === 'puz') { puz[p.kind] = (puz[p.kind] || 0) + 1; for (const o of r.pois) assert(o === p || Math.abs(o.x - p.x) > p.hw || Math.abs(o.y - p.y) > p.r, `${T2} : ${p.kind} recouvre ${o.type}`); } if (p.type === 'tower') { assert(v === X.TPAD); towers++; } if (p.hidden) assert(v === (p.hidden === 'bomb' ? X.CRACK : X.BURN), T2 + ' secret effacé'); }
     for (const g of r.groups) for (const m of g.m) assert(s[loc(m.cx, m.cy)], T2 + ' : monstre inaccessible');
     // Continuité : quels biomes se touchent, à travers les régions aussi
     for (let i = 0; i < t.length; i++) { const x = i % RG, y = (i / RG) | 0, a = r.b1[i], b = x < RG - 1 ? r.b1[i + 1] : E.b1[y * RG]; if (a !== b) { const k = [X.BK[a], X.BK[b]].sort().join('/'); touch[k] = (touch[k] || 0) + 1; } }
@@ -39,4 +39,5 @@ for (let seed = S0; seed < S0 + N; seed++) {
 const BAD = ['desert/snow', 'desert/taiga', 'snow/swamp', 'savanna/snow', 'desert/swamp', 'dead/meadow', 'dead/forest', 'autumn/desert']; const tot = Object.values(touch).reduce((a, b) => a + b, 0);
 for (const k of BAD) assert(!touch[k] || touch[k] / tot < .004, `frontière brutale ${k} : ${touch[k]}`);
 const S = Object.values(seenB).reduce((a, b) => a + b, 0); console.log('Biomes :', Object.entries(seenB).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / S * 100).toFixed(0)}%`).join(', '));
+for (const k in X.PZK) assert(puz[k] > 0, 'structure jamais vue : ' + k); console.log('Structures :', Object.entries(puz).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', '));
 console.log(`OK : ${N} mondes, ${nreg} régions (${(ms / nreg).toFixed(2)} ms, max ${worst.toFixed(1)}), ${rooms} salles, tout est relié et finissable.`);
