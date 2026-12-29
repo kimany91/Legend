@@ -1,0 +1,22 @@
+'use strict';
+// Voix des habitants : de vraies phrases enregistrées, chargées quand on approche d'un village.
+const VOXD = {}; // rempli par js/voix/<nom>.js : { contexte: [base64, ...] }
+const VOX = {
+  ask: {}, base: 1, buf: new Map(), cur: null, t: 0, env: null,
+  want(L) { if (OPT.voix === false || typeof document === 'undefined') return; let i = 0; for (const v of new Set(L)) if (!this.ask[v]) { this.ask[v] = 1; setTimeout(() => { const s = document.createElement('script'); s.src = 'js/voix/' + v + '.js'; s.onerror = () => { this.ask[v] = 0; s.remove(); }; document.head.appendChild(s); }, 60 + 260 * i++); } },
+  busy() { return !!this.cur; }, ready(v) { return !!VOXD[v]; },
+  bytes(s) { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; },
+  // Renvoie tout de suite la durée de la phrase, ou 0 s'il n'y a pas de son
+  play(v, ctx, i, vol = 1, pan = 0) {
+    this.stop(); if (OPT.voix === false || !AU.ctx) return 0; const D = VOXD[v]; if (!D) { this.want([v]); return 0; } let e; if (ctx === 'duo') e = D.duo && D.duo[i]; else e = D[ctx] && D[ctx][i]; if (!e) return 0; const c = AU.ctx, me = this.cur = { d: e[0], vol, src: null }; this.t = 0; this.env = null; const key = v + ctx + i, go = b => { if (this.cur !== me) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 1.15 * vol; s.connect(g); let o = g; if (pan && c.createStereoPanner) { const q = c.createStereoPanner(); q.pan.value = pan; g.connect(q); o = q; } o.connect(this.out()); s.start(0, Math.min(this.t, Math.max(0, b.duration - .05))); me.src = s; this.env = b.env; this.dip(vol); };
+    const h = this.buf.get(key); if (h) go(h); else c.decodeAudioData(this.bytes(e[1]), b => { b.env = this.curve(b); this.buf.set(key, b); if (this.buf.size > 24) this.buf.delete(this.buf.keys().next().value); go(b); }, () => { if (this.cur === me) this.cur = null; }); return e[0];
+  },
+  out() { const c = AU.ctx; if (!this.bus || this.bus.context !== c) { this.bus = c.createGain(); this.bus.gain.value = 1; this.bus.connect(c.destination); } return this.bus; },
+  curve(b) { const x = b.getChannelData(0), n = Math.floor(b.sampleRate / 50), E = new Float32Array(Math.ceil(x.length / n)); let m = .01; for (let i = 0; i < E.length; i++) { let s = 0; for (let j = i * n; j < Math.min(x.length, (i + 1) * n); j += 3) s += x[j] * x[j]; E[i] = Math.sqrt(s / (n / 3)); m = Math.max(m, E[i]); } for (let i = 0; i < E.length; i++) E[i] = Math.min(1, E[i] / m * 1.15); return E; },
+  // La musique s'efface sous la voix, puis revient
+  dip(v) { if (!AU.duck) return; const g = AU.duck.gain, t = AU.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(Math.min(this.base, 1 - .62 * v), t, .08); this.dipped = true; },
+  rise(f) { if (!this.dipped && !f || !AU.duck || this.cur) return; this.dipped = false; const g = AU.duck.gain, t = AU.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(this.base, t, .5); },
+  update(dt) { if (!this.cur) return; this.t += dt; if (this.t > this.cur.d + .12) { this.cur = null; this.rise(); } },
+  level() { if (this.cur && this.env) return this.env[Math.min(this.env.length - 1, Math.floor(this.t * 50))] || 0; const t = VIL.talk; return t && t.n < t.s.length && !this.cur ? .35 + Math.abs(Math.sin(G.tt * 13)) * .5 : VIL.bub.some(b => b.t < b.v) && !this.cur ? .3 + Math.abs(Math.sin(G.tt * 14)) * .4 : 0; },
+  stop() { const c = this.cur; this.cur = null; if (c && c.src) { try { const g = c.src; g.stop(); } catch (e) { } } this.rise(); },
+};

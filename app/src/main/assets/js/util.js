@@ -53,7 +53,7 @@ const Native = {
   inset() { try { return window.AndroidApp ? window.AndroidApp.insetTop() : 0; } catch (e) { return 0; } },
 };
 
-const OPT = { sfx: true, mus: true, vib: true, flash: true };
+const OPT = { sfx: true, mus: true, voix: true, vib: true, flash: true };
 const Store = {
   get(k) { try { return JSON.parse(localStorage.getItem('legend.' + k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem('legend.' + k, JSON.stringify(v)); } catch (e) { } },

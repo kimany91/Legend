@@ -3,7 +3,8 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const dir = path.join(__dirname, '../app/src/main/assets/js');
 const env = { localStorage: { getItem: () => null, setItem() { } }, window: {}, navigator: {}, document: {} };
-const src = ['util.js', 'worldgen.js'].map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
+const list = fs.readFileSync(path.join(dir, '../index.html'), 'utf8').match(/js\/\w+\.js/g).map(f => f.slice(3)).filter(f => f !== 'main.js');
+const src = list.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 const X = new Function(...Object.keys(env), src + '\nreturn {genWorld,genDungeon,genDunRoom,flood,at,PASS,MOBWALK,BREAKABLE,DIRS,RG,BK,STAIRS,GATE,CRACK,BURN,TPAD,POT,CRATE,BARREL,FLOOR,DOORPOS,MY,PZK};')(...Object.values(env)), RG = X.RG, N = +process.argv[2] || 20, S0 = +process.argv[3] || 1; let rooms = 0, ms = 0, nreg = 0, worst = 0; const seenB = {}, touch = {}, puz = {};
 const free = v => X.PASS[v] || X.BREAKABLE.has(v);
 function checkDungeon(w, n, tag) {

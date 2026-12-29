@@ -59,7 +59,7 @@ const PUZ = {
   lift(m, Z) { G.put(m.cx, m.cy, FLOOR); this.gone(m); FX.burst(m.x, m.y, 16, ['#9a94a8', '#6a6480', '#c8c4d4'], { sp: 100, up: 130, s: 3 }); AU.play('stone'); this.moss(Z, m.x, m.y); },
   // --- Récompenses ---
   solve(Z, say) {
-    if (Z.done) return; Z.done = true; Z.dt = 0; const S = G.S; S.f['pz:' + Z.q.id] = 1; S.pz = (S.pz || 0) + 1; if (say) this.talk(say); const c = Z.m.find(m => m.c === 'C'); FX.flash('#fff0a0', .5); FX.shake(.4); AU.play('secret'); Native.vib(60, 200);
+    if (Z.done) return; Z.done = true; Z.dt = 0; const S = G.S; VIL.event('puzzle'); S.f['pz:' + Z.q.id] = 1; S.pz = (S.pz || 0) + 1; if (say) this.talk(say); const c = Z.m.find(m => m.c === 'C'); FX.flash('#fff0a0', .5); FX.shake(.4); AU.play('secret'); Native.vib(60, 200);
     G.banner = { s: Z.D.n, t: 0, d: 2.8, sub: 'Énigme résolue' }; if (c) { FX.ring(c.x, c.y, 50, '#ffd24a', .6, 8); FX.burst(c.x, c.y, 24, ['#a05cd8', '#ffd24a', '#fff'], { sp: 130, up: 120 }); } else { const [x, y] = G.nearGround(Z.x, Z.y + 20); this.reward(Z, x, y); } G.save();
   },
   reward(Z, x, y) {
@@ -69,7 +69,7 @@ const PUZ = {
   // Un esprit de mousse sort de sa cachette et donne une graine
   moss(Z, x, y) { if (Z.done) return; Z.done = true; const S = G.S; S.f['pz:' + Z.q.id] = 1; G.props.push({ k: 'moss', x, y, t: 0, pid: 'q' + Z.q.id }); FX.smoke(x, y, 12, ['#c8f8a8', '#fff'], 50, 6); FX.ring(x, y, 34, '#8cc152', .5, 6); AU.play('secret'); AU.play('pop'); Native.vib(30, 180); setTimeoutG(1.1, () => this.seed(x, y)); },
   seed(x, y) {
-    const S = G.S; S.seeds = (S.seeds || 0) + 1; const n = S.seeds % SEEDN; AU.play('item'); FX.burst(x, y - 10, 24, ['#c8f8a8', '#8cc152', '#ffd24a'], { sp: 110, up: 130 }); if (n || S.tier >= TIERMAX) { G.banner = { s: 'Graine de mousse', t: 0, d: 2.8, sub: S.tier >= TIERMAX ? 'Tes objets sont au mieux' : `${n}/${SEEDN} : tes objets dureront plus` }; if (S.tier >= TIERMAX) S.gems = Math.min(999, S.gems + 30); }
+    const S = G.S; S.seeds = (S.seeds || 0) + 1; VIL.event('seed'); const n = S.seeds % SEEDN; AU.play('item'); FX.burst(x, y - 10, 24, ['#c8f8a8', '#8cc152', '#ffd24a'], { sp: 110, up: 130 }); if (n || S.tier >= TIERMAX) { G.banner = { s: 'Graine de mousse', t: 0, d: 2.8, sub: S.tier >= TIERMAX ? 'Tes objets sont au mieux' : `${n}/${SEEDN} : tes objets dureront plus` }; if (S.tier >= TIERMAX) S.gems = Math.min(999, S.gems + 30); }
     else { S.tier = (S.tier || 0) + 1; for (const k in S.known) giveTool(k); G.banner = { s: 'Objets renforcés', t: 0, d: 3.4, sub: 'Réparés, et 20 % plus solides' }; FX.flash('#c8f8a8', .6); G.durT = 1; } G.save();
   },
   // --- Contact du joueur ---

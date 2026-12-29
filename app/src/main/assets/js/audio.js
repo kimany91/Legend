@@ -10,6 +10,9 @@ const SCN = {
   taiga: { m: 'min', pr: [0, 5, 2, 6], bpm: 74, pia: .7, flu: .85, pad: .7, arp: .2, bas: .4, per: .1, win: .35, den: .5, br: .45, tim: 'bell' },
   snow: { m: 'lyd', pr: [0, 1, 0, 4], bpm: 68, pia: .7, flu: .25, pad: .75, arp: .55, bas: .15, per: 0, win: .5, den: .5, br: .9, tim: 'bell' },
   savanna: { m: 'mix', pr: [0, 3, 6, 0], bpm: 96, pia: .6, flu: .7, pad: .4, arp: .6, bas: .5, per: .5, win: .25, den: .6, br: .6, tim: 'mar' },
+  village: { m: 'maj', pr: [0, 3, 1, 4], bpm: 98, pia: .75, flu: .85, pad: .45, arp: .7, bas: .55, per: .3, win: .08, den: .72, br: .75, tim: 'harp' },
+  foyer: { m: 'maj', pr: [0, 5, 3, 4], bpm: 72, pia: 1, flu: .35, pad: .6, arp: .3, bas: .25, per: 0, win: 0, den: .5, br: .6, tim: 'bell' },
+  forge: { m: 'mix', pr: [0, 6, 3, 0], bpm: 92, pia: .5, flu: .55, pad: .5, arp: .5, bas: .7, per: .7, win: 0, den: .55, br: .5, tim: 'mar' },
   desert: { m: 'des', pr: [0, 1, 0, 6], bpm: 84, pia: .35, flu: 1, pad: .55, arp: .5, bas: .5, per: .45, win: .45, den: .55, br: .5, tim: 'mar' },
   swamp: { m: 'mar', pr: [0, 1, 0, 3], bpm: 70, pia: .45, flu: .6, pad: .8, arp: .4, bas: .55, per: .2, win: .15, den: .45, br: .25, tim: 'mar' },
   mount: { m: 'mix', pr: [0, 4, 6, 3], bpm: 76, pia: .85, flu: .8, pad: .8, arp: .1, bas: .5, per: .15, win: .6, den: .5, br: .6, tim: 'harp' },
@@ -69,9 +72,9 @@ const AU = {
   scene() {
     const r = G.room, o = { a: 'title', b: null, k: 0, night: 0, storm: 0, fight: 0, wind: .3, deep: 0 }; if (G.mode === 'title' || !r || !G.p) return o; if (G.mode === 'win') return o; if (G.mode === 'dead' || G.mode === 'raise' || G.bdie) { o.a = 'hush'; return o; }
     o.night = G.night(); if (G.mode === 'sky') { o.a = SKY.st === 'fly' ? 'fly' : 'tower'; o.wind = .7; o.storm = EL.wx.k === 'storm' ? EL.wx.a : 0; return o; }
-    if (r.kind === 'cave') { o.a = r.poi.type === 'shop' ? 'shop' : 'cave'; o.night = 0; return o; } o.fight = clamp((G.aw || 0) / 3, 0, 1) * .6 + (G.aw ? .4 : 0);
+    if (r.house) { o.a = r.house.kind === 'home' ? 'foyer' : r.house.kind === 'forge' ? 'forge' : 'shop'; o.night = o.night * .5; return o; } if (r.kind === 'cave') { o.a = r.poi.type === 'shop' ? 'shop' : 'cave'; o.night = 0; return o; } o.fight = clamp((G.aw || 0) / 3, 0, 1) * .6 + (G.aw ? .4 : 0);
     if (r.kind === 'dun') { o.night = 0; if (r.type === 'boss' && G.boss && !G.clear) { o.a = 'boss'; return o; } { const k = dungeonTheme(G.world, r.dun).k; o.a = k === 'void' ? 'void' : 'm_' + k; } if (this.dr !== r.id) { this.dr = r.id; const D = G.world.dun[r.dun]; let n = 0; for (const q of D.rooms.values()) if (G.S.vis[`d${r.dun}:${q.x},${q.y}`]) n++; this.dk = n / D.rooms.size; } o.deep = this.dk; return o; }
-    const i = G.world.info(Math.floor(G.p.x / T), Math.floor(G.p.y / T)); o.a = BK[i.b1]; o.b = BK[i.b2]; o.k = i.mix; o.wind = EL.wind.s; o.storm = EL.wx.k === 'storm' || EL.wx.k === 'rain' ? EL.wx.a : 0; return o;
+    const i = G.world.info(Math.floor(G.p.x / T), Math.floor(G.p.y / T)); o.a = BK[i.b1]; o.b = BK[i.b2]; o.k = i.mix; o.wind = EL.wind.s; o.storm = EL.wx.k === 'storm' || EL.wx.k === 'rain' ? EL.wx.a : 0; if (VIL.near && VIL.id) { const V = VIL.near, d = Math.hypot(V.x * T - G.p.x, V.y * T - G.p.y), k = clamp((400 - d) / 130, 0, 1); if (k > 0) { if (k >= 1 || k > .5) { o.b = o.a; o.a = 'village'; o.k = 1 - k; } else { o.b = 'village'; o.k = k; } } } return o;
   },
   // Dosage des couches, fondu en continu
   mixTo(o, t) {
@@ -119,13 +122,18 @@ const AU = {
   tick() {
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime; if (OPT.mus !== this.on) { this.on = OPT.mus; this.mus.gain.setTargetAtTime(OPT.mus ? .8 : 0, t, .2); }
     const map = G.mode === 'map'; if (map !== this.wm) { this.wm = map; this.lp.frequency.cancelScheduledValues(t); this.lp.frequency.setTargetAtTime(map ? 1100 : 18000, t, .15); }
-    this.theme(G.world ? G.world.seed : 7); const o = this.now = this.scene(), ch = o.a !== this.pa; this.jump = ch && ['boss', 'hush', 'fly', 'tower', 'shop', 'cave'].some(k => k === o.a || k === this.pa) || (this.jump && t < this.jt); if (ch) { this.jt = t + 1.5; if (this.jump && this.pa !== 'hush' || o.a === 'boss') { this.step = 0; this.cur = null; this.next = Math.max(this.next, t + .1); } this.pa = o.a; } this.mixTo(o, t);
+    this.theme(G.world ? G.world.seed : 7); const o = this.now = this.scene(), ch = o.a !== this.pa; this.jump = ch && ['boss', 'hush', 'fly', 'tower', 'shop', 'cave', 'foyer', 'forge'].some(k => k === o.a || k === this.pa) || (this.jump && t < this.jt); if (ch) { this.jt = t + 1.5; if (this.jump && this.pa !== 'hush' || o.a === 'boss') { this.step = 0; this.cur = null; this.next = Math.max(this.next, t + .1); } this.pa = o.a; } this.mixTo(o, t);
     if (!OPT.mus) { this.next = t + .1; return; } if (this.next < t - .3) this.next = t + .05; while (this.next < t + .2) { this.bpm = lerp(this.bpm, this.tb, o.a === 'boss' || o.a === 'fly' ? .3 : .05); const sp = 60 / this.bpm / 4; this.one(this.next + (this.step % 2 ? sp * .08 : 0) + Math.random() * .006, sp); this.next += sp; this.step++; }
   },
   // Rendu hors ligne, pour les tests : une ambiance pendant d secondes
   async bounce(o, d, seed = 7) { const old = this.ctx, C = window.OfflineAudioContext, c = new C(2, 44100 * d, 44100); this.build(c); this.theme(seed); this.now = Object.assign({ b: null, k: 0, night: 0, storm: 0, fight: 0, wind: .3, deep: 0 }, o); this.jump = true; this.mixTo(this.now, 0); this.step = 0; this.cur = null; this.bpm = this.tb; let t = .05; while (t < d - .2) { const sp = 60 / this.bpm / 4; this.one(t, sp); t += sp; this.step++; } const b = await c.startRendering(); this.ctx = old; return b; },
 };
 const SFX = {
+  door(a) { a.tone(180, 90, .12, { type: 'triangle', vol: .3 }); a.noise(.16, 900, 260, { vol: .3 }); a.tone(620, 760, .1, { type: 'sine', vol: .08, delay: .06 }); },
+  knock(a) { for (let i = 0; i < 3; i++) { a.tone(190, 110, .07, { type: 'triangle', vol: .5, delay: i * .17 }); a.noise(.04, 1400, 500, { vol: .3, delay: i * .17 }); } },
+  clang(a) { a.tone(1480, 1440, .22, { type: 'triangle', vol: .13 }); a.tone(2230, 2210, .16, { type: 'sine', vol: .09 }); a.noise(.03, 6000, 2500, { vol: .16 }); },
+  purr(a) { for (let i = 0; i < 9; i++) a.tone(58, 50, .05, { type: 'sawtooth', vol: .1, delay: i * .06 }); a.tone(720, 1040, .16, { type: 'triangle', vol: .1, delay: .02 }); a.tone(1040, 660, .2, { type: 'triangle', vol: .1, delay: .17 }); },
+  steal(a) { [523, 494, 523, 784].forEach((f, i) => a.tone(f, f, .08, { type: 'square', vol: .08, delay: i * .075 })); a.noise(.12, 3000, 6000, { vol: .1 }); },
   swing(a, p) { a.noise(.13, 1400 + p * 500, 5200 + p * 900, { vol: .22, type: 'bandpass', q: 1.4 }); a.tone(420 + p * 90, 160, .08, { type: 'triangle', vol: .12 }); },
   hit(a, p) { const f = 1 + p * .05; a.noise(.09, 5200, 500, { vol: .5 }); a.tone(320 * f, 80, .12, { vol: .3 }); a.tone(1300 * f, 500, .045, { type: 'sawtooth', vol: .2 }); },
   heavy(a) { a.noise(.22, 6000, 200, { vol: .7 }); a.tone(210, 38, .28, { type: 'sine', vol: .95 }); a.tone(900, 120, .1, { type: 'sawtooth', vol: .28 }); },

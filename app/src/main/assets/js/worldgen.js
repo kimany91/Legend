@@ -155,7 +155,8 @@ class World {
       if (R.chance(.3)) want.push({ type: 'gems', hidden: R.chance(.6) ? 'bomb' : 'burn' }); if (!want.length) want.push({ type: 'camp' });
     }
     const R2 = new RNG(hash(this.seed, 31, rx, ry)), nb = first ? 1 : 1 + (R2.chance(.45) ? 1 : 0), deck = R2.shuffle(Object.keys(PZK).filter(k => !PZK[k].sec && (!first || PZK[k].easy) && !(PZK[k].wood && !WOODY.has(BK[ob[24 * RG + 24]])))); const PW = deck.slice(0, nb).map(kind => ({ type: 'puz', kind })); if (R2.chance(first ? 1 : .75)) PW.push({ type: 'puz', kind: R2.pick(Object.keys(PZK).filter(k => PZK[k].sec)), sec: 1 });
-    const pois = [], front = p => p.type === 'puz' ? [p.x, p.y + p.r] : p.type === 'tower' || p.type === 'camp' || p.type === 'ruin' ? [p.x, p.y + 2] : [p.x, p.y + 1];
+    const va = this.villageAt(bx, by), vil = va && va[0] === rx && va[1] === ry; if (vil) want.length = PW.length = 0;
+    const pois = [], front = p => p.type === 'puz' ? [p.x, p.y + p.r] : p.type === 'tower' || p.type === 'camp' || p.type === 'ruin' || p.type === 'village' ? [p.x, p.y + 2] : [p.x, p.y + 1];
     for (const w of want.slice(0, 5)) {
       let best = null, bv = 1e9;
       if (w.type === 'start') best = { x: this.start.x, y: this.start.y }; else for (let i = 0; i < 70; i++) {
@@ -168,11 +169,12 @@ class World {
       const Z = PZK[w.kind], m = Z.map, hh = (m.length - 1) / 2, hw = (m[0].length - 1) / 2; let best = null, bv = 1e9; for (let i = 0; i < 90; i++) { const x = R2.int(hw + 2, RG - 3 - hw), y = R2.int(hh + 2, RG - 4 - hh); let bad = false; for (const p of pois) { const g = p.type === 'puz' ? p.r + p.hw : 5; if (Math.abs(p.x - x) < hw + g + 1 && Math.abs(p.y - y) < hh + (p.type === 'puz' ? p.r : 5) + 2) bad = true; } if (bad) continue; let v = R2.n(); for (const [a, b] of [[0, 0], [-hw, 0], [hw, 0], [0, hh], [0, -hh]]) if (t[I(x + a, y + b)] === WATER || t[I(x + a, y + b)] === LAVA) v++; if (v < bv) { bv = v; best = { x, y }; } }
       if (!best) continue; const p = Object.assign(best, w, { r: hh, hw, id: `${rx},${ry},${w.sec ? 's' : 'z'}${pois.length}`, sd: R2.int(0, 1e6), flip: R2.chance(.5) }); pois.push(p); for (let b = -hh; b <= hh; b++) for (let a = -hw; a <= hw; a++) if (Z.map[b + hh][a + hw] !== '~') { t[I(p.x + a, p.y + b)] = FLOOR; if (a || b !== hh) keep[I(p.x + a, p.y + b)] = 1; }
     }
+    if (vil) { const p = { type: 'village', x: 24, y: 24, rx, ry, id: `${rx},${ry},v`, name: mkName(new RNG(hash(this.seed, 79, rx, ry))) }; pois.push(p); planVillage(this, p, t, keep, ob, I); }
     // Bâtiments
     const S = (x, y, v, k) => { t[I(x, y)] = v; if (k) keep[I(x, y)] = 1; }, clear = (x, y, a0, b0, b1) => { for (let b = -b0; b <= b1; b++) for (let a = -a0; a <= a0; a++) if (x + a > 0 && y + b > 0 && x + a < RG - 1 && y + b < RG - 1 && !keep[I(x + a, y + b)]) t[I(x + a, y + b)] = FLOOR; };
     for (const p of pois) {
       const { x, y } = p;
-      if (p.type === 'puz') continue; if (p.type === 'start') { clear(x, y, 2, 2, 2); continue; }
+      if (p.type === 'puz' || p.type === 'village') continue; if (p.type === 'start') { clear(x, y, 2, 2, 2); continue; }
       if (p.type === 'dungeon') { clear(x, y, 3, 2, 3); for (let a = -1; a <= 1; a++) { S(x + a, y - 1, WALL, 1); if (a) S(x + a, y, WALL, 1); } S(x, y, p.n === 3 ? GATE : STAIRS, 1); S(x - 2, y + 1, FIREPIT, 1); S(x + 2, y + 1, FIREPIT, 1); }
       else if (p.type === 'tower') { clear(x, y, 3, 3, 3); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) S(x + a, y + b, TPAD, 1); }
       else if (p.type === 'camp') {
@@ -214,11 +216,12 @@ class World {
     const groups = [], tier = Math.floor(Math.min(dg, 1) * 3.4 + Math.max(0, dg - 1) * 1.5) + this.ng;
     const add = (x, y, kinds, n, rad, ex = {}) => { const m = []; for (let i = 0; i < 60 && m.length < n; i++) { const a = x + R.int(-rad, rad), b = y + R.int(-rad, rad); if (a > 0 && b > 0 && a < RG - 1 && b < RG - 1 && MOBWALK.has(t[I(a, b)]) && !m.some(q => q.cx === X0 + a && q.cy === Y0 + b)) m.push({ cx: X0 + a, cy: Y0 + b, x: (X0 + a) * T + 8, y: (Y0 + b) * T + 8, type: R.pick(kinds) }); } if (m.length) groups.push(Object.assign({ id: `${rx},${ry},g${groups.length}`, x: (X0 + x) * T + 8, y: (Y0 + y) * T + 8, tier, m }, ex)); };
     for (const p of pois) { if (p.type === 'camp') add(p.x, p.y, dg > .6 ? ['gob', 'knight', 'gob', 'wizF'] : dg > .3 ? ['gob', 'gob', 'spit', 'knight'] : ['gob', 'gob', 'slime'], first ? 2 : 3 + Math.round(Math.min(dg, 1.3) * 1.2), 3, { camp: p.id }); if (p.type === 'ruin') add(p.x, p.y, ['wizE', 'skel', 'slimeE', 'skel'], 2, 4, { camp: p.id }); }
-    for (let gy = 3; gy < RG - 8; gy += 14) for (let gx = 3; gx < RG - 8; gx += 14) { const x = gx + R.int(1, 10), y = gy + R.int(1, 10); if (!R.chance(.44) || pois.some(p => Math.hypot(p.x - x, p.y - y) < (p.type === 'start' ? 15 : 9))) continue; const kinds = dg < .13 ? ['slime', 'slime', 'bat'] : R.shuffle(BIOME_ENEMIES[BK[ob[I(x, y)]]]).slice(0, 2); const n = 1 + Math.floor(Math.min(dg, 1.2) * 1.2 + R.n() * 1.7); if (R2.chance(first ? .3 : .42)) { let L = ODD[BK[ob[I(x, y)]]]; if (dg < .35) { const E = L.filter(k => ODDEASY.includes(k)); L = E.length ? E : ['chap', 'cocotte', 'boumbo']; } const k = R2.pick(L), pack = k === 'chef' ? 3 : k === 'fosso' || k === 'glouton' ? 2 : k === 'cocotte' || k === 'mimic' ? 0 : Math.min(2, n - 1); add(x, y, [k], k === 'sangsue' ? 2 : 1, 2); if (pack) add(x, y, kinds, pack, 3); } else add(x, y, kinds, n, 3); }
-    for (const p of pois) { p.x += X0; p.y += Y0; }
+    if (vil) groups.push({ id: `${rx},${ry},poules`, x: (X0 + pois[0].v.hens[0][0]) * T + 8, y: (Y0 + pois[0].v.hens[0][1]) * T + 8, tier: 0, m: pois[0].v.hens.map(([a, b]) => ({ cx: X0 + a, cy: Y0 + b, x: (X0 + a) * T + 8, y: (Y0 + b) * T + 8, type: 'cocotte' })) });
+    else for (let gy = 3; gy < RG - 8; gy += 14) for (let gx = 3; gx < RG - 8; gx += 14) { const x = gx + R.int(1, 10), y = gy + R.int(1, 10); if (!R.chance(.44) || pois.some(p => Math.hypot(p.x - x, p.y - y) < (p.type === 'start' ? 15 : 9))) continue; const kinds = dg < .13 ? ['slime', 'slime', 'bat'] : R.shuffle(BIOME_ENEMIES[BK[ob[I(x, y)]]]).slice(0, 2); const n = 1 + Math.floor(Math.min(dg, 1.2) * 1.2 + R.n() * 1.7); if (R2.chance(first ? .3 : .42)) { let L = ODD[BK[ob[I(x, y)]]]; if (dg < .35) { const E = L.filter(k => ODDEASY.includes(k)); L = E.length ? E : ['chap', 'cocotte', 'boumbo']; } const k = R2.pick(L), pack = k === 'chef' ? 3 : k === 'fosso' || k === 'glouton' ? 2 : k === 'cocotte' || k === 'mimic' ? 0 : Math.min(2, n - 1); add(x, y, [k], k === 'sangsue' ? 2 : 1, 2); if (pack) add(x, y, kinds, pack, 3); } else add(x, y, kinds, n, 3); }
+    for (const p of pois) { p.x += X0; p.y += Y0; if (p.v) shiftVillage(p, X0, Y0); }
     return { rx, ry, t, base: t.slice(), b1, b2, mx, el, ob, pois, groups, hub: [hub[0] + X0, hub[1] + Y0] };
   }
-  front(p) { return p.type === 'puz' ? [p.x, p.y + p.r] : p.type === 'tower' || p.type === 'camp' || p.type === 'ruin' ? [p.x, p.y + 2] : [p.x, p.y + 1]; }
+  front(p) { return p.type === 'puz' ? [p.x, p.y + p.r] : p.type === 'tower' || p.type === 'camp' || p.type === 'ruin' || p.type === 'village' ? [p.x, p.y + 2] : [p.x, p.y + 1]; }
   // Lieu de quête, avec ses coordonnées exactes
   place(q) { return q && this.region(q.rx, q.ry).pois.find(p => p.type === q.type && p.n === q.n && p.lvl === q.lvl && p.el === q.el); }
   dungeonPoi(n) { if (n < 4) return this.place(this.quest.find(q => q.n === n)); const s = this.side[n]; return s && this.region(s.rx, s.ry).pois.find(p => p.n === n); }
