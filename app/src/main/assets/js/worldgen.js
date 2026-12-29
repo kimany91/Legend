@@ -42,28 +42,29 @@ for (const v of WALKABLE) PASS[v] = PASSB[v] = 1; for (const v of BREAKABLE) PAS
 const _cost = new Float32Array(RG * RG), _prev = new Int32Array(RG * RG), _hk = new Int32Array(RG * RG * 6), _hf = new Float32Array(RG * RG * 6), _q = new Int32Array(RG * RG);
 
 // --- Structures à énigmes ------------------------------------------------------
+// Aucun texte n'explique une structure et aucune ne prête d'objet : on observe, et on revient avec ce qu'il faut.
 // Plans en texte. # mur, M métal, w eau, l lave, t herbe haute, S arbre ou mur, f fleurs, r rocher, ~ terrain d'origine.
-// Les autres signes sont des mécanismes : C coffre scellé, U socle (prête l'objet utile), Q stèle, B braséro, F flamme maudite,
+// Les autres signes sont des mécanismes : C coffre scellé, B braséro, F flamme maudite,
 // P moulin, I glaçon, O cristal, E borne, L dalle, g herse, W puits, G géant, X épouvantail, K table, Z oeuf, A forge, D porte, 1-4 échos, a-c coffres menteurs
 const PZK = {
-  cercle: { n: 'Cercle des braises', need: ['fire'], easy: 1, say: 'Cinq soeurs dorment. Réveille-les toutes avant que la première se rendorme.', map: ['.........', '....B....', '.........', '.B.....B.', '....C....', '.........', '..B...B..', '.U.....Q.', '.........'] },
-  maudit: { n: 'Feux maudits', need: ['water'], say: "Ce qui brûle monte la garde. Ce qui coule n'a peur de rien.", map: ['.........', '.F.....F.', '...###...', '...#C#...', '.........', '.F.....F.', '.U.....Q.', '.........', '.........'] },
-  glacon: { n: 'Dormeur de glace', need: ['fire'], easy: 1, say: "Il dort debout depuis cent hivers. Es-tu sûr de vouloir l'éveiller ?", map: ['.........', '.r.....r.', '.........', '....I....', '.........', '.U.....Q.', '.........'] },
-  ile: { n: 'Île sans pont', need: ['ice'], say: 'Marche là où nagent les poissons.', map: ['wwwwwwwww', 'wwwwwwwww', 'www...www', 'www.C.www', 'www...www', 'wwwwwwwww', 'wwwwwwwww', '.U.....Q.', '.........'] },
-  volcan: { n: 'Île de lave', need: ['water'], say: 'La colère du sol se calme quand on lui donne à boire.', map: ['lllllllll', 'lllllllll', 'lll...lll', 'lll.C.lll', 'lll...lll', 'lllllllll', 'lllllllll', '.U.....Q.', '.........'] },
-  circuit: { n: 'Machine des anciens', need: ['water', 'elec'], say: "Il me manque une gorgée d'eau pour que l'éclair me traverse.", map: ['....C....', '....O....', '....M....', '....M....', '.........', '.........', '....M....', '....E....', '.U.....Q.', '.........', '.........'] },
-  moulins: { n: 'Moulins muets', need: ['wind'], say: "Trois ailes, un seul souffle. Aucune ne doit s'arrêter avant les autres.", map: ['.........', '....C....', '.P.....P.', '.........', '.........', '....P....', '.........', '.U.....Q.', '.........'] },
-  echo: { n: 'Pierres qui chantent', need: [], easy: 1, say: 'Écoute, puis répète. Du bout du corps, dans le même ordre.', map: ['.........', '....1....', '.........', '.4..C..2.', '.........', '....3....', '.........', '.......Q.', '.........'] },
-  epouvantail: { n: 'Épouvantail', need: ['fire'], easy: 1, say: "Il te regarde. Il t'a toujours regardé. Il a horreur du feu.", map: ['.ttttttt.', 'ttttttttt', 'ttttttttt', 'ttttXtttt', 'ttttttttt', 'ttttttttt', '.tt...tt.', '.U.....Q.', '.........'] },
-  puits: { n: 'Puits assoiffé', need: ['water'], easy: 1, say: 'Même les puits ont soif. Trois gorgées, et je te rends ce que je garde.', map: ['.........', '..f...f..', '....W....', '..f...f..', '.U.....Q.', '.........', '.........'] },
-  geant: { n: 'Géant enrhumé', need: ['wind'], say: "Il a avalé un trésor. Surtout, ne lui souffle pas dans le nez.", map: ['.........', '...YGY...', '.........', '.........', '.........', '.U.....Q.', '.........'] },
-  docteur: { n: "Table du docteur", need: ['elec'], say: "Le docteur n'a jamais fini son oeuvre. Il lui manquait une étincelle.", map: ['.r.....r.', '.........', '...YKY...', '.........', '.U.....Q.', '.........', '.........'] },
-  forge: { n: 'Forge endormie', need: ['fire', 'water'], easy: 1, say: "Rougis-la, puis noie-la. Ce qui est usé redeviendra neuf.", map: ['.........', '.##...##.', '...YAY...', '.........', '.U.....Q.', '.........', '.........'] },
-  dalle: { n: 'Dalle affamée', need: ['water', 'ice'], say: "Ton poids m'ouvre, mais tu ne peux être à deux endroits. Laisse-moi un bloc d'eau dure.", map: ['..#####..', '..#.C.#..', '..#...#..', '..##g##..', '.........', '....L....', '.........', '.U.....Q.', '.........'] },
-  oeuf: { n: 'Oeuf géant', need: ['fire'], easy: 1, say: "Il a froid. Réchauffe-le trois fois, et cours si sa mère t'entend.", map: ['.........', '..f...f..', '....Z....', '..f...f..', '.U.....Q.', '.........', '.........'] },
-  porte: { n: 'Porte sans mur', need: [], easy: 1, say: "Fais trois fois le tour de ce qui n'a pas de mur, dans le sens du soleil.", map: ['.........', '.........', '.........', '....D....', '.........', '.........', '.........', '.......Q.', '.........'] },
-  haies: { n: 'Labyrinthe', need: ['fire'], easy: 1, say: 'Les sages cherchent le chemin. Les autres ont une bougie.', map: ['SSSSSSSSSSS', 'S.........S', 'S.SSSSSSS.S', 'S.S.....S.S', 'S.S.SSS.S.S', 'S.S.SC..S.S', 'S.S.SSSSS.S', 'S.S.......S', 'S.SSSSSSSSS', 'S.........S', 'SSSSS.SSSSS', '.U.......Q.', '...........'] },
-  menteurs: { n: 'Coffres menteurs', need: [], say: 'Trois plaques. Une seule dit vrai. Deux coffres ont des dents.', map: ['.........', '.........', '.a..b..c.', '.........', '.........', '.......Q.', '.........'] },
+  cercle: { n: 'Cercle des braises', need: ['fire'], easy: 1, map: ['.........', '....B....', '.........', '.B.....B.', '....C....', '.........', '..B...B..', '.........', '.........'] },
+  maudit: { n: 'Feux maudits', need: ['water'], map: ['.........', '.F.....F.', '...###...', '...#C#...', '.........', '.F.....F.', '.........', '.........', '.........'] },
+  glacon: { n: 'Dormeur de glace', need: ['fire'], easy: 1, map: ['.........', '.r.....r.', '.........', '....I....', '.........', '.........', '.........'] },
+  ile: { n: 'Île sans pont', need: ['ice'], map: ['wwwwwwwww', 'wwwwwwwww', 'www...www', 'www.C.www', 'www...www', 'wwwwwwwww', 'wwwwwwwww', '.........', '.........'] },
+  volcan: { n: 'Île de lave', need: ['water'], map: ['lllllllll', 'lllllllll', 'lll...lll', 'lll.C.lll', 'lll...lll', 'lllllllll', 'lllllllll', '.........', '.........'] },
+  circuit: { n: 'Machine des anciens', need: ['water', 'elec'], map: ['....C....', '....O....', '....M....', '....M....', '.........', '.........', '....M....', '....E....', '.........', '.........', '.........'] },
+  moulins: { n: 'Moulins muets', need: ['wind'], map: ['.........', '....C....', '.P.....P.', '.........', '.........', '....P....', '.........', '.........', '.........'] },
+  echo: { n: 'Pierres qui chantent', need: [], easy: 1, map: ['.........', '....1....', '.........', '.4..C..2.', '.........', '....3....', '.........', '.........', '.........'] },
+  epouvantail: { n: 'Épouvantail', need: ['fire'], easy: 1, map: ['.ttttttt.', 'ttttttttt', 'ttttttttt', 'ttttXtttt', 'ttttttttt', 'ttttttttt', '.tt...tt.', '.........', '.........'] },
+  puits: { n: 'Puits assoiffé', need: ['water'], easy: 1, map: ['.........', '..f...f..', '....W....', '..f...f..', '.........', '.........', '.........'] },
+  geant: { n: 'Géant enrhumé', need: ['wind'], map: ['.........', '...YGY...', '.........', '.........', '.........', '.........', '.........'] },
+  docteur: { n: "Table du docteur", need: ['elec'], map: ['.r.....r.', '.........', '...YKY...', '.........', '.........', '.........', '.........'] },
+  forge: { n: 'Forge endormie', need: ['fire', 'water'], easy: 1, map: ['.........', '.##...##.', '...YAY...', '.........', '.........', '.........', '.........'] },
+  dalle: { n: 'Dalle affamée', need: ['water', 'ice'], map: ['..#####..', '..#.C.#..', '..#...#..', '..##g##..', '.........', '....L....', '.........', '.........', '.........'] },
+  oeuf: { n: 'Oeuf géant', need: ['fire'], easy: 1, map: ['.........', '..f...f..', '....Z....', '..f...f..', '.........', '.........', '.........'] },
+  porte: { n: 'Porte sans mur', need: [], easy: 1, map: ['.........', '.........', '.........', '....D....', '.........', '.........', '.........', '.........', '.........'] },
+  haies: { n: 'Labyrinthe', need: ['fire'], easy: 1, map: ['SSSSSSSSSSS', 'S.........S', 'S.SSSSSSS.S', 'S.S.....S.S', 'S.S.SSS.S.S', 'S.S.SC..S.S', 'S.S.SSSSS.S', 'S.S.......S', 'S.SSSSSSSSS', 'S.........S', 'SSSSS.SSSSS', '...........', '...........'] },
+  menteurs: { n: 'Coffres menteurs', need: [], map: ['.........', '.........', '.a..b..c.', '.........', '.........', '.........', '.........'] },
   // Secrets : rien ne les annonce, un petit esprit s'y cache
   cairn: { sec: 1, need: [], map: ['.fff.', 'f...f', 'f.r.f', 'f...f', '.f.f.'] },
   fuyarde: { sec: 1, need: [], map: ['.....', '.....', '..5..', '.....', '.....'] },

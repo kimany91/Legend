@@ -129,9 +129,9 @@ const AU = {
   async bounce(o, d, seed = 7) { const old = this.ctx, C = window.OfflineAudioContext, c = new C(2, 44100 * d, 44100); this.build(c); this.theme(seed); this.now = Object.assign({ b: null, k: 0, night: 0, storm: 0, fight: 0, wind: .3, deep: 0 }, o); this.jump = true; this.mixTo(this.now, 0); this.step = 0; this.cur = null; this.bpm = this.tb; let t = .05; while (t < d - .2) { const sp = 60 / this.bpm / 4; this.one(t, sp); t += sp; this.step++; } const b = await c.startRendering(); this.ctx = old; return b; },
 };
 const SFX = {
-  door(a) { a.tone(180, 90, .12, { type: 'triangle', vol: .3 }); a.noise(.16, 900, 260, { vol: .3 }); a.tone(620, 760, .1, { type: 'sine', vol: .08, delay: .06 }); },
+  porte(a) { a.tone(180, 90, .12, { type: 'triangle', vol: .3 }); a.noise(.16, 900, 260, { vol: .3 }); a.tone(620, 760, .1, { type: 'sine', vol: .08, delay: .06 }); },
   knock(a) { for (let i = 0; i < 3; i++) { a.tone(190, 110, .07, { type: 'triangle', vol: .5, delay: i * .17 }); a.noise(.04, 1400, 500, { vol: .3, delay: i * .17 }); } },
-  clang(a) { a.tone(1480, 1440, .22, { type: 'triangle', vol: .13 }); a.tone(2230, 2210, .16, { type: 'sine', vol: .09 }); a.noise(.03, 6000, 2500, { vol: .16 }); },
+  enclume(a) { a.tone(1480, 1440, .22, { type: 'triangle', vol: .13 }); a.tone(2230, 2210, .16, { type: 'sine', vol: .09 }); a.noise(.03, 6000, 2500, { vol: .16 }); },
   purr(a) { for (let i = 0; i < 9; i++) a.tone(58, 50, .05, { type: 'sawtooth', vol: .1, delay: i * .06 }); a.tone(720, 1040, .16, { type: 'triangle', vol: .1, delay: .02 }); a.tone(1040, 660, .2, { type: 'triangle', vol: .1, delay: .17 }); },
   steal(a) { [523, 494, 523, 784].forEach((f, i) => a.tone(f, f, .08, { type: 'square', vol: .08, delay: i * .075 })); a.noise(.12, 3000, 6000, { vol: .1 }); },
   swing(a, p) { a.noise(.13, 1400 + p * 500, 5200 + p * 900, { vol: .22, type: 'bandpass', q: 1.4 }); a.tone(420 + p * 90, 160, .08, { type: 'triangle', vol: .12 }); },

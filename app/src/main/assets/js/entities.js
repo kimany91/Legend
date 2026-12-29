@@ -362,6 +362,8 @@ function popEnemy(e) {
   if (e.d.split) for (const s of [-1, 1]) { const m = new Enemy(e.d.split, x, y, 0); m.appear = 0; m.aware = true; m.kx = s * 130; m.ky = rnd(-60, 60); m.d = Object.assign({}, m.d, { spr: e.d.spr, c: e.d.c }); if (boxHit(x, y, 5, 'e')) { const q = G.nearGround(x, y); m.x = q[0]; m.y = q[1]; } G.ents.push(m); }
   if (!e.d.small) { const [a, b] = G.nearGround(x, y); dropLoot(a, b, 1 + Math.min(.8, G.kstreak * .08 + D.sm * .12)); if (e.d.el) toolDrop(a, b, .16, e.d.el); }
 }
+// Un objet que tu n'as encore jamais eu, choisi une fois pour toutes par l'endroit
+function newTool(id) { const L = Object.keys(TOOL).filter(k => !G.S.known[k]); return L.length ? pickBy(id, L) : null; }
 // Un objet élémentaire tombe : plutôt celui qui te manque
 function toolDrop(x, y, ch, el) {
   const S = G.S; if (rnd() > ch) return false; if (!el) { let b = 0; for (const k in S.known) { const w = (1.15 - (S.dur[k] || 0) / toolMax(k)) * rnd(.5, 1); if (w > b) { b = w; el = k; } } } if (!el) return false; addDrop('tool', x, y, { el, n: Math.ceil(toolMax(el) * .4), d: 30 }); return true;

@@ -1,0 +1,4 @@
+// Deux fonctions du même nom dans un même objet : la seconde efface la première sans prévenir. Ce test l'interdit.
+const fs = require('fs'), path = require('path'), D = path.join(__dirname, '../app/src/main/assets/js'); let bad = 0, n = 0;
+for (const f of fs.readdirSync(D).filter(f => f.endsWith('.js') && f !== 'repliques.js')) { let bloc = '', vus = new Map(); fs.readFileSync(path.join(D, f), 'utf8').split('\n').forEach((l, i) => { if (/^(const|let|class|var|function|Object\.assign)\b/.test(l)) { bloc = l.slice(0, 40); vus = new Map(); } const m = /^  (?:async |get |set |static )?([A-Za-z_]\w*)\s*(?:\([^)]*(?:\([^)]*\)[^)]*)*\)\s*\{|:\s)/.exec(l); if (!m || /^(if|for|while|switch|return|else)$/.test(m[1])) return; n++; if (vus.has(m[1])) { bad++; console.log(`${f}:${i + 1} « ${m[1]} » efface la ligne ${vus.get(m[1])} (${bloc})`); } vus.set(m[1], i + 1); }); }
+console.log(`${n} noms vérifiés, ${bad} doublon(s)`); process.exit(bad ? 1 : 0);

@@ -24,7 +24,7 @@ Au clavier (navigateur) : flèches ou ZQSD, Espace, Maj, 1 à 6, Échap.
 - **Éléments** : le feu se propage avec le vent, l'eau éteint et conduit, la glace fait des ponts, la foudre court dans l'eau et le métal, le vent projette et attise. 12 réactions à découvrir.
 - **Tours** plus hautes que l'écran, à éveiller contre des gemmes. On marche au sommet et le vrai monde défile sous le rebord, en fausse 3D.
 - **Paravoile** : on saute, on plane, on perd de l'altitude et on finit par toucher terre.
-- **24 structures à énigmes** (cercle de braises, géant enrhumé, coffres menteurs, îlot de lave…) à résoudre avec les éléments, dont 6 secrets qui cachent des graines : quatre graines rendent tous les objets plus solides.
+- **24 structures à énigmes** (cercle de braises, géant enrhumé, coffres menteurs, îlot de lave…) à résoudre avec les éléments. Aucun panneau, aucun objet prêté : on observe, et on revient avec ce qu'il faut. Dont 6 secrets qui cachent des graines : quatre graines rendent tous les objets plus solides.
 - **16 drôles de monstres** qui changent chacun la règle du jeu : coffre qui avale, bombe qu'on renvoie, poule à ne surtout pas frapper, voleur, fossoyeur, sorcière qui transforme en poulet…
 - **Aucun blocage** : une clé perdue est rendue, des flèches dorées guident dans les donjons, un passage s'ouvre si l'on se retrouve enfermé dehors.
 - **Villages** générés un par un, dans 7 architectures selon le climat : maisons où l'on entre, forge qui répare et renforce les objets, marchand, jardins, poules, chat. Les habitants ont leur journée (travail, repas, jeux, sommeil), se parlent entre eux et réagissent aux monstres, au feu, à l'heure, à la météo et à ce que tu viens de faire.
