@@ -64,6 +64,7 @@ Le jeu est en JavaScript pur, sans dépendance ni étape de build, dans `app/src
 | `bateau.js` | Pontons, navigation, trésors flottants |
 | `terres.js` | Composition des paysages (bois, clairières, plateaux), sol calme, décor adouci, essences d'arbres |
 | `lieux.js` | Lieux à découvrir, objets qui réagissent, animaux |
+| `usages.js` | À quoi sert chaque objet : rouler, basculer, s'asseoir, dormir, pousser, scènes qui se réveillent, compagnons, meubles |
 | `entrees.js` | Façades des donjons, une par thème |
 | `donjons.js`, `enigmes.js`, `boss.js` | Thèmes et plans de donjons, salles à énigmes, gardiens |
 | `village.js`, `vie.js`, `maison.js` | Plans des villages, vie des habitants, intérieurs et dialogues |

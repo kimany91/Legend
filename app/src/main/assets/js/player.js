@@ -24,7 +24,7 @@ const IN = {
 };
 
 // Puissance : la lame, plus un demi-point par éclat retrouvé
-const atk = () => G.S.sword + G.S.done * .5;
+const atk = () => (G.S.sword + G.S.done * .5) * (G.p && G.p.force > 0 ? 1.5 : 1);
 const SWC = [['#fff', '#fff'], ['#ffffff', '#a8c8ff'], ['#e0ffff', '#46d8e8'], ['#fffbd0', '#ffb02c']];
 // Objets élémentaires : de vraies choses, qui s'usent puis cassent
 const TOOL = { fire: ['Bougie', 26, 'Ta bougie est fondue'], water: ['Gourde', 22, 'Ta gourde est percée'], ice: ['Boule à neige', 16, 'Ta boule à neige éclate'], elec: ['Éclair en bocal', 18, 'Ton bocal vole en éclats'], wind: ['Éventail', 22, 'Ton éventail se déchire'] };
@@ -45,7 +45,7 @@ class Player {
     if (this.inf && (this.inf.t -= dt) <= 0) this.inf = null; if (this.held && (this.held.t -= dt) <= 0) this.held = null;
     for (const k in this.cd) this.cd[k] = Math.max(0, this.cd[k] - dt);
     this.vsx += ((1 - this.sx) * 420 - this.vsx * 19) * dt; this.vsy += ((1 - this.sy) * 420 - this.vsy * 19) * dt; this.sx = clamp(this.sx + this.vsx * dt, .5, 1.7); this.sy = clamp(this.sy + this.vsy * dt, .5, 1.7);
-    if (!MOB.player(this, dt)) { this.moving = false; this.pose(dt, 0, 0); return; }
+    if (USE.tient(this, dt)) return; if (!MOB.player(this, dt)) { this.moving = false; this.pose(dt, 0, 0); return; }
     let [ix, iy] = IN.axis(); if (this.conf > 0) { ix = -ix; iy = -iy; } this.moving = !!(ix || iy); this.pose(dt, ix, iy);
     if (IN.tap) { IN.tap = false; this.buf = .18; }
     if (BAT.hop(this, dt)) return;
@@ -61,7 +61,7 @@ class Player {
       if (this.dash <= 0) { this.inv = Math.max(this.inv, .16); this.sx = 1.3; this.sy = .75; const c = this.cell(); if (G.tile(...c) === ICE) { this.vx = Math.cos(this.dashA) * 170; this.vy = Math.sin(this.dashA) * 170; } } this.ground(); return;
     }
     if (this.moving && (!this.sw)) this.setFace(Math.atan2(iy, ix));
-    const ice = G.tile(...this.cell()) === ICE, sp = 82 * (this.sw ? .5 : 1) * (this.cold > 0 || this.glu > 0 ? .6 : 1), ac = 1 - Math.exp(-dt * (ice ? 1.7 : 24)); this.vx = lerp(this.vx, ix * sp * (ice ? 1.25 : 1), ac); this.vy = lerp(this.vy, iy * sp * (ice ? 1.25 : 1), ac); if (Math.abs(this.vx) + Math.abs(this.vy) < 1) this.vx = this.vy = 0;
+    const ice = G.tile(...this.cell()) === ICE, sp = 82 * (this.vite > 0 ? 1.4 : 1) * (this.sw ? .5 : 1) * (this.cold > 0 || this.glu > 0 ? .6 : 1), ac = 1 - Math.exp(-dt * (ice ? 1.7 : 24)); this.vx = lerp(this.vx, ix * sp * (ice ? 1.25 : 1), ac); this.vy = lerp(this.vy, iy * sp * (ice ? 1.25 : 1), ac); if (Math.abs(this.vx) + Math.abs(this.vy) < 1) this.vx = this.vy = 0;
     if (this.vx || this.vy) { const h = moveBox(this, this.vx * dt, this.vy * dt, 5, 'p'); if (h & 1) this.vx = 0; if (h & 2) this.vy = 0; BAT.bord(this, dt, ix, iy, h); if (this.vault) return; }
     if (this.moving) { const o = this.w; this.w += dt * 9 * Math.hypot(ix, iy); if ((o | 0) !== (this.w | 0) && (this.w | 0) % 2) { const [cx, cy] = this.cell(), v = G.tile(cx, cy); if (v === TALL) { shakeTile(cx, cy, 0, .6); AU.play('rustle'); FX.part({ x: this.x, y: this.y + 4, vx: rnd(-20, 20), vy: -20, d: .4, c: BIO[BK[G.world.bio(cx, cy)]].hi, s: 1 }); } else { FX.part({ k: 'puff', x: this.x, y: this.y + 6, vx: -ix * 14, vy: -iy * 14 - 4, d: .26, c: EL.isWet(cx, cy) ? '#a8d8f8' : G.room.inf ? BIO[BK[G.world.bio(cx, cy)]].path : '#8a86a0', s: 2 }); AU.play('step', EL.isWet(cx, cy) ? 1 : 0); } } } else this.w = 0;
     if (Math.abs(this.kx) + Math.abs(this.ky) > 4) { moveBox(this, this.kx * dt, this.ky * dt, 5, 'p'); const f = Math.exp(-dt * 10); this.kx *= f; this.ky *= f; }
@@ -140,7 +140,9 @@ class Player {
       if (v === BARREL && s) { G.put(a, b, FLOOR); shoot(x, y, s.a, 260, 'barrel', 0, { friend: true, d: 9, kick: true }); FX.star(x, y, 20, '#ffd24a'); FX.freeze(.06); AU.play('heavy'); n++; continue; }
       if (v === SOLID && s && G.room.inf && woodyAt(a, b)) { shakeTile(a, b, s.a, 1); FX.burst(x, y - 12, 4, BIO[BK[G.world.bio(a, b)]].leaf.slice(1), { sp: 40, d: .9 }); if (!s.tk) { s.tk = 1; AU.play('chop'); } if (s.spin) { const k = TK(a, b), c = (G.chop.get(k) || 0) + 1; G.chop.set(k, c); if (c > 1) snapTree(a, b, s.a); } }
       if (v === THING && s) { const q = LIEU.at(a, b); if (q) LIEU.frappe(q, s.a); }
-      if ((v === METAL || v === ROCK2) && s && !s.tk) { s.tk = 1; shakeTile(a, b, s.a, .5); FX.sparks(x, y - 4, s.a + Math.PI, 6); AU.play('clang'); }
+      if ((v === METAL || v === ROCK2) && s && !s.tk) { s.tk = 1; shakeTile(a, b, s.a, .5); FX.sparks(x, y - 4, s.a + Math.PI, 6); AU.play('clang'); if (v === ROCK2 && G.room.inf && USE.libre(a, b)) { const k = TK(a, b), c = (G.chop.get(k) || 0) + 1; G.chop.set(k, c); if (c > 2) { breakTile(a, b, true); if (rnd() < .3) FAUNE.L.push({ k: 'lezard', v: rnd(3) | 0, x, y, z: 0, s: 'fuite', a: rnd(TAU), t: 1.6, w: 0, d: 1 }); } } }
+      if (v === STUMP && s && G.room.inf && !G.chop.get('s' + TK(a, b))) { G.chop.set('s' + TK(a, b), 1); FX.burst(x, y, 9, ['#d8a468', '#6b4326'], { sp: 80 }); AU.play('chop'); if (rnd() < .5) addDrop('gem', x, y); }
+      if (v === FLOWER && s && G.room.inf && rnd() < .5) { FX.burst(x, y, 6, BIO[BK[G.world.bio(a, b)]].flower, { sp: 60, up: 70, d: 1 }); if (rnd() < .06) addDrop('heart', x, y); }
       if (v === BUSH || v === TALL || v === POT || v === CRATE) { breakTile(a, b, true); if (v !== TALL) n++; }
     }
     if (n) { FX.freeze(.03); FX.shake(.1); }
@@ -172,7 +174,7 @@ class Player {
   }
   drawScarf(g) { this.scarf.forEach((q, i) => { g.fillStyle = INK ? INK[1] : '#1a1226'; g.fillRect(Math.round(q.x * 2) / 2 - 2, Math.round(q.y * 2) / 2 - 2, 4, 4); }); this.scarf.forEach((q, i) => { g.fillStyle = INK ? INK[0] : i % 3 === 2 ? '#b0203c' : '#f0405a'; g.fillRect(Math.round(q.x * 2) / 2 - 1, Math.round(q.y * 2) / 2 - 1, 2, 2); }); }
   draw(g, mask) {
-    if (this.stuck) return; if (this.poly > 0 && !mask) { shadow(g, this.x, this.y + 6, 12); const b = this.moving || this.dash > 0 ? Math.abs(Math.sin(FX.now * 16)) * 4 : 0; spr(g, SPR.cocotte, this.x, this.y + 6 - b, { flip: Math.cos(this.face) < 0, sx: this.sx, sy: this.sy, alpha: this.poly < 1 && (FX.now * 16 | 0) % 2 ? .4 : 1 }); rc(g, '#f0405a', this.x - 4, this.y - b, 8, 2); return; }
+    if (this.stuck || this.dodo) return; if (this.poly > 0 && !mask) { shadow(g, this.x, this.y + 6, 12); const b = this.moving || this.dash > 0 ? Math.abs(Math.sin(FX.now * 16)) * 4 : 0; spr(g, SPR.cocotte, this.x, this.y + 6 - b, { flip: Math.cos(this.face) < 0, sx: this.sx, sy: this.sy, alpha: this.poly < 1 && (FX.now * 16 | 0) % 2 ? .4 : 1 }); rc(g, '#f0405a', this.x - 4, this.y - b, 8, 2); return; }
     const y = this.y + 6 - this.z, back = this.dir !== 'U';
     if (this.boat) BAT.dessine(g, this); if (!mask && !this.noSh && !this.boat) shadow(g, this.x, this.y + 6, 13 - Math.min(5, this.z / 6));
     if (back) this.drawScarf(g);
@@ -207,7 +209,7 @@ function hurtPlayer(dmg, ang, o = {}) {
   const p = G.p, S = G.S; if (G.mode !== 'play' || p.hp <= 0 || p.glide > 0) return false;
   // Esquive parfaite : traverser une attaque en pleine ruée ralentit le temps
   if (p.dash > 0) { if (!p.pd && !o.idle) { p.pd = true; p.crit = 2; p.dashCd = .05; FX.slowmo(.2, .75); FX.flash('#a0f0ff', .35); FX.ring(p.x, p.y, 60, '#46d8e8', .5, 6); FX.num(p.x, p.y - 20, 'ESQUIVE !', '#46d8e8', 2); AU.play('dodge'); AU.muffle(.5); Native.vib(30, 180); } return false; }
-  const B = G.boss && !G.boss.dead; if (p.inv > 0 || dmg <= 0) return false; if (S.shield && dmg > 1) dmg--; if (B && G.boss.lv < 3) dmg = 1;
+  const B = G.boss && !G.boss.dead; if (p.inv > 0 || dmg <= 0) return false; if (p.assis) USE.leve(p); if (p.ecu > 0) { USE.pare(p, ang); return false; } if (S.shield && dmg > 1) dmg--; if (B && G.boss.lv < 3) dmg = 1;
   p.hp -= dmg; p.inv = B ? 1.5 : 1.35; p.flash = .16; p.kx = Math.cos(ang) * 210; p.ky = Math.sin(ang) * 210; p.sx = 1.5; p.sy = .6; p.vl += Math.cos(ang) * 9; p.vp += Math.sin(ang) * 5; p.sw = null; G.combo = 0; G.kstreak = 0; if (o.el === 'ice') p.cold = 2; for (const e of G.ents) if (e.aware && !e.dead && !e.d.boss && !e.d.invuln && e.tele <= 0 && e.st === 'idle' && rnd() < .5) e.taunt = .45;
   const c = o.el && EC[o.el] ? EC[o.el] : ['#f0405a', '#fff', '#b0203c']; FX.freeze(.13); FX.shake(.6, ang); FX.punch(.045, p.x, p.y); FX.hurtA = 1; FX.chroma = 2; FX.star(p.x, p.y - 4, 24, c[0], .14); FX.burst(p.x, p.y, 14, c, { ang, spread: 2, sp: 130 }); AU.play('hurt'); AU.muffle(.25); Native.vib(75, 255);
   if (p.hp <= 0) { if (S.potion) { S.potion--; p.hp = S.maxHp; p.inv = 2.2; FX.flash('#ffd0e0', .9); FX.ring(p.x, p.y, 90, '#ff8a9a', .5, 9); FX.num(p.x, p.y - 20, 'POTION !', '#ff8a9a', 1); AU.play('heal'); G.save(); } else G.die(); }

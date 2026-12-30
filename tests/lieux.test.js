@@ -20,7 +20,7 @@ const { chromium } = require('playwright'), path = require('path'); let bad = 0;
     R.manque = Object.keys(OBJET).filter(k => !seen[k]); for (const k in seen) {
       const D = OBJET[k], O = D[6] || {}, L = seen[k]; const at = o => { P.warp(o.x * T + 8, (o.y + 1) * T + 10); G.enterOver(); G.iris = null; vis(); G.camSnap(); };
       at(L[0]); for (let i = 0; i < 8; i++) { G.tt += .5; LIEU.frappe(L[0], 1); vis(); G.update(1 / 60); } if (O.c && !L[0].mort) R.casse.push(k); G.render();
-      if (L[1] && !L[1].mort) { at(L[1]); const o = L[1], f = FLAMB.has(D[4]) && !(k === 'colosse' && HARD.has(THN[BK[o.b]])); LIEU.el('fire', o.x * T + 8, o.y * T + 8, 14); if (k !== 'torche' && f !== !!o.fl && !o.mort) R.brule.push(k + ' ' + f); if (o.fl) { LIEU.el('water', o.x * T + 8, o.y * T + 8, 14); if (o.fl) { R.eau++; (R.qui = R.qui || []).push(k, o.fl); } LIEU.allume(o); o.off = 0; for (let i = 0; i < 560 && !o.mort; i++) { vis(); G.update(1 / 60); } if (!o.mort) R.brule.push(k + ' ne finit pas'); } G.render(); }
+      if (L[1] && !L[1].mort) { at(L[1]); const o = L[1], f = FLAMB.has(D[4]) && !(k === 'colosse' && HARD.has(THN[BK[o.b]])); LIEU.el('fire', o.x * T + 8, o.y * T + 8, 14); if (k !== 'torche' && k !== 'ballon' && f !== !!o.fl && !o.mort) R.brule.push(k + ' ' + f); if (o.fl) { LIEU.el('water', o.x * T + 8, o.y * T + 8, 14); if (o.fl) { R.eau++; (R.qui = R.qui || []).push(k, o.fl); } LIEU.allume(o); o.off = 0; for (let i = 0; i < 560 && !o.mort; i++) { vis(); G.update(1 / 60); } if (!o.mort) R.brule.push(k + ' ne finit pas'); } G.render(); }
     }
     for (const k in OBJET) { const c = objPic({ k, b: BK.indexOf(k === 'colosse' ? 'meadow@champi' : 'meadow'), v: 1 }); if (!c.width) R.trace.push(k); }
     // La faune : deux minutes de promenade

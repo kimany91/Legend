@@ -44,7 +44,7 @@ Object.assign(ED, {
 Object.assign(PC, { tete: ['#a86c3c', '#ffd24a'], poly: ['#ff8ad0', '#ffd0f0', '#fff'] });
 const GAS = [];
 const MOB = {
-  tombs: [], reset() { GAS.length = 0; PAY.reset(); BES.reset(); this.tombs.length = 0; const p = G.p; if (p) { p.stuck = p.leech = null; p.poly = p.conf = 0; } },
+  tombs: [], reset() { USE.reset(); GAS.length = 0; PAY.reset(); BES.reset(); this.tombs.length = 0; const p = G.p; if (p) { p.stuck = p.leech = null; p.poly = p.conf = 0; } },
   others: (e, R) => G.ents.filter(o => o !== e && !o.dead && !o.d.invuln && !o.d.boss && o.appear <= 0 && dist(o, e) < R),
   become(e, type) { if (!G.room.inf) type = 'poule'; const n = new Enemy(type, e.x, e.y, 0); n.appear = 0; n.vz = 130; n.grp = e.grp; e.gone = true; e.dead = { t: 0, d: 0, hit: new Set(), end: true }; G.killed(e); G.S.kills++; n.grp = null; G.ents.push(n); FX.smoke(e.x, e.y, 14, ['#ffd0f0', '#fff'], 60, 7); FX.ring(e.x, e.y, 34, '#ff8ad0', .4, 7); AU.play('pop'); return n; },
   // Effets subis par le héros
