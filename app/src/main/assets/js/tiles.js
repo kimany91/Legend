@@ -25,12 +25,16 @@ const waterPal = b => (b === 'dead' ? BIO.grave : BIO[b]).water, bioIx = new Map
 const BP = () => BP.l || (BP.l = BK.map((k, i) => { bioIx.set(BIO[k], i); return BIO[k]; }));
 // Mélange progressif de deux couleurs, par paliers
 const _mix = new Map();
-function mixc(a, b, k) { k = clamp(Math.round(k * 8), 0, 8); if (!k || a === b) return a; const key = a + b + k; let r = _mix.get(key); if (!r) { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = s => Math.round(lerp(A >> s & 255, B >> s & 255, k / 8)); r = '#' + (f(16) << 16 | f(8) << 8 | f(0)).toString(16).padStart(6, '0'); _mix.set(key, r); } return r; }
+function mixc(a, b, k) { k = clamp(Math.round(k * 16), 0, 16); if (!k || a === b) return a; const key = a + b + k; let r = _mix.get(key); if (!r) { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = s => Math.round(lerp(A >> s & 255, B >> s & 255, k / 16)); r = '#' + (f(16) << 16 | f(8) << 8 | f(0)).toString(16).padStart(6, '0'); _mix.set(key, r); } return r; }
 
 // --- Sol : cuit par morceaux de 8 x 8 cases, à la demande --------------------------
-// Chemins et rivages : teintes fondues entre les deux biomes dominants
-const _mp = new Map();
-function mixPal(A, B, m) { const q = Math.round(m * 8), k = (bioIx.get(A) * 1000 + bioIx.get(B)) * 10 + q; let r = _mp.get(k); if (!r) { const f = i => mixc(A[i], B[i], q / 8), wa = A === BIO.dead ? BIO.grave.water : A.water, wb = B === BIO.dead ? BIO.grave.water : B.water; _mp.set(k, r = { path: f('path'), path2: f('path2'), hi: f('hi'), lo: f('lo'), water: [0, 1, 2].map(i => mixc(wa[i], wb[i], q / 8)) }); } return r; }
+const hexN = n => '#' + (n | 0x1000000).toString(16).slice(1), _pl = new Map();
+// Palette d'une case : la végétation du pays, le sol, le chemin et l'eau à leur teinte exacte
+function palette(A, x, y) {
+  const w = G.world, n = w.coul(x, y, 0) & 0xfcfcfc, k = bioIx.get(A) * 16777216 + n; let r = _pl.get(k); if (!r) { const g = hexN(n); r = Object.assign({}, A, { g, g2: cmix(g, '#201830', .06), hi: cmix(g, '#ffffff', .3), lo: cmix(g, '#201830', .24), fal: null }); if (_pl.size > 3000) _pl.clear(); _pl.set(k, r); } return r;
+}
+function voie(x, y) { const a = hexN(G.world.coul(x, y, 1) & 0xfcfcfc); return { path: a, path2: mixc(a, '#3a2c30', .12), hi: mixc(a, '#ffffff', .25) }; }
+function eauDe(x, y) { const a = hexN(G.world.coul(x, y, 2) & 0xfcfcfc); return [a, mixc(a, '#ffffff', .25), mixc(a, '#ffffff', .75)]; }
 const CK = 8, CP = CK * T;
 const isLiq = v => v === WATER || v === LAVA || v === BRIDGE || v === ICE || v === OBSI;
 const Ground = {
@@ -66,12 +70,12 @@ function paintChunk(room, g, ca, cb) {
   for (let y = y0; y < y0 + CK; y++) for (let x = x0; x < x0 + CK; x++) {
     const X = x * T, Y = y * T; if (tt(x, y) === -1) continue;
     if (over) {
-      const i = inf(x, y), A = L[i.b1], B = L[i.b2]; const e = inf(x + 1, y), s = inf(x, y + 1);
+      const i = inf(x, y), w = G.world, C = [w.coul(x, y, 0), w.coul(x + 1, y, 0), w.coul(x, y + 1, 0), w.coul(x + 1, y + 1, 0)], uni = C[0] === C[1] && C[0] === C[2] && C[0] === C[3];
       for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) {
-        const m = (i.mix * (8 - a - b) + (e.b1 === i.b1 ? e.mix : i.mix) * a + (s.b1 === i.b1 ? s.mix : i.mix) * b) / 8, di = (((a + b * 2 + x * 4 + y * 8) & 3) / 3 - .5) * .13, n = vnoise((X + a * 4) / 38, (Y + b * 4) / 38, 5), dk = n > .56 || (n > .5 && (a + b) % 2);
-        px(X + a * 4, Y + b * 4, 4, 4, dk ? mixc(A.g2, B.g2, m + di) : mixc(A.g, B.g, m + di));
+        let c = C[0]; if (!uni) { const f = q => { const A = C[0] >> q & 255, B = C[1] >> q & 255, D = C[2] >> q & 255, E = C[3] >> q & 255; return (A * (4 - a) + B * a) * (4 - b) + (D * (4 - a) + E * a) * b >> 4; }; c = f(16) << 16 | f(8) << 8 | f(0); } const n = vnoise((X + a * 4) / 62, (Y + b * 4) / 62, 5), dk = n > .56;
+        px(X + a * 4, Y + b * 4, 4, 4, dk ? '#' + ((c >> 16) * .95 << 16 | (c >> 8 & 255) * .945 << 8 | (c & 255) * .96 | 0x1000000).toString(16).slice(-6) : hexN(c));
       }
-      const P = H(x, y, 1) < i.mix ? B : A; TERRE.sol(px, x, y, X, Y, P, i, tt(x, y), tt); for (let k = 0; k < 2; k++) { const u = X + (H(x, y, 2 + k) * 13 | 0), v = Y + (H(x, y, 4 + k) * 13 | 0), q = H(x, y, 6 + k); if (q < .3) { px(u, v, 1, 2, P.lo); px(u + 2, v + 1, 1, 2, P.lo); } else if (q < .5) px(u, v, 2, 1, P.hi); else if (q < .6) { px(u, v, 1, 1, P.hi); px(u + 1, v + 1, 1, 1, P.lo); } }
+      const P = palette(L[i.b1], x, y); TERRE.sol(px, x, y, X, Y, P, i, tt(x, y), tt); { const u = X + (H(x, y, 2) * 13 | 0), v = Y + (H(x, y, 4) * 13 | 0), q = H(x, y, 6), lo = mixc(P.g, P.lo, .55); if (q < .13) { px(u, v, 1, 2, lo); px(u + 2, v + 1, 1, 2, lo); } else if (q < .2) px(u, v, 2, 1, mixc(P.g, P.hi, .6)); }
       TERRE.fouillis(px, x, y, X, Y, P, i, tt(x, y));
     } else {
       if (D.fl) { floorDun(px, x, y, D, H); continue; }
@@ -83,16 +87,16 @@ function paintChunk(room, g, ca, cb) {
   // 2. chemins, eau, traces
   for (let y = y0 - 1; y <= y0 + CK; y++) for (let x = x0 - 1; x <= x0 + CK; x++) {
     const v = tt(x, y); if (v === -1) continue; const X = x * T, Y = y * T;
-    if (v === PATH) { const P = over ? mixPal(L[inf(x, y).b1], L[inf(x, y).b2], inf(x, y).mix) : D, e = (a, b) => { const k = tt(a, b); return k === PATH || k === BRIDGE || k === STAIRS || k === TPAD; }, u = e(x, y - 1), r = e(x + 1, y), d = e(x, y + 1), l = e(x - 1, y); blob(px, X, Y + (d ? 0 : 1), u, r, d, l, P.path2, 6); blob(px, X, Y, u, r, d, l, P.path, 6); for (let k = 0; k < 3; k++) px(X + 2 + (H(x, y, 20 + k) * 11 | 0), Y + 3 + (H(x, y, 24 + k) * 9 | 0), k ? 1 : 2, 1, k === 2 ? P.hi : P.path2); }
+    if (v === PATH) { const P = over ? voie(x, y) : D, e = (a, b) => { const k = tt(a, b); return k === PATH || k === BRIDGE || k === STAIRS || k === TPAD; }, u = e(x, y - 1), r = e(x + 1, y), d = e(x, y + 1), l = e(x - 1, y); blob(px, X, Y + (d ? 0 : 1), u, r, d, l, P.path2, 6); blob(px, X, Y, u, r, d, l, P.path, 6); for (let k = 0; k < 3; k++) px(X + 2 + (H(x, y, 20 + k) * 11 | 0), Y + 3 + (H(x, y, 24 + k) * 9 | 0), k ? 1 : 2, 1, k === 2 ? P.hi : P.path2); }
     else if (isLiq(v)) {
-      const P = pal(x, y), W = v === LAVA || v === OBSI ? BIO.dead.water : over ? mixPal(L[inf(x, y).b1], L[inf(x, y).b2], inf(x, y).mix).water : P.water, e = (a, b) => { const k = tt(a, b); return isLiq(k) || k === -1; }, u = e(x, y - 1), r = e(x + 1, y), d = e(x, y + 1), l = e(x - 1, y);
+      const P = over ? palette(L[inf(x, y).obj], x, y) : D, W = v === LAVA || v === OBSI ? BIO.dead.water : over ? eauDe(x, y) : P.water, e = (a, b) => { const k = tt(a, b); return isLiq(k) || k === -1; }, u = e(x, y - 1), r = e(x + 1, y), d = e(x, y + 1), l = e(x - 1, y);
       if (over) { px(X - (l ? 0 : 1), Y - (u ? 0 : 1), 16 + (l ? 0 : 1) + (r ? 0 : 1), 16 + (u ? 0 : 1) + (d ? 0 : 1), 'rgba(255,244,200,.16)'); blob(px, X, Y, u, r, d, l, P.lo); blob(px, X, Y + (u ? 0 : 3), u, r, d, l, W[0]); if (!d) px(X, Y + 16, 16, 3, 'rgba(255,255,255,.10)'); } else px(X, Y, T, T, W[0]);
       if (!u) { if (!over) px(X, Y, T, 3, P.wl); px(X + (l ? 0 : 3), Y + 3, T - (l ? 0 : 3) - (r ? 0 : 3), 1, W[2]); } if (!l) px(X + 1, Y + 5, 1, 7, W[1]); if (!r) px(X + 14, Y + 5, 1, 7, W[1]); if (!d) px(X + 3, Y + 14, 10, 1, W[1]);
       if (v === BRIDGE) { const hz = isLiq(tt(x, y - 1)) && isLiq(tt(x, y + 1)); px(X, Y, T, T, '#6a4228'); for (let k = 0; k < 4; k++) if (hz) { px(X + k * 4, Y + 1, 3, 13, '#b8824c'); px(X + k * 4, Y + 1, 1, 13, '#d8a468'); } else { px(X + 1, Y + k * 4, 14, 3, '#b8824c'); px(X + 1, Y + k * 4, 14, 1, '#d8a468'); } }
       if (v === ICE) { blob(px, X, Y, u, r, d, l, '#8cd0f4'); px(X + 1, Y + 1, 14, 13, '#b8e8fc'); px(X + 2, Y + 2, 8, 2, '#f0fcff'); px(X + 4, Y + 6, 1, 5, '#8cc8ec'); px(X + 5, Y + 10, 5, 1, '#8cc8ec'); px(X + 11, Y + 5, 1, 4, '#fff'); }
       if (v === OBSI) { px(X, Y, T, T, '#2a2030'); px(X + 1, Y + 1, 13, 12, '#443650'); px(X + 2, Y + 2, 6, 2, '#6a5878'); px(X + 6, Y + 7, 6, 1, '#ff7a3c'); px(X + 5, Y + 8, 1, 4, '#ff7a3c'); }
     }
-    else if (v === FLOWER && over) { const P = pal(x, y), f = P.flower[H(x, y, 30) * 3 | 0]; for (const [a, b] of [[4, 4], [10, 9]]) { px(X + a - 1, Y + b, 3, 1, f); px(X + a, Y + b - 1, 1, 3, f); px(X + a, Y + b, 1, 1, '#ffb020'); px(X + a, Y + b + 2, 1, 2, P.lo); } }
+    else if (v === FLOWER && over) { const P = pal(x, y), f = P.flower[clamp(vnoise(x / 7, y / 7, 930) * 4 - .5, 0, 2.99) | 0]; for (const [a, b] of [[4, 4], [10, 9]]) { px(X + a - 1, Y + b, 3, 1, f); px(X + a, Y + b - 1, 1, 3, f); px(X + a, Y + b, 1, 1, '#ffb020'); px(X + a, Y + b + 2, 1, 2, P.lo); } }
     else if (v === ASH) { px(X + 1, Y + 2, 14, 12, 'rgba(26,18,34,.55)'); px(X, Y + 4, 16, 8, 'rgba(26,18,34,.4)'); for (let k = 0; k < 4; k++) px(X + 2 + (H(x, y, 40 + k) * 11 | 0), Y + 3 + (H(x, y, 44 + k) * 10 | 0), 2, 1, k % 2 ? '#8a7a8a' : '#1a1020'); }
     else if (v === STUMP) { const P = pal(x, y); px(X + 3, Y + 12, 11, 2, 'rgba(16,8,32,.3)'); px(X + 4, Y + 6, 8, 7, P.trunk || '#4a2f22'); px(X + 4, Y + 5, 8, 3, '#d8a468'); px(X + 6, Y + 6, 4, 1, '#a8703c'); }
     else if (v === TPAD || v === TOWER) { px(X, Y, 16, 16, '#4a4468'); px(X + 1, Y + 1, 14, 14, '#6a6490'); px(X + 1, Y + 1, 14, 1, '#8c86b4'); px(X + 5, Y + 5, 6, 6, '#3a3458'); }
@@ -101,16 +105,18 @@ function paintChunk(room, g, ca, cb) {
   // 3. volumes fixes
   for (let y = y0 - 1; y <= y0 + CK; y++) for (let x = x0 - 1; x <= x0 + CK; x++) {
     const v = tt(x, y); if (v === -1) continue; const X = x * T, Y = y * T;
-    if (v === SOLID && over && !woodyAt(x, y)) drawCliff(px, x, y, pal(x, y), tt, H, BK[inf(x, y).obj]);
+    if (v === SOLID && over && !woodyAt(x, y)) drawCliff(px, x, y, palette(pal(x, y), x, y), tt, H, BK[inf(x, y).obj]);
     else if (v === BLOCK) drawBlock(px, X, Y, D || DUNP.stone);
     else if (v === WALL && over) drawGateWall(px, X, Y);
     else if (!over && (v === WALL || (v >= OPEN && v <= SHUT) || v === CRACK)) drawWall(px, x, y, D, v, room, tt);
   }
 }
 const woodyAt = (x, y) => G.room.kind !== 'over' || WOODY.has(BK[G.world.bio(x, y)]);
+// Teintes d'un plateau : la terre du pays, relevée ; sa face prend un peu de la couleur des roches
+function falaise(P) { return P.fal || (P.fal = [cmix(P.lo, '#1a1226', .55), cmix(cmix(P.lo, P.leaf[1], .3), '#201830', .16), cmix(P.g, P.hi, .45), cmix(P.hi, '#ffffff', .2)]); }
 // Falaise : plateau éclairé et face rocheuse visible au sud
 function drawCliff(px, x, y, P, tt, H, biome) {
-  const X = x * T, Y = y * T, L = P.leaf, s = (a, b) => tt(a, b) === SOLID && !woodyAt(a, b), u = s(x, y - 1), d = s(x, y + 1), l = s(x - 1, y), r = s(x + 1, y), top = u ? 0 : -7, face = d ? 16 : 5;
+  const X = x * T, Y = y * T, L = falaise(P), s = (a, b) => tt(a, b) === SOLID && !woodyAt(a, b), u = s(x, y - 1), d = s(x, y + 1), l = s(x - 1, y), r = s(x + 1, y), top = u ? 0 : -7, face = d ? 16 : 5;
   if (!d) px(X, Y + 15, 16, 4, 'rgba(16,8,32,.28)');
   px(X, Y + top, 16, 16 - top, L[0]);
   px(X + (l ? 0 : 1), Y + top + (u ? 0 : 1), 16 - (l ? 0 : 1) - (r ? 0 : 1), face - top - (u ? 0 : 1), L[2]);
@@ -122,7 +128,7 @@ function drawCliff(px, x, y, P, tt, H, biome) {
 // --- Objets vivants : arbres, herbes, caisses, dessinés à chaque image ---------------
 const OBJ = new Map();
 function obj(kind, biome, k) {
-  const key = kind + '|' + biome + '|' + k; let c = OBJ.get(key); if (c) return c; const P = BIO[biome] || BIO.meadow, mk = (w, h) => { const c = mkCanvas(w, h); return [c, (x, y, a, b, col) => { c.g.fillStyle = col; c.g.fillRect(x, y, a, b); }]; }; let px;
+  const key = kind + '|' + biome + '|' + k; let c = OBJ.get(key); if (c) return c; if (kind === 'crown' && k > 9) { const s = obj('crown', biome, k - 10); c = mkCanvas(s.width, s.height); c.g.drawImage(s, 0, 0); adoucir(c, (BIO[biome] || BIO.meadow).leaf[1], .6, .5); OBJ.set(key, c); return c; } const P = BIO[biome] || BIO.meadow, mk = (w, h) => { const c = mkCanvas(w, h); return [c, (x, y, a, b, col) => { c.g.fillStyle = col; c.g.fillRect(x, y, a, b); }]; }; let px;
   const D = (x, y, r, col) => { c.g.fillStyle = col; disc(c.g, x, y, r); }, L = P.leaf;
   if (kind === 'trunk') { [c, px] = mk(26, 14); const X = 13; px(X - 7, 10, 15, 3, 'rgba(16,8,32,.28)'); if (biome === 'grave' || THN[biome] && NOTRUNK.has(TH[THN[biome]].a)) return OBJ.set(key, c), c; px(X - 3, 0, 6, 12, '#1a1226'); px(X - 4, 9, 8, 3, '#1a1226'); px(X - 2, 0, 4, 12, P.trunk); px(X - 3, 10, 6, 1, P.trunk); px(X - 2, 0, 1, 11, 'rgba(255,220,180,.25)'); }
   else if (kind === 'crown' && k > 2) c = essenceOf(biome, k);
@@ -134,9 +140,9 @@ function obj(kind, biome, k) {
     else if (biome === 'savanna') { for (const [x, y, w] of [[15, 13, 13], [9, 16, 8], [21, 16, 8]]) { for (let j = -5; j <= 4; j++) { const q = Math.round(w * Math.sqrt(1 - (j / 6) ** 2)); px(x - q - 1, y + j, q * 2 + 2, 1, '#1a1226'); } } for (const [x, y, w] of [[15, 13, 13], [9, 16, 8], [21, 16, 8]]) for (let j = -4; j <= 3; j++) { const q = Math.round((w - 1) * Math.sqrt(1 - (j / 5) ** 2)); px(x - q, y + j, q * 2, 1, j > 1 ? L[0] : j > -1 ? L[1] : L[2]); if (j < -2) px(x - q + 1, y + j, q, 1, L[3]); } px(13, 18, 4, 14, '#1a1226'); px(14, 17, 2, 15, P.trunk); }
     else { const B = [[[15, 11, 9], [8, 17, 7], [22, 17, 7], [15, 20, 9]], [[13, 10, 8], [20, 13, 8], [9, 18, 8], [20, 20, 7]], [[15, 9, 8], [9, 14, 7], [21, 15, 8], [13, 20, 8]]][k % 3]; for (const [x, y, r] of B) D(x, y, r + 1, '#1a1226'); for (const [x, y, r] of B) D(x, y, r, L[0]); for (const [x, y, r] of B) D(x - 1, y - 1, r - 1, L[1]); for (const [x, y, r] of B) D(x - 2, y - 3, Math.round(r * .6), L[2]); for (const [x, y, r] of B) { D(x - 3, y - 4, Math.round(r * .28), L[3]); for (let i = 0; i < 5; i++) px(x + ((h2(i, r, k + x) - .5) * r * 1.5 | 0), y + ((h2(i, r, k + y + 9) - .5) * r * 1.5 | 0), 2, 1, i % 2 ? L[2] : L[0]); } if (biome === 'swamp') for (let i = 0; i < 5; i++) px(5 + i * 5, 22, 1, 4 + (i * 3) % 5, L[1]); }
   } else if (kind === 'grass') { // k : courbure 0..6
-    [c, px] = mk(20, 16); const be = (k % 7) - 3, v = k >= 7 ? 1 : 0; for (const [x, h, col] of [[3, 9, 0], [6, 12, 1], [9, 10, 0], [12, 13, 1], [15, 9, 1], [17, 8, 0], [7, 7, 2], [13, 8, 2]]) for (let j = 0; j < h; j++) { const q = j / h; px(Math.round(x + v + be * q * q * 1.7), 15 - j, 1, 1, col === 2 ? (q > .6 ? P.hi : P.lo) : q > .72 ? P.hi : q > .35 ? mixc(P.lo, P.g, .5) : P.lo); }
+    [c, px] = mk(20, 16); const be = (k % 7) - 3, v = k >= 7 ? 1 : 0; for (const [x, h, col] of [[3, 9, 0], [6, 12, 1], [9, 10, 0], [12, 13, 1], [15, 9, 1], [17, 8, 0], [7, 7, 2], [13, 8, 2]]) for (let j = 0; j < h; j++) { const q = j / h; px(Math.round(x + v + be * q * q * 1.7), 15 - j, 1, 1, q > .74 ? mixc(P.g, P.hi, .7) : q > .35 ? mixc(P.g, P.lo, .55) : mixc(P.g, P.lo, .85)); }
   } else { [c, px] = mk(20, 24); const X = 2, Y = 7; if (kind === 'bush') drawBush(px, X, Y, P, k === 1, biome); else if (kind === 'rock') drawRock2(px, X, Y, P, biome); else if (kind === 'crack') { drawBoulder(px, X, Y, P.rock); drawCrack(px, X, Y); } else if (kind === 'pot') drawPot(px, X, Y); else if (kind === 'crate') drawCrate(px, X, Y); else if (kind === 'barrel') drawBarrel(px, X, Y); else if (kind === 'metal') drawMetal(px, X, Y); else if (kind === 'pit') drawPit(px, X, Y); }
-  OBJ.set(key, c); return c;
+  if (kind === 'crown' || kind === 'trunk' || kind === 'bush' || kind === 'rock') adoucir(c, P.g, kind === 'rock' ? .24 : .4); OBJ.set(key, c); return c;
 }
 const SHK = new Map(); // secousses d'objets : clé de case -> { t, a, s }
 function shakeTile(x, y, a = 0, s = 1) { SHK.set(TK(x, y), { t: 0, a, s }); }
@@ -147,7 +153,7 @@ function drawObj(g, v, x, y, biome, t) {
   let X = x * T, Y = y * T; const s = SHK.get(TK(x, y)); let ox = 0; if (s) ox = Math.sin(s.t * 55) * Math.exp(-s.t * 9) * 4 * s.s; const wa = EL.wind;
   if (v === TALL) { const w = Math.sin(t * (1.6 + wa.s * 3) - (x * Math.cos(wa.a) + y * Math.sin(wa.a)) * .7) * (.8 + wa.s * 1.6) + Math.cos(wa.a) * wa.s * 1.5 + ox * .9; g.drawImage(obj('grass', biome, clamp(Math.round(w), -3, 3) + 3 + ((x * 7 + y) & 1) * 7), X - 2, Y); return; }
   if (v === SOLID) {
-    const k = essence(x, y, biome), cr = obj('crown', biome, k), jx = ((h2(x, y, 78) - .5) * 5) | 0, sw = Math.round((Math.sin(t * (1 + wa.s * 2.4) + x * 1.7 + y) * (.35 + wa.s) + ox) * 2) / 2; g.drawImage(obj('trunk', biome, 0), X - 5 + jx, Y + 3); g.drawImage(cr, X + 8 - cr.width / 2 + jx + sw, Y + 13 - cr.height + (k > 2 ? 3 : biome === 'grave' ? 3 : 0)); return;
+    const k = essence(x, y, biome), w = G.world, fond = k < 5 && w.get(x, y + 1) === SOLID && w.get(x, y + 2) === SOLID, cr = obj('crown', biome, fond ? k + 10 : k), jx = ((h2(x, y, 78) - .5) * 5) | 0, sw = Math.round((Math.sin(t * (1 + wa.s * 2.4) + x * 1.7 + y) * (.35 + wa.s) + ox) * 2) / 2; g.drawImage(obj('trunk', biome, 0), X - 5 + jx, Y + 3); g.drawImage(cr, X + 8 - cr.width / 2 + jx + sw, Y + 13 - cr.height + (k > 2 ? 3 : biome === 'grave' ? 3 : 0)); return;
   }
   g.drawImage(obj(OBJK[v], biome, v === BURN ? 1 : 0), Math.round((X - 2 + ox) * 2) / 2, Y - 7);
 }
@@ -159,9 +165,9 @@ function drawBoulder(px, X, Y, K) {
 }
 function drawRock2(px, X, Y, P, biome) {
   const K = P.rock;
-  if (THN[biome] && (NOTRUNK.has(TH[THN[biome]].a))) { px(X + 1, Y + 13, 14, 2, 'rgba(16,8,32,.28)'); drawBoulder(px, X, Y, K); const L = P.leaf; for (const [a, b, w] of [[4, 4, 3], [9, 3, 2], [3, 8, 2]]) { px(X + a, Y + b, w, 2, L[1]); px(X + a, Y + b, w, 1, L[3]); } return; }
+  if (famOf(biome) !== 'grave' && THN[biome] && (NOTRUNK.has(TH[THN[biome]].a))) { px(X + 1, Y + 13, 14, 2, 'rgba(16,8,32,.28)'); drawBoulder(px, X, Y, K); const L = P.leaf; for (const [a, b, w] of [[4, 4, 3], [9, 3, 2], [3, 8, 2]]) { px(X + a, Y + b, w, 2, L[1]); px(X + a, Y + b, w, 1, L[3]); } return; }
   if (biome === 'desert') { px(X + 3, Y + 13, 10, 2, 'rgba(16,8,32,.25)'); px(X + 6, Y, 5, 14, K[0]); px(X + 7, Y + 1, 3, 13, K[1]); px(X + 7, Y + 1, 1, 12, K[2]); px(X + 2, Y + 4, 3, 5, K[0]); px(X + 3, Y + 7, 4, 2, K[1]); px(X + 3, Y + 4, 1, 4, K[2]); px(X + 12, Y + 2, 3, 6, K[0]); px(X + 10, Y + 6, 4, 2, K[1]); px(X + 13, Y + 3, 1, 4, K[2]); px(X + 7, Y - 1, 3, 1, '#ff7a9a'); return; }
-  if (biome === 'grave' || biome === 'dead') { px(X + 1, Y + 13, 14, 2, 'rgba(16,8,32,.35)'); px(X + 3, Y + 1, 10, 13, K[0]); px(X + 4, Y, 8, 1, K[0]); px(X + 4, Y + 1, 7, 12, K[1]); px(X + 4, Y + 1, 6, 1, K[2]); px(X + 4, Y + 1, 1, 11, K[2]); px(X + 7, Y + 3, 1, 6, K[0]); px(X + 5, Y + 5, 5, 1, K[0]); return; }
+  if (famOf(biome) === 'grave' || biome === 'dead') { px(X + 1, Y + 13, 14, 2, 'rgba(16,8,32,.35)'); px(X + 3, Y + 1, 10, 13, K[0]); px(X + 4, Y, 8, 1, K[0]); px(X + 4, Y + 1, 7, 12, K[1]); px(X + 4, Y + 1, 6, 1, K[2]); px(X + 4, Y + 1, 1, 11, K[2]); px(X + 7, Y + 3, 1, 6, K[0]); px(X + 5, Y + 5, 5, 1, K[0]); return; }
   drawBoulder(px, X, Y, K);
 }
 function drawCrack(px, X, Y) { const c = '#1a1020'; px(X + 7, Y + 3, 1, 3, c); px(X + 8, Y + 5, 1, 3, c); px(X + 6, Y + 7, 2, 1, c); px(X + 5, Y + 8, 1, 3, c); px(X + 9, Y + 8, 2, 1, c); px(X + 11, Y + 9, 1, 2, c); px(X + 4, Y + 5, 2, 1, c); }

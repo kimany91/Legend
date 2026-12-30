@@ -93,47 +93,36 @@ class World {
   climate(x, y) {
     const s = this.sd, c = this.c, D = Math.hypot(x - RG / 2, y - RG / 2), near = 1 - sstep(16, 62, D);
     c.t = lerp(spread(fbm(x / 118 + 40, y / 118, s + 1)), .5, near); c.h = lerp(spread(fbm(x / 96, y / 96 + 70, s + 2)), .42, near);
-    c.e = lerp(spread(vnoise(x / 66, y / 66, s + 3) * .62 + vnoise(x / 27, y / 27, s + 4) * .25 + vnoise(x / 9, y / 9, s + 5) * .13), .47, near);
+    c.e = lerp(spread(vnoise(x / 66, y / 66, s + 3) * .62 + vnoise(x / 27, y / 27, s + 4) * .25 + vnoise(x / 9, y / 9, s + 5) * .13), .47, near); c.e2 = lerp(spread(vnoise(x / 66, y / 66, s + 3) * .75 + vnoise(x / 27, y / 27, s + 4) * .25), .47, near);
     c.k = lerp(spread(fbm(x / 104 + 9, y / 104, s + 6)) * sstep(60, 190, D), 0, near); const q = this.cit; if (q) c.k = Math.max(c.k, 1.3 - Math.hypot(x - q.rx * RG - 24, y - q.ry * RG - 24) / 78);
     // l'altitude refroidit
     c.t = clamp(c.t - Math.max(0, c.e - .6) * .7, 0, 1); return c;
   }
   // Les deux biomes dominants et leur mélange (0 : pur, .5 : à égalité)
-  biomes(x, y) {
-    const c = this.climate(x, y), w = this.w, mt = sstep(.68, .79, c.e), kd = sstep(.86, .95, c.k), kg = sstep(.72, .81, c.k) * (1 - kd), base = (1 - mt) * (1 - kd) * (1 - kg); let sum = 0;
+  biomes(x, y, vieux) {
+    const c = this.climate(x, y), w = this.w, m0 = sstep(.68, .79, c.e), mt = vieux ? m0 : sstep(.68, .79, c.e2), kd = sstep(.86, .95, c.k), kg = sstep(.72, .81, c.k) * (1 - kd), base = (1 - mt) * (1 - kd) * (1 - kg); let sum = 0;
     for (let i = 0; i < 8; i++) { const a = c.t - CLIMATE[i][0], b = c.h - CLIMATE[i][1]; sum += w[i] = Math.exp(-(a * a * 1.7 + b * b) / .011); }
-    for (let i = 0; i < 8; i++) w[i] = w[i] / (sum || 1) * base; w[8] = mt * (1 - kd); w[9] = kg * (1 - mt); w[10] = kd;
+    const b0 = (1 - m0) * (1 - kd) * (1 - kg) / (sum || 1); this.l7 = w[7] * b0; this.l6 = w[6] * b0; for (let i = 0; i < 8; i++) w[i] = w[i] / (sum || 1) * base; w[8] = mt * (1 - kd); w[9] = kg * (1 - mt); w[10] = kd;
     let a = 0, b = 1; if (w[1] > w[0]) { a = 1; b = 0; } for (let i = 2; i < 11; i++) if (w[i] > w[a]) { b = a; a = i; } else if (w[i] > w[b]) b = i;
     this.b1 = a; this.b2 = b; this.mix = w[b] / (w[a] + w[b] || 1); return a;
   }
   // Terrain brut : fonction pure des coordonnées, sans mémoire
   base(x, y) {
-    this.biomes(x, y); const s = this.sd, c = this.c, D = Math.hypot(x - RG / 2, y - RG / 2), bi = h2(x, y, s + 12) < this.mix ? this.b2 : this.b1, B = BK[bi], r = h2(x, y, s + 13); this.bi = bi; this.fo = 0;
-    const sw = this.w[7], lq = this.w[10] > .4 ? LAVA : WATER, riv = Math.abs(fbm(x / 58, y / 58, s + 7) - .5);
-    if (D > 11 && (c.e < .165 + sw * .14 || (riv < .017 * (1 - this.w[6] * .6) && c.e < .66) || (sw > .4 && vnoise(x / 6, y / 6, s + 8) > .74) || (this.w[10] > .5 && vnoise(x / 8, y / 8, s + 8) > .76))) return lq;
-    if (D < 6) return r < .1 ? FLOWER : r > .95 ? TALL : FLOOR;
-    const n = vnoise(x / 5.5, y / 5.5, s + 9), g = fbm(x / 8, y / 8, s + 10), rid = Math.abs(fbm(x / 17, y / 17, s + 11) - .5);
-    if (D > 14) { const q = this.forme(x, y, B, r, n, g); if (q !== undefined) return q; }
-    switch (B) {
-      case 'forest': return n > .67 || r < .09 ? SOLID : r < .13 ? BUSH : g > .5 ? TALL : r > .95 ? FLOWER : FLOOR;
-      case 'autumn': return n > .72 || r < .07 ? SOLID : r < .1 ? BUSH : g > .52 ? TALL : r > .94 ? FLOWER : FLOOR;
-      case 'taiga': return n > .7 || r < .08 ? SOLID : r < .1 ? ROCK2 : r < .12 ? BUSH : g > .6 ? TALL : FLOOR;
-      case 'meadow': return n > .85 || r < .02 ? SOLID : r < .036 ? BUSH : r < .044 ? ROCK2 : g > .5 ? TALL : r < .13 ? FLOWER : FLOOR;
-      case 'savanna': return n > .9 || r < .018 ? SOLID : r < .035 ? BUSH : r < .05 ? ROCK2 : g > .44 ? TALL : FLOOR;
-      case 'desert': return n > .82 ? ROCK2 : r < .02 ? ROCK2 : r < .04 ? ROCK2 : r < .048 ? BUSH : r < .06 ? FLOWER : FLOOR;
-      case 'mount': return rid < .034 || n > .84 ? SOLID : r < .04 ? ROCK2 : g > .62 ? TALL : FLOOR;
-      case 'swamp': return n > .8 || r < .04 ? SOLID : g > .48 ? TALL : r < .06 ? BUSH : FLOOR;
-      case 'snow': return n > .79 || r < .03 ? SOLID : r < .05 ? ROCK2 : g > .68 ? TALL : FLOOR;
-      case 'grave': return r < .045 || n > .89 ? SOLID : (x % 3 === 0 && y % 3 === 0 && n > .4 && r < .8) ? ROCK2 : g > .58 ? TALL : FLOOR;
-      default: return rid < .03 || n > .85 ? SOLID : r < .04 ? ROCK2 : FLOOR;
-    }
+    this.biomes(x, y); const s = this.sd, c = this.c, D = Math.hypot(x - RG / 2, y - RG / 2), r = h2(x, y, s + 13), B = BK[this.b1], sw = this.l7; this.bi = this.b1; this.fo = 0;
+    const lq = this.w[10] > .4 ? LAVA : WATER, riv = Math.abs(fbm(x / 58, y / 58, s + 7) - .5);
+    if (D > 11 && (c.e < .165 + sw * .14 || (riv < .017 * (1 - this.l6 * .6) && c.e < .66) || (sw > .4 && vnoise(x / 6, y / 6, s + 8) > .74) || (this.w[10] > .5 && vnoise(x / 8, y / 8, s + 8) > .76))) return lq;
+    if (D < 6) return r < .06 ? FLOWER : FLOOR; return this.forme(x, y, B, r, D);
   }
+  // Ancien tirage du biome : les objets de quête et les donjons annexes s'y réfèrent, les parties en cours aussi
+  vieux(x, y) { this.biomes(x, y, 1); const b = h2(x, y, this.sd + 12) < this.mix ? this.b2 : this.b1; return b; }
   key(rx, ry) { return (ry + 32768) * 65536 + rx + 32768; }
   region(rx, ry) { const l = this.last; if (l && l.rx === rx && l.ry === ry) return l; let r = this.regs.get(this.key(rx, ry)); if (!r) { r = this.gen(rx, ry); this.regs.set(this.key(rx, ry), r); if (this.onGen) this.onGen(r); } return this.last = r; }
   has(rx, ry) { return this.regs.has(this.key(rx, ry)); }
   get(x, y) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG); return this.region(rx, ry).t[(y - ry * RG) * RG + x - rx * RG]; }
   set(x, y, v) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG); this.region(rx, ry).t[(y - ry * RG) * RG + x - rx * RG] = v; }
   info(x, y) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG), r = this.region(rx, ry), i = (y - ry * RG) * RG + x - rx * RG; return { b1: r.b1[i], b2: r.b2[i], mix: r.mx[i] / 255, el: r.el[i], obj: r.ob[i], fo: r.fo[i] }; }
+  // Couleur d'une case : q = 0 sol, 1 chemin, 2 eau
+  coul(x, y, q) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG), r = this.region(rx, ry), i = ((y - ry * RG) * RG + x - rx * RG) * 9 + q * 3; return r.tn[i] << 16 | r.tn[i + 1] << 8 | r.tn[i + 2]; }
   bio(x, y) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG); return this.region(rx, ry).ob[(y - ry * RG) * RG + x - rx * RG]; }
   danger(x, y) { return Math.max(0, Math.hypot(x - RG / 2, y - RG / 2) - 14) / 330; }
   // Point de passage entre deux régions voisines, identique vu des deux côtés
@@ -143,9 +132,12 @@ class World {
   zoneName(bx, by) { return mkName(new RNG(hash(this.seed, 78, bx, by))); }
   gen(rx, ry) {
     const X0 = rx * RG, Y0 = ry * RG, N = RG * RG, R = new RNG(hash(this.seed, 2, rx, ry)), sd = this.sd;
-    const t = new Uint8Array(N), b1 = new Uint16Array(N), b2 = new Uint16Array(N), mx = new Uint8Array(N), el = new Uint8Array(N), ob = new Uint16Array(N), fo = new Uint8Array(N), keep = new Uint8Array(N);
-    for (let i = 0; i < N; i++) { const x = X0 + i % RG, y = Y0 + ((i / RG) | 0); t[i] = this.base(x, y); fo[i] = this.fo; this.pays(x, y); b1[i] = this.m1; b2[i] = this.m2; mx[i] = this.mm * 255; ob[i] = bioId(this.bi, h2(x, y, sd + 37) < this.pm ? this.p2 : this.p1); const c = this.c, mt = this.w[8]; el[i] = clamp((c.e - .165) * 135 + mt * 60, 0, 255); }
-    const I = (x, y) => y * RG + x, far = Math.hypot(rx, ry), first = !rx && !ry, dg = this.danger(X0 + 24, Y0 + 24);
+    const t = new Uint8Array(N), b1 = new Uint16Array(N), b2 = new Uint16Array(N), mx = new Uint8Array(N), el = new Uint8Array(N), ob = new Uint16Array(N), fo = new Uint8Array(N), keep = new Uint8Array(N), tn = new Uint8Array(N * 9);
+    for (let i = 0; i < N; i++) { const x = X0 + i % RG, y = Y0 + ((i / RG) | 0); t[i] = this.base(x, y); fo[i] = this.fo; this.pays(x, y); this.teinte(tn, i * 9); b1[i] = this.m1; b2[i] = this.m2; mx[i] = this.mm * 255; ob[i] = bioId(this.b1, this.p1); const c = this.c, mt = this.w[8]; el[i] = clamp((c.e - .165) * 135 + mt * 60, 0, 255); }
+    const I = (x, y) => y * RG + x, roche = i => t[i] === SOLID && !WOODY.has(BK[ob[i]]);
+    // Pas de falaise d'une seule case de large : un plateau est une masse
+    const mince = []; for (let y = 1; y < RG - 1; y++) for (let x = 1; x < RG - 1; x++) { const i = I(x, y); if (roche(i) && ![[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([a, b]) => roche(i + a) && roche(i + b * RG) && roche(i + a + b * RG))) mince.push(i); } for (const i of mince) t[i] = FLOOR;
+    const far = Math.hypot(rx, ry), first = !rx && !ry, dg = this.danger(X0 + 24, Y0 + 24);
     // Ce que contient la région
     const want = []; if (first) want.push({ type: 'start' }, { type: 'elem', el: 'fire' }, { type: 'camp' });
     for (const q of this.quest) if (q.rx === rx && q.ry === ry) { const w = Object.assign({}, q); delete w.rx; delete w.ry; want.push(w); }
@@ -163,8 +155,8 @@ class World {
       let best = null, bv = 1e9;
       if (w.type === 'start') best = { x: this.start.x, y: this.start.y }; else for (let i = 0; i < 70; i++) {
         const x = R.int(8, RG - 9), y = R.int(9, RG - 9); let near = 99; for (const p of pois) near = Math.min(near, Math.hypot(p.x - x, p.y - y)); const k = I(x, y);
-        let v = near < 13 ? (13 - near) * .6 : 0; if (t[k] === WATER || t[k] === LAVA) v += 1.4; if (w.hidden === 'burn' && !WOODY.has(famOf(BK[ob[k]]))) v += 1; if (first && w.type === 'elem') v += Math.abs(near - 13) * .3; if (first && w.type === 'camp') v += (40 - near) * .1; if (v < bv) { bv = v; best = { x, y }; } }
-      const p = Object.assign(best, w); p.id = `${rx},${ry},${pois.length}`; if (p.type === 'dungeon' && p.n > 3) this.side[p.n] = { dg, rx, ry, bio: famOf(BK[ob[I(p.x, p.y)]]) }; pois.push(p);
+        let v = near < 13 ? (13 - near) * .6 : 0; if (t[k] === WATER || t[k] === LAVA) v += 1.4; if (w.hidden === 'burn' && !WOODY.has(BK[this.vieux(X0 + x, Y0 + y)])) v += 1; if (first && w.type === 'elem') v += Math.abs(near - 13) * .3; if (first && w.type === 'camp') v += (40 - near) * .1; if (v < bv) { bv = v; best = { x, y }; } }
+      const p = Object.assign(best, w); p.id = `${rx},${ry},${pois.length}`; if (p.type === 'dungeon' && p.n > 3) this.side[p.n] = { dg, rx, ry, bio: BK[this.vieux(X0 + p.x, Y0 + p.y)] }; pois.push(p);
     }
     // Structures à énigmes : leur emprise est réservée, puis dessinée après les chemins
     for (const w of PW) {
@@ -217,6 +209,7 @@ class World {
     const inP = i => pois.some(p => p.type === 'puz' && Math.abs(p.x - i % RG) <= p.hw && Math.abs(p.y - ((i / RG) | 0)) <= p.r); seen.fill(0); fill(I(...hub));
     for (let i = 0; i < N; i++) if (!seen[i] && PASSB[t[i]] && !inP(i)) { const c = fill(i), L = []; let k = false; for (let j = 0; j < c; j++) if (!inP(_q[j])) { L.push(_q[j]); if (keep[_q[j]]) k = true; } const g = L.find(q => !keep[q]); if (g !== undefined && (k || L.length >= 22)) road(hub[0], hub[1], g % RG, (g / RG) | 0, false); else for (const q of L) if (!keep[q]) t[q] = SOLID; }
     if (vil) lieux.map = new Map(); else planSeuls(this, LR, lieux);
+    this.unir(t, ob, X0, Y0);
     // Monstres
     const groups = [], tier = Math.floor(Math.min(dg, 1) * 3.4 + Math.max(0, dg - 1) * 1.5) + this.ng;
     const add = (x, y, kinds, n, rad, ex = {}) => { const m = []; for (let i = 0; i < 60 && m.length < n; i++) { const a = x + R.int(-rad, rad), b = y + R.int(-rad, rad); if (a > 0 && b > 0 && a < RG - 1 && b < RG - 1 && MOBWALK.has(t[I(a, b)]) && !m.some(q => q.cx === X0 + a && q.cy === Y0 + b)) m.push({ cx: X0 + a, cy: Y0 + b, x: (X0 + a) * T + 8, y: (Y0 + b) * T + 8, type: R.pick(kinds) }); } if (m.length) groups.push(Object.assign({ id: `${rx},${ry},g${groups.length}`, x: (X0 + x) * T + 8, y: (Y0 + y) * T + 8, tier, m }, ex)); };
@@ -225,7 +218,16 @@ class World {
     else for (let gy = 3; gy < RG - 8; gy += 14) for (let gx = 3; gx < RG - 8; gx += 14) { const x = gx + R.int(1, 10), y = gy + R.int(1, 10); if (!R.chance(.44) || pois.some(p => Math.hypot(p.x - x, p.y - y) < (p.type === 'start' ? 15 : 9))) continue; const kinds = dg < .13 ? ['slime', 'slime', 'bat'] : R.shuffle(BIOME_ENEMIES[famOf(BK[ob[I(x, y)]])]).slice(0, 2); const n = 1 + Math.floor(Math.min(dg, 1.2) * 1.2 + R.n() * 1.7); if (R2.chance(first ? .38 : .62)) { let L = ODD[famOf(BK[ob[I(x, y)]])]; if (dg < .35) { const E = L.filter(k => ODDEASY.includes(k)); L = E.length ? E : ['chap', 'cocotte', 'boumbo']; } const k = R2.pick(L), pack = k === 'chef' ? 3 : k === 'fosso' || k === 'glouton' ? 2 : k === 'cocotte' || k === 'mimic' ? 0 : Math.min(2, n - 1); add(x, y, [k], k === 'sangsue' ? 2 : 1, 2); if (pack) add(x, y, k !== 'chef' && R2.chance(.5) ? [R2.pick(L), kinds[0]] : kinds, pack, 3); } else add(x, y, kinds, n, 3); }
     for (const g of groups) for (const m of g.m) { const q = g.camp && pois.find(p => p.id === g.camp && p.th), th = q ? q.th : THN[BK[ob[I(m.cx - X0, m.cy - Y0)]]]; if (q && m === g.m[0] && !THMOB.has(m.type)) m.type = 'gob'; if (th && THMOB.has(m.type)) { m.type += '@' + th; if (q && m === g.m[0]) m.champ = 1; } }
     for (const p of pois) { p.x += X0; p.y += Y0; if (p.v) shiftVillage(p, X0, Y0); }
-    return { rx, ry, t, base: t.slice(), b1, b2, mx, el, ob, fo, lieux, pois, groups, hub: [hub[0] + X0, hub[1] + Y0] };
+    return { rx, ry, t, base: t.slice(), b1, b2, mx, el, ob, fo, tn, lieux, pois, groups, hub: [hub[0] + X0, hub[1] + Y0] };
+  }
+  // Une masse, une couleur : un bosquet ou un plateau à cheval sur deux pays prend celui qui domine
+  unir(t, ob, X0, Y0) {
+    const N = RG * RG, vu = new Uint8Array(N); for (let i = 0; i < N; i++) if (t[i] === SOLID && !vu[i]) { const wd = WOODY.has(BK[ob[i]]), L = [i], n = new Map(); let bord = false; vu[i] = 1; for (let a = 0; a < L.length; a++) { const k = L[a], x = k % RG; n.set(ob[k], (n.get(ob[k]) || 0) + 1); if (!x || x === RG - 1 || k < RG || k >= N - RG) bord = true; for (const d of [x ? -1 : 0, x < RG - 1 ? 1 : 0, -RG, RG]) { const q = k + d; if (d && q >= 0 && q < N && !vu[q] && t[q] === SOLID && WOODY.has(BK[ob[q]]) === wd) { vu[q] = 1; L.push(q); } } } if (L.length > 260) continue; const M = bord ? this.massif(X0 + L[0] % RG, Y0 + ((L[0] / RG) | 0), wd) : n; if (!M || M.size < 2 && !bord) continue; let m = -1, mv = 0; for (const [k, v] of M) if (v > mv || v === mv && k < m) { m = k; mv = v; } for (const k of L) if (m >= 0) ob[k] = m; }
+  }
+  // Le même bosquet vu des deux côtés d'une limite de région : on le parcourt sur le terrain brut
+  massif(x, y, wd) {
+    const L = [[x, y]], vu = new Set([TK(x, y)]), n = new Map(), sol = (a, b) => { if (this.base(a, b) !== SOLID) return -1; this.pays(a, b); const k = bioId(this.b1, this.p1); return WOODY.has(BK[k]) === wd ? k : -1; }; if (sol(x, y) < 0) return null;
+    for (let i = 0; i < L.length; i++) { const [a, b] = L[i], k = sol(a, b); n.set(k, (n.get(k) || 0) + 1); for (const [c, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = TK(a + c, b + d); if (!vu.has(q)) { vu.add(q); if (sol(a + c, b + d) >= 0) L.push([a + c, b + d]); } } if (L.length > 200) return null; } return n;
   }
   front(p) { return p.type === 'puz' ? [p.x, p.y + p.r] : p.type === 'tower' || p.type === 'camp' || p.type === 'ruin' || p.type === 'village' ? [p.x, p.y + 2] : [p.x, p.y + 1]; }
   // Lieu de quête, avec ses coordonnées exactes

@@ -231,12 +231,12 @@ const G = {
   },
   // Cases vivantes et personnages, rangée par rangée, du fond vers l'avant
   drawTiles(g, room, x0, y0, x1, y1, L) {
-    const over = room.kind === 'over', t = this.tt, p = this.p, w = this.world, W = over ? null : liquidPal(room), fires = EL.fire.size; let i = 0;
+    const over = room.kind === 'over', t = this.tt, p = this.p, w = this.world, caches = over && p && this.mode !== 'title' ? [p, ...this.ents.filter(e => !e.dead && !e.gone)] : [], W = over ? null : liquidPal(room), fires = EL.fire.size; let i = 0;
     for (let y = y0; y <= y1; y++) {
       const base = y * T + 12; while (i < L.length && L[i].y < base) L[i++].d(g);
       for (let x = x0; x <= x1; x++) {
         const v = room.get(x, y); if (v === FLOOR || v === PATH || v === -1) { if (fires) { const f = EL.fire.get(TK(x, y)); if (f) EL.drawFire(g, x, y, f); } continue; }
-        if (isObj(v, over)) { const b = over ? w.bio(x, y) : 0; if (v !== SOLID || WOODY.has(BK[b])) { let a = 1; if (v === SOLID && p && this.mode !== 'title') { const dx = Math.abs(x * T + 8 - p.x), dy = y * T + 8 - p.y; if (dx < 15 && dy > 4 && dy < 30) a = .5; } if (a < 1) g.globalAlpha = a; drawObj(g, v, x, y, over ? BK[b] : 'meadow', t); if (a < 1) g.globalAlpha = 1; } if (v === FIREPIT && EL.pit(x, y)) EL.flameAt(g, x * T + 8, y * T + 12, false, x + y, .9 + Math.sin(t * 9 + x) * .06); }
+        if (isObj(v, over)) { const b = over ? w.bio(x, y) : 0; if (v !== SOLID || WOODY.has(BK[b])) { let a = 1; if (v === SOLID) for (const e of caches) { const dx = Math.abs(x * T + 8 - e.x), dy = y * T + 8 - e.y; if (dx < 16 && dy > 4 && dy < 34) { a = .45; break; } } if (a < 1) g.globalAlpha = a; drawObj(g, v, x, y, over ? BK[b] : 'meadow', t); if (a < 1) g.globalAlpha = 1; } if (v === FIREPIT && EL.pit(x, y)) EL.flameAt(g, x * T + 8, y * T + 12, false, x + y, .9 + Math.sin(t * 9 + x) * .06); }
         if (fires) { const f = EL.fire.get(TK(x, y)); if (f) EL.drawFire(g, x, y, f); }
       }
     } while (i < L.length) L[i++].d(g);

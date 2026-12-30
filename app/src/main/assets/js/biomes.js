@@ -62,11 +62,19 @@ Object.assign(World.prototype, {
   pays(x, y) {
     const s = this.sd, X = x + (vnoise(x / 15, y / 15, s + 35) - .5) * 20, Y = y + (vnoise(x / 15, y / 15, s + 36) - .5) * 20, I = Math.floor(X / PAYS), J = Math.floor(Y / PAYS); let a = null, b = null, da = 1e9, db = 1e9;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = this.paysAt(I + i, J + j), d = Math.hypot(q.x - X, q.y - Y); if (d < da) { b = a; db = da; a = q; da = d; } else if (d < db) { b = q; db = d; } }
+    const V = this.vp || (this.vp = []); V.length = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = this.paysAt(I + i, J + j), p = 1 - (Math.hypot(q.x - X, q.y - Y) - da) / 26; if (p > 0) V.push(q.t, p); }
     this.p1 = a.t; this.p2 = b.t; const v = this.pm = a.t === b.t ? 0 : Math.max(0, .5 - (db - da) / 26), m = this.mix, A = this.b1, B = this.b2;
     // Les deux teintes les plus présentes ; on retranche la troisième pour que rien ne saute au bord
     const W = [[(1 - m) * (1 - v), bioId(A, a.t)], [m * (1 - v), bioId(B, a.t)], [(1 - m) * v, bioId(A, b.t)], [m * v, bioId(B, b.t)]].sort((p, q) => q[0] - p[0]), z = W[2][0]; this.m1 = W[0][1]; this.m2 = W[1][1]; this.mm = (W[1][0] - z) / (W[0][0] + W[1][0] - 2 * z || 1);
   },
 });
+// Teinte exacte d'une case : moyenne de tous les climats et de tous les pays présents. Aucune marche, nulle part
+const _tn = [];
+function teintes(k) { let r = _tn[k]; if (!r) { const P = BIO[BK[k]], W = famOf(BK[k]) === 'dead' && !THN[BK[k]] ? BIO.grave.water : P.water; r = _tn[k] = [P.g, P.path, W[0]].flatMap(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))); } return r; }
+World.prototype.teinte = function (out, o) {
+  const w = this.w, V = this.vp, C = [0, 0, 0, 0, 0, 0, 0, 0, 0]; let S = 0; for (let i = 0; i < NF; i++) if (w[i] > .02) for (let j = 0; j < V.length; j += 2) { const p = (w[i] - .02) * V[j + 1], K = teintes(bioId(i, V[j])); S += p; for (let c = 0; c < 9; c++) C[c] += K[c] * p; }
+  for (let c = 0; c < 9; c++) out[o + c] = C[c] / S;
+};
 const bioId = (f, t) => t ? NF + (t - 1) * NF + f : f, famOf = b => FAMN[b] || b;
 // --- Végétation : une forme par pays, dessinée à toute échelle -------------------------------------------
 const NOTRUNK = new Set(['cristal', 'champi', 'corail', 'sucette', 'os', 'engrenage', 'bambou', 'etoile', 'plume', 'menhir', 'ronce', 'cubes', 'tournesol', 'meduse', 'ammonite', 'bulbe', 'citrouille', 'horloge', 'geyser', 'lanterne', 'glacon', 'nu', 'toile', 'papier']);
@@ -121,7 +129,7 @@ function decal(px, X, Y, o, H, P) {
     case 'etoile': px(X + 1, Y, 1, 3, f[0]); px(X, Y + 1, 3, 1, f[0]); px(X + 1, Y + 1, 1, 1, '#fff'); break; case 'petale': px(X, Y, 2, 1, f[0]); px(X + 1, Y + 1, 2, 1, f[2]); break; case 'hexa': px(X + 1, Y, 3, 1, K); px(X, Y + 1, 1, 2, K); px(X + 4, Y + 1, 1, 2, K); px(X + 1, Y + 3, 3, 1, K); px(X + 1, Y + 1, 3, 2, P.hi); break;
     case 'boulon': px(X, Y, 3, 3, P.rock[0]); px(X + 1, Y + 1, 1, 1, P.rock[2]); break; case 'feuille': px(X, Y + 1, 4, 1, L[1]); px(X + 1, Y, 2, 1, L[2]); break; case 'eclair': px(X + 1, Y, 1, 2, f[0]); px(X, Y + 2, 2, 1, f[0]); px(X, Y + 3, 1, 1, f[0]); break; case 'rosee': px(X, Y, 1, 2, '#fff'); px(X + 2, Y + 1, 1, 1, P.hi); break;
     case 'plume': px(X, Y + 2, 1, 1, L[1]); px(X + 1, Y + 1, 2, 1, L[3]); px(X + 3, Y, 1, 1, L[3]); break; case 'toile': px(X, Y, 5, 1, '#fff'); px(X + 2, Y - 2, 1, 5, '#fff'); px(X + 1, Y - 1, 1, 1, '#fff'); px(X + 3, Y + 1, 1, 1, '#fff'); break; case 'tache': px(X, Y, 4, 3, '#1c1c2c'); px(X + 4, Y + 1, 1, 1, '#1c1c2c'); px(X - 1, Y + 2, 1, 1, '#1c1c2c'); break;
-    case 'epine': px(X, Y + 1, 4, 1, L[1]); px(X + 1, Y, 1, 1, L[3]); px(X + 3, Y + 2, 1, 1, L[3]); break; case 'page': px(X, Y, 4, 5, '#fff'); px(X + 1, Y + 1, 2, 1, K); px(X + 1, Y + 3, 2, 1, K); break; case 'brique': px(X, Y, 4, 3, f[(X + Y) % 3 | 0]); px(X, Y, 1, 1, '#fff'); px(X + 2, Y, 1, 1, '#fff'); break; case 'graine': px(X, Y, 1, 2, '#3c2c1c'); px(X + 2, Y + 1, 1, 2, '#3c2c1c'); break;
+    case 'epine': px(X, Y + 1, 4, 1, L[1]); px(X + 1, Y, 1, 1, L[3]); px(X + 3, Y + 2, 1, 1, L[3]); break; case 'page': px(X, Y, 4, 5, '#fff'); px(X + 1, Y + 1, 2, 1, K); px(X + 1, Y + 3, 2, 1, K); break; case 'brique': px(X, Y, 4, 3, f[((X + Y | 0) % 3 + 3) % 3]); px(X, Y, 1, 1, '#fff'); px(X + 2, Y, 1, 1, '#fff'); break; case 'graine': px(X, Y, 1, 2, '#3c2c1c'); px(X + 2, Y + 1, 1, 2, '#3c2c1c'); break;
     case 'spirale': px(X, Y, 4, 1, K); px(X + 4, Y, 1, 4, K); px(X, Y + 1, 1, 3, K); px(X + 1, Y + 4, 3, 1, K); px(X + 2, Y + 2, 1, 1, K); break; case 'bulle': px(X, Y, 3, 3, P.hi); px(X, Y, 1, 1, '#fff'); break; case 'rune': px(X + 1, Y, 1, 5, L[3]); px(X, Y + 1, 1, 1, L[3]); px(X + 2, Y + 1, 1, 1, L[3]); px(X, Y + 3, 1, 1, L[2]); px(X + 2, Y + 3, 1, 1, L[2]); break;
     case 'fil': px(X, Y, 5, 1, f[0]); px(X + 4, Y + 1, 1, 2, f[0]); px(X + 1, Y + 3, 4, 1, f[1]); break; case 'papillon': px(X, Y, 2, 2, f[0]); px(X + 3, Y, 2, 2, f[1]); px(X + 2, Y, 1, 3, '#1a1226'); break; case 'flocon': px(X + 1, Y, 1, 3, '#fff'); px(X, Y + 1, 3, 1, '#fff'); break;
   }

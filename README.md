@@ -62,7 +62,7 @@ Le jeu est en JavaScript pur, sans dépendance ni étape de build, dans `app/src
 | `bestiaire.js`, `bestiaire2.js` | Les 30 monstres suivants, et le Dormeur de pierre |
 | `titans.js` | Les seigneurs errants : ronde, attaques, portraits |
 | `bateau.js` | Pontons, navigation, trésors flottants |
-| `terres.js` | Relief des paysages, sols, petit décor, essences d'arbres |
+| `terres.js` | Composition des paysages (bois, clairières, plateaux), sol calme, décor adouci, essences d'arbres |
 | `lieux.js` | Lieux à découvrir, objets qui réagissent, animaux |
 | `entrees.js` | Façades des donjons, une par thème |
 | `donjons.js`, `enigmes.js`, `boss.js` | Thèmes et plans de donjons, salles à énigmes, gardiens |

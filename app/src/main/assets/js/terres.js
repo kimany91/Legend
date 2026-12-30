@@ -1,57 +1,49 @@
 'use strict';
-// Le relief du monde : chaque coin de pays a sa propre forme de terrain (sentiers, vergers, champs, bosquets en rond, terrasses...),
-// son sol, son fouillis de petites choses et ses essences d'arbres. Rien ici ne bloque plus que les tuiles qu'on connaît.
-const FORMES = ['libre', 'sentiers', 'verger', 'champs', 'rondes', 'fleurie', 'hautes', 'chaos', 'allees', 'carres', 'terrasses', 'mesas', 'aiguilles', 'tombes', 'dunes', 'taillis', 'clairiere'];
-const FOI = {}; FORMES.forEach((f, i) => { FOI[f] = i; });
-// Ce qui pousse où : un même mot plusieurs fois = plus fréquent
-const FOFA = {
-  meadow: ['libre', 'champs', 'fleurie', 'verger', 'rondes', 'hautes', 'champs', 'allees', 'taillis', 'clairiere', 'chaos'],
-  forest: ['sentiers', 'clairiere', 'rondes', 'libre', 'sentiers', 'taillis', 'carres', 'fleurie'],
-  autumn: ['verger', 'sentiers', 'allees', 'libre', 'champs', 'clairiere', 'rondes', 'taillis'],
-  taiga: ['sentiers', 'libre', 'chaos', 'clairiere', 'rondes', 'aiguilles', 'taillis'],
-  snow: ['libre', 'chaos', 'rondes', 'carres', 'clairiere', 'dunes', 'sentiers'],
-  savanna: ['hautes', 'libre', 'chaos', 'rondes', 'taillis', 'fleurie', 'allees'],
-  desert: ['dunes', 'mesas', 'aiguilles', 'terrasses', 'chaos', 'dunes', 'libre'],
-  swamp: ['libre', 'hautes', 'sentiers', 'rondes', 'taillis', 'clairiere'],
-  mount: ['terrasses', 'mesas', 'aiguilles', 'chaos', 'terrasses', 'fleurie', 'libre'],
-  grave: ['tombes', 'allees', 'libre', 'tombes', 'clairiere', 'carres'],
-  dead: ['terrasses', 'aiguilles', 'mesas', 'chaos', 'libre'],
+// La composition du monde : de grandes masses (bois, plateaux) et de grands vides, jamais de semis.
+// Trois champs lents décident de tout : le couvert, l'herbe haute, les fleurs. Une lisière de buissons sépare le bois de la clairière.
+const FORMES = ['clair', 'isole', 'bois', 'lisiere', 'herbe', 'fleurs', 'rochers'];
+// couvert : seuil du bois ; lis : largeur de lisière ; seul : arbres isolés ; herbe, fleur, roc : seuils
+const COMPO = {
+  meadow: { bosq: .87, bois: .69, lis: .02, seul: .4, herbe: .59, fleur: .69, roc: .9 },
+  forest: { bosq: .86, bois: .55, lis: .022, seul: .3, herbe: .64, fleur: .8, roc: 2 },
+  autumn: { bosq: .84, bois: .58, lis: .02, seul: .45, herbe: .6, fleur: .74, roc: 2 },
+  taiga: { bosq: .87, bois: .57, lis: .012, seul: .4, herbe: .66, fleur: .78, roc: .84 },
+  snow: { bosq: .86, bois: .64, lis: 0, seul: .5, herbe: .74, fleur: 2, roc: .84 },
+  savanna: { bosq: .9, bois: .8, lis: .02, seul: .5, herbe: .52, fleur: 2, roc: .88 },
+  desert: { bosq: .87, bois: .67, lis: 0, seul: .6, herbe: 2, fleur: .8, roc: .87 },
+  swamp: { bosq: .87, bois: .62, lis: .02, seul: .4, herbe: .56, fleur: .84, roc: 2 },
+  mount: { bosq: .88, bois: .61, lis: 0, seul: .25, herbe: .7, fleur: .84, roc: .84 },
+  grave: { bosq: .89, bois: .68, lis: 0, seul: .4, herbe: .68, fleur: 2, roc: 2, tombes: .7 },
+  dead: { bosq: .88, bois: .63, lis: 0, seul: .25, herbe: 2, fleur: 2, roc: .86 },
 };
-const FCELL = 30, md = (a, b) => ((a % b) + b) % b;
 Object.assign(World.prototype, {
-  // Une cellule de relief : son centre et son tirage
-  relief(i, j) { const c = this.rcells || (this.rcells = new Map()), k = (j + 32768) * 65536 + i + 32768; let q = c.get(k); if (q) return q; const s = this.sd; q = { x: (i + .15 + h2(i, j, s + 51) * .7) * FCELL, y: (j + .15 + h2(i, j, s + 52) * .7) * FCELL, v: h2(i, j, s + 53), u: h2(i, j, s + 54) }; if (c.size > 4000) c.clear(); c.set(k, q); return q; },
-  // Case de terrain selon la forme du lieu. Renvoie undefined pour garder le terrain libre
-  forme(x, y, B, r, n, g) {
-    const s = this.sd, X = x + (vnoise(x / 9, y / 9, s + 55) - .5) * 9, Y = y + (vnoise(x / 9, y / 9, s + 56) - .5) * 9, I = Math.floor(X / FCELL), J = Math.floor(Y / FCELL); let a = null, da = 1e9, db = 1e9;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = this.relief(I + i, J + j), d = Math.hypot(q.x - X, q.y - Y); if (d < da) { db = da; a = q; da = d; } else if (d < db) db = d; }
-    const L = FOFA[B], f = L[Math.floor(a.v * L.length)], bord = db - da, cx = Math.round(a.x), cy = Math.round(a.y), u = a.u, fl = B !== 'dead'; this.fo = FOI[f]; if (f === 'libre') return;
-    const so = WOODY.has(B) ? SOLID : ROCK2, flo = fl && B !== 'grave' ? FLOWER : FLOOR, ta = B === 'dead' || B === 'desert' ? FLOOR : TALL, ro = B === 'forest' || B === 'autumn' || B === 'swamp' ? BUSH : ROCK2; if (bord < 1.6 && f !== 'sentiers' && f !== 'terrasses') return r < .05 ? so : r < .1 ? BUSH : g > .5 ? ta : FLOOR;
-    switch (f) {
-      case 'sentiers': { const v = Math.abs(fbm(x / 13, y / 13, s + 57) - .5), k = vnoise(x / 6, y / 6, s + 58); if (v < .05) return r < .1 ? flo : FLOOR; if (v < .068) return r < .3 ? BUSH : r < .55 ? ta : FLOOR; if (k > .74) return r < .3 ? flo : r < .75 ? ta : FLOOR; return r < .8 ? SOLID : r < .88 ? BUSH : ta; }
-      case 'verger': { const p = u < .5 ? 3 : 4; return md(x - cx, p) === 0 && md(y - cy, 3) === 0 ? (r < .93 ? SOLID : STUMP) : md(y - cy, 3) === 1 && r < .2 ? flo : r > .97 ? BUSH : g > .62 ? ta : FLOOR; }
-      case 'champs': {
-        const w = 8 + Math.floor(u * 3), h = 6 + Math.floor(u * 7) % 3, px = Math.floor((x - cx) / w), py = Math.floor((y - cy) / h), lx = md(x - cx, w), ly = md(y - cy, h), q = h2(px, py, s + 59); if (!lx || !ly) return (lx === (w >> 1) || ly === (h >> 1)) || r < .12 ? FLOOR : !lx && !ly ? (r < .5 ? SOLID : BUSH) : BUSH;
-        if (q < .28) return ta; if (q < .46) return ly % 2 ? flo : FLOOR; if (q < .62) return ly % 2 && lx % 2 ? BUSH : FLOOR; if (q < .8) return r < .04 ? ta : FLOOR; return lx === (w >> 1) && ly === (h >> 1) ? SOLID : r < .16 ? flo : FLOOR;
-      }
-      case 'rondes': { const S = 12, i = Math.floor(x / S), j = Math.floor(y / S), ox = (i + .5 + (h2(i, j, s + 60) - .5) * .25) * S, oy = (j + .5 + (h2(i, j, s + 61) - .5) * .25) * S, d = Math.hypot(x + .5 - ox, y + .5 - oy), R = 3.4 + h2(i, j, s + 62) * 1.2, t = h2(i, j, s + 63); if (d > R - .7 && d < R + .7) return Math.abs(Math.atan2(y - oy, x - ox) - (t * 5 - 2.5)) < .5 ? FLOOR : r < .88 ? SOLID : BUSH; if (d < R) return t < .45 ? (r < .6 ? flo : FLOOR) : t < .75 ? ta : d < 1 ? ro : FLOOR; return r < .03 ? so : r < .05 ? BUSH : g > .55 ? ta : FLOOR; }
-      case 'fleurie': { const v = vnoise((x + y * .5) / 6, (y - x * .3) / 3.4, s + 64); return r > .985 ? so : r > .97 ? ro : v > .6 ? (r < .8 ? flo : FLOOR) : v < .28 ? ta : r < .06 ? flo : FLOOR; }
-      case 'hautes': { const v = Math.abs(fbm(x / 11, y / 11, s + 65) - .5); return v < .045 ? FLOOR : r > .985 ? so : r > .97 ? ro : n > .84 ? FLOOR : ta; }
-      case 'chaos': { const v = vnoise(x / 2.8, y / 2.8, s + 66), k = vnoise(x / 7, y / 7, s + 67); return v > .7 && k > .35 ? ROCK2 : k > .78 ? SOLID : r < .02 ? so : r < .05 ? flo : g > .58 ? ta : FLOOR; }
-      case 'allees': { const h = u < .5, A = h ? x - cx : y - cy, C = h ? y - cy : x - cx, l = md(A, 9), m = Math.floor(A / 9); if (l === 0 || l === 4) return md(C, 2) ? (r < .3 ? flo : FLOOR) : md(C, 14) === 0 ? FLOOR : SOLID; if (l > 0 && l < 4) return m % 2 ? FLOOR : r < .05 ? flo : FLOOR; return r < .05 ? BUSH : g > .5 ? ta : FLOOR; }
-      case 'carres': { const S = 8, i = Math.floor((x - cx) / S), j = Math.floor((y - cy) / S), lx = md(x - cx, S), ly = md(y - cy, S), q = h2(i, j, s + 68); if (lx > 1 && lx < 6 && ly > 1 && ly < 6 && q < .7) return q < .4 ? SOLID : lx === 2 || lx === 5 || ly === 2 || ly === 5 ? (r < .9 ? SOLID : FLOOR) : flo; return r < .05 ? flo : g > .6 ? ta : FLOOR; }
-      case 'terrasses': { const v = fbm(x / 20, y / 20, s + 69) * 7, k = v - Math.floor(v); if (k < .24) return vnoise(x / 6, y / 6, s + 70) < .62 ? SOLID : r < .3 ? ROCK2 : FLOOR; return r < .03 ? ROCK2 : r < .05 ? BUSH : (Math.floor(v) & 1) && g > .45 ? ta : r > .97 ? flo : FLOOR; }
-      case 'mesas': { const v = vnoise(x / 6.5, y / 5, s + 71); return v > .68 ? SOLID : v > .63 ? (r < .3 ? ROCK2 : FLOOR) : r < .02 ? ROCK2 : r < .035 ? BUSH : r > .975 ? flo : g > .66 ? ta : FLOOR; }
-      case 'aiguilles': { const i = Math.floor(x / 6), j = Math.floor(y / 6), q = h2(i, j, s + 72), ox = Math.floor(h2(i, j, s + 73) * 3), oy = Math.floor(h2(i, j, s + 74) * 3), lx = md(x, 6) - ox, ly = md(y, 6) - oy, z = q < .25 ? 3 : 2; if (q < .62 && lx >= 0 && ly >= 0 && lx < z && ly < (WOODY.has(B) ? z : 2)) return SOLID; return r < .035 ? ROCK2 : r > .97 ? flo : g > .6 ? ta : FLOOR; }
-      case 'tombes': { const lx = md(x - cx, 9), ly = md(y - cy, 7); if (!lx || !ly) return lx === 4 || ly === 3 || r < .1 ? FLOOR : (md(x + y, 3) ? BUSH : SOLID); if (lx > 1 && lx < 8 && ly > 1 && lx % 2 === 0 && ly % 2 === 0) return r < .82 ? ROCK2 : FLOOR; return g > .55 ? TALL : r > .95 ? FLOWER : FLOOR; }
-      case 'dunes': { const v = Math.sin((x * .35 + y * .8) * .62 + fbm(x / 12, y / 12, s + 75) * 9); return v > .93 && r < .25 ? ROCK2 : r < .012 ? so : r < .022 ? BUSH : r > .985 ? flo : FLOOR; }
-      case 'taillis': { const v = vnoise(x / 3.6, y / 3.6, s + 76); return v > .66 ? (r < .8 ? BUSH : flo) : r < .035 ? so : g > .55 ? ta : r > .94 ? flo : FLOOR; }
-      case 'clairiere': { const d = Math.hypot(x - cx, y - cy), R = 6.5 + u * 2 + vnoise(x / 3, y / 3, s + 77) * 2; if (d < R) return d < 1.2 && u > .5 ? ro : vnoise(x / 3, y / 3, s + 78) > .5 ? flo : r < .25 ? ta : FLOOR; return d < R + 3 ? (r < .78 ? SOLID : BUSH) : r < .12 ? SOLID : r < .17 ? BUSH : g > .5 ? ta : FLOOR; }
-    }
+  // Une case au plus par carreau de 9 : les arbres isolés ne se touchent jamais
+  seul(x, y, p) { const s = this.sd, i = Math.floor(x / 9), j = Math.floor(y / 9); return h2(i, j, s + 60) < p && x === i * 9 + 1 + Math.floor(h2(i, j, s + 61) * 7) && y === j * 9 + 1 + Math.floor(h2(i, j, s + 62) * 7); },
+  forme(x, y, B, r, D) {
+    const s = this.sd, C = COMPO[B], wood = WOODY.has(B), v = fbm(x / 23, y / 23, s + 57) + (vnoise(x / 4.5, y / 4.5, s + 58) - .5) * .05 + (vnoise(x / 74, y / 74, s + 59) - .5) * .14 - (D < 26 ? (26 - D) * .02 : 0), e = v - C.bois;
+    if (e > 0) { this.fo = 2; return SOLID; }
+    if (e > -C.lis) { this.fo = 3; return r < .34 ? BUSH : r < .7 ? TALL : FLOOR; }
+    // Bosquets : cinq à quinze arbres serrés, bien séparés les uns des autres
+    if (e < -.06 && D > 20 && vnoise(x / 6.5, y / 6.5, s + 68) > C.bosq) { this.fo = 2; return SOLID; }
+    if (e < -.05 && this.seul(x, y, C.seul)) { this.fo = 1; return wood ? SOLID : ROCK2; }
+    if (C.tombes && x % 2 === 0 && y % 3 === 0 && vnoise(x / 9, y / 9, s + 63) > C.tombes) { this.fo = 6; return r < .85 ? ROCK2 : FLOOR; }
+    if (e < -.04 && vnoise(x / 3.4, y / 3.4, s + 66) > C.roc && vnoise(x / 24, y / 24, s + 67) > .5) { this.fo = 6; return ROCK2; }
+    if (fbm(x / 13, y / 13, s + 64) > C.fleur) { this.fo = 5; return r < .55 ? FLOWER : FLOOR; }
+    if (fbm(x / 15, y / 15, s + 65) > C.herbe) { this.fo = 4; return r < .94 ? TALL : FLOOR; }
+    return FLOOR;
   },
+  fog(x, y) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG); return this.region(rx, ry).fo[(y - ry * RG) * RG + x - rx * RG]; },
 });
+// Le décor passe derrière : contraste resserré autour de la teinte moyenne, contour teinté plutôt que noir. Héros, monstres et trésors gardent le leur.
+function adoucir(c, sol, k = .34, ombre = 0) {
+  const g = c.g, I = g.getImageData(0, 0, c.width, c.height), D = I.data, rgb = q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16)), S = rgb(sol), m = [0, 0, 0]; let n = 0;
+  for (let i = 0; i < D.length; i += 4) if (D[i + 3] > 200 && D[i] + D[i + 1] + D[i + 2] > 130) { n++; for (let j = 0; j < 3; j++) m[j] += D[i + j]; } if (!n) return c; for (let j = 0; j < 3; j++) m[j] /= n;
+  const N = m.map((v, j) => v * .82 + S[j] * .18), O = m.map((v, j) => v * .26 + [18, 12, 30][j] * .74); for (let i = 0; i < D.length; i += 4) { if (D[i + 3] < 200) continue; const enc = D[i] + D[i + 1] + D[i + 2] <= 130; for (let j = 0; j < 3; j++) { let v = enc ? O[j] : D[i + j] + (N[j] - D[i + j]) * k; if (ombre) v = v * (1 - ombre) + m[j] * .45 * ombre; D[i + j] = v; } }
+  g.putImageData(I, 0, 0); return c;
+}
 // --- Essences : dans chaque bois, plusieurs sortes d'arbres et plusieurs âges ---------------------------------
-function essence(x, y, b) { const s = vnoise(x / 6, y / 6, 431), q = h2(x, y, 79); if (q > .9) return 5; if (s > .6) return q < .8 ? 3 : 4; if (s < .33 && q < .6) return 4; return (h2(x, y, 77) * 3) | 0; }
+// Un bois, une essence. L'arbre isolé, lui, est un grand sujet : il sert de repère
+function essence(x, y, b) { if (G.world.fog(x, y) === 1) return 5; return vnoise(x / 34, y / 34, 431) > .6 ? 3 : (h2(x, y, 77) * 3) | 0; }
 // Houppier fait de boules, à la taille qu'on veut, avec son tronc
 function houppe(w, h, B, L, tr, o = {}) {
   const c = mkCanvas(w, h), g = c.g, px = (x, y, a, b, q) => { g.fillStyle = q; g.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b)); }, D = (x, y, r, q) => { g.fillStyle = q; disc(g, x, y, r); }, C = w / 2, tw = o.tw || 4, ty = o.ty || h - 14;
@@ -122,24 +114,21 @@ const DECO = {
   tesson(p, X, Y) { p(X + 4, Y + 8, 4, 3, '#a8502c'); p(X + 4, Y + 8, 3, 1, '#e08a54'); p(X + 9, Y + 6, 3, 2, '#c86a3c'); p(X + 10, Y + 10, 2, 2, '#a8502c'); },
 };
 const DECOF = {
-  meadow: ['paquerette', 'trefle', 'herbe', 'coquelicot', 'bleuet', 'caillou', 'taupe', 'brindille', 'gui', 'champignon', 'nid'], forest: ['fougere', 'champignon', 'racine', 'buche', 'mousse', 'gland', 'feuilles', 'brindille', 'fougere', 'gui'], autumn: ['feuilles', 'feuilles', 'gland', 'champignon', 'buche', 'brindille', 'racine', 'feuilles', 'nid'],
-  taiga: ['pomme', 'brindille', 'mousse', 'caillou', 'fougere', 'congere', 'buche', 'pas'], snow: ['congere', 'plaque', 'pas', 'caillou', 'congere', 'pas', 'plaque', 'pomme'], savanna: ['touffe', 'touffe', 'os', 'fissure', 'caillou', 'crane', 'taupe', 'pas'], desert: ['ride', 'ride', 'cactee', 'crane', 'os', 'caillou', 'fissure', 'pas', 'tesson'],
-  swamp: ['flaque', 'mousse', 'champignon', 'racine', 'fougere', 'flaque', 'buche', 'os'], mount: ['caillou', 'caillou', 'fissure', 'touffe', 'gui', 'mousse', 'dalle', 'os'], grave: ['croix', 'bougie', 'os', 'dalle', 'crane', 'feuilles', 'fissure', 'brindille'], dead: ['braise', 'fissure', 'os', 'crane', 'caillou', 'braise', 'fissure'],
+  meadow: ['paquerette', 'trefle', 'herbe', 'bleuet'], forest: ['fougere', 'champignon', 'mousse', 'fougere'], autumn: ['feuilles', 'champignon', 'feuilles', 'gland'], taiga: ['pomme', 'mousse', 'fougere'], snow: ['plaque', 'congere'], savanna: ['touffe', 'touffe', 'fissure'],
+  desert: ['ride', 'ride', 'cactee'], swamp: ['mousse', 'champignon', 'fougere'], mount: ['caillou', 'fissure', 'mousse'], grave: ['feuilles', 'fissure', 'dalle'], dead: ['fissure', 'caillou', 'braise'],
 };
 const TERRE = {
-  // Nuances du sol, par petits pavés : terre nue, mousse, labours, rides des dunes, litière sous les arbres
+  // Le sol reste calme : une seule nuance large, et l'ombre du bois à son pied
   sol(px, x, y, X, Y, P, i, v, tt) {
-    const s = G.world.sd, f = famOf(BK[i.b1]), fo = FORMES[i.fo] || 'libre', N = vnoise(x / 5, y / 5, s + 81), M = vnoise(x / 6.5, y / 6.5, s + 82); if (v === WATER || v === LAVA || v === PATH || v === BRIDGE || v === STAIRS || v === THING && 0) return;
-    if (fo === 'champs' && v !== SOLID && v !== TALL && f !== 'snow' && i.mix < .3) { const q = TERRE.lab(x, y); if (q) { for (let k = 0; k < 4; k++) { px(X, Y + k * 4, 16, 3, P.path2); px(X, Y + k * 4, 16, 1, P.path); px(X, Y + k * 4 + 3, 16, 1, cmix(P.path2, '#201830', .2)); } if (h2(x, y, 84) < .3) px(X + 3 + h2(x, y, 85) * 8 | 0, Y + 4, 2, 2, P.leaf[2]); return; } }
-    const br = f === 'snow' || f === 'taiga' ? P.lo : P.path; if (i.mix < .2 && (N > .54 || M > .6 || N < .32)) for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const u = x + a / 4, w = y + b / 4, j = (h2(x * 4 + a, y * 4 + b, 83) - .5) * .05, n1 = vnoise(u / 5, w / 5, s + 81) + j, n2 = vnoise(u / 6.5, w / 6.5, s + 82) + j; if (n1 > .7) px(X + a * 4, Y + b * 4, 4, 4, mixc(P.g, br, n1 > .75 ? .5 : .28)); else if (n1 < .16) px(X + a * 4, Y + b * 4, 4, 4, mixc(P.g, P.lo, n1 < .11 ? .5 : .28)); else if (n2 > .76) px(X + a * 4, Y + b * 4, 4, 4, mixc(P.g, P.hi, n2 > .8 ? .55 : .3)); }
-    if (fo === 'dunes' || f === 'desert' && N > .4) for (let k = 0; k < 4; k++) { const q = Math.sin((x + k / 4) * .9 + y * 1.7 + vnoise(x / 6, y / 6, 86) * 5); if (q > .1) { px(X + k * 4, Y + 5 + (q * 5 | 0), 4, 1, P.lo); px(X + k * 4, Y + 4 + (q * 5 | 0), 4, 1, P.hi); } }
-    if (WOODY.has(f) && f !== 'snow' && f !== 'grave') { let n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (tt(x + a, y + b) === SOLID) n++; if (n > 1) for (let k = 0; k < Math.min(7, n + 2); k++) { const a = X + (h2(x, y, 90 + k) * 15 | 0), b = Y + (h2(x, y, 100 + k) * 15 | 0); px(a, b, 2, 1, k % 3 ? mixc(P.lo, P.trunk && P.trunk[0] === '#' ? P.trunk : P.lo, .4) : P.leaf[1 + k % 2]); } }
+    if (v === WATER || v === LAVA || v === PATH || v === BRIDGE || v === STAIRS) return; const s = G.world.sd, f = famOf(BK[i.b1]);
+    if (f === 'desert') for (let k = 0; k < 4; k++) { const q = Math.sin((x + k / 4) * .9 + y * 1.7 + vnoise(x / 6, y / 6, 86) * 5); if (q > .55) px(X + k * 4, Y + 5 + (q * 5 | 0), 4, 1, mixc(P.g, P.lo, .5)); }
+    if (v !== SOLID && tt(x, y - 1) === SOLID && WOODY.has(BK[i.obj])) { px(X, Y, 16, 4, mixc(P.g, P.lo, .5)); px(X + (h2(x, y, 84) * 4 | 0), Y + 4, 11, 2, mixc(P.g, P.lo, .3)); }
+    if (v === SOLID && WOODY.has(BK[i.obj])) px(X, Y, 16, 16, mixc(P.g, P.lo, .6));
   },
-  lab(x, y) { return vnoise(Math.floor(x / 9), Math.floor(y / 7), 87) > .45; },
-  // Le fouillis : par familles de choses qui poussent ensemble
+  // Quelques petites choses, par taches, seulement au bord des bois et dans les prés : jamais dans le passage
   fouillis(px, x, y, X, Y, P, i, v) {
-    if (v !== FLOOR && v !== TALL && v !== FLOWER) return; const s = G.world.sd, d = vnoise(x / 3.2, y / 3.2, s + 88), r = h2(x, y, s + 89), nm = BK[i.b1], t = THN[nm]; if (r > (v === TALL ? .1 : .13 + (d > .5 ? .34 : 0))) return; const q = h2(x, y, s + 90), jx = (h2(x, y, s + 91) * 5 | 0) - 2, jy = (h2(x, y, s + 92) * 5 | 0) - 2;
-    if (t && q < .6) { const H = TH[t], n = q < .3 ? 3 : 1; for (let k = 0; k < n; k++) decal(px, X + 1 + (h2(x, y, 110 + k) * 9 | 0), Y + 2 + (h2(x, y, 120 + k) * 8 | 0), H.o, H, P); return; }
-    const L = DECOF[famOf(nm)], c = vnoise(x / 4.5, y / 4.5, s + 93), k = L[Math.floor(clamp((c - .2) / .6 + (q - .5) * .35, 0, .999) * L.length)]; px.X = X; DECO[k](px, X + clamp(jx, -1, 1), Y + clamp(jy, -2, 1), P, h2(x, y, s + 94));
+    if (v !== FLOOR) return; const s = G.world.sd, d = vnoise(x / 4, y / 4, s + 88); if (h2(x, y, s + 89) > (d > .72 ? .3 : .012)) return; const nm = BK[i.b1], t = THN[nm], q = h2(x, y, s + 90), doux = (a, b, w, h, c) => px(a, b, w, h, c && c[0] === '#' && c.length === 7 ? cmix(c, P.g, .42) : c);
+    if (t && vnoise(x / 9, y / 9, s + 91) > .45) { const H = TH[t]; decal(doux, X + 3 + (q * 7 | 0), Y + 4 + (h2(x, y, 120) * 6 | 0), H.o, H, P); return; }
+    const L = DECOF[famOf(nm)]; DECO[L[Math.floor(clamp((vnoise(x / 9, y / 9, s + 93) - .2) / .6, 0, .999) * L.length)]](doux, X, Y, P, h2(x, y, s + 94));
   },
 };
