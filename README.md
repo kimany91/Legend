@@ -62,6 +62,8 @@ Le jeu est en JavaScript pur, sans dépendance ni étape de build, dans `app/src
 | `bestiaire.js`, `bestiaire2.js` | Les 30 monstres suivants, et le Dormeur de pierre |
 | `titans.js` | Les seigneurs errants : ronde, attaques, portraits |
 | `bateau.js` | Pontons, navigation, trésors flottants |
+| `terres.js` | Relief des paysages, sols, petit décor, essences d'arbres |
+| `lieux.js` | Lieux à découvrir, objets qui réagissent, animaux |
 | `entrees.js` | Façades des donjons, une par thème |
 | `donjons.js`, `enigmes.js`, `boss.js` | Thèmes et plans de donjons, salles à énigmes, gardiens |
 | `village.js`, `vie.js`, `maison.js` | Plans des villages, vie des habitants, intérieurs et dialogues |
@@ -84,6 +86,7 @@ node tests/bestiaire.test.js  # idem pour la suite du bestiaire, équité, aucun
 node tests/bestiaire2.test.js # la seconde fournée
 node tests/titans.test.js     # chaque seigneur errant : combat entier, fuite, ronde ; le Dormeur
 node tests/bateau.test.js     # embarquer, traverser, débarquer, sauvegarder en mer
+node tests/lieux.test.js      # lieux, coffrets atteignables, objets, animaux, relief
 node tests/pinceau.test.js    # barque et grands monstres : aucun dessin ne déborde sur le suivant
 node tests/enigmes.test.js    # chaque énigme de donjon résolue avec les vraies commandes
 node tests/boss.test.js       # un joueur moyen affronte chaque gardien à chaque niveau (MAL=1 : un joueur maladroit)

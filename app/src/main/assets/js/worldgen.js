@@ -108,18 +108,19 @@ class World {
   }
   // Terrain brut : fonction pure des coordonnées, sans mémoire
   base(x, y) {
-    this.biomes(x, y); const s = this.sd, c = this.c, D = Math.hypot(x - RG / 2, y - RG / 2), bi = h2(x, y, s + 12) < this.mix ? this.b2 : this.b1, B = BK[bi], r = h2(x, y, s + 13); this.bi = bi;
+    this.biomes(x, y); const s = this.sd, c = this.c, D = Math.hypot(x - RG / 2, y - RG / 2), bi = h2(x, y, s + 12) < this.mix ? this.b2 : this.b1, B = BK[bi], r = h2(x, y, s + 13); this.bi = bi; this.fo = 0;
     const sw = this.w[7], lq = this.w[10] > .4 ? LAVA : WATER, riv = Math.abs(fbm(x / 58, y / 58, s + 7) - .5);
     if (D > 11 && (c.e < .165 + sw * .14 || (riv < .017 * (1 - this.w[6] * .6) && c.e < .66) || (sw > .4 && vnoise(x / 6, y / 6, s + 8) > .74) || (this.w[10] > .5 && vnoise(x / 8, y / 8, s + 8) > .76))) return lq;
     if (D < 6) return r < .1 ? FLOWER : r > .95 ? TALL : FLOOR;
     const n = vnoise(x / 5.5, y / 5.5, s + 9), g = fbm(x / 8, y / 8, s + 10), rid = Math.abs(fbm(x / 17, y / 17, s + 11) - .5);
+    if (D > 14) { const q = this.forme(x, y, B, r, n, g); if (q !== undefined) return q; }
     switch (B) {
       case 'forest': return n > .67 || r < .09 ? SOLID : r < .13 ? BUSH : g > .5 ? TALL : r > .95 ? FLOWER : FLOOR;
       case 'autumn': return n > .72 || r < .07 ? SOLID : r < .1 ? BUSH : g > .52 ? TALL : r > .94 ? FLOWER : FLOOR;
       case 'taiga': return n > .7 || r < .08 ? SOLID : r < .1 ? ROCK2 : r < .12 ? BUSH : g > .6 ? TALL : FLOOR;
       case 'meadow': return n > .85 || r < .02 ? SOLID : r < .036 ? BUSH : r < .044 ? ROCK2 : g > .5 ? TALL : r < .13 ? FLOWER : FLOOR;
       case 'savanna': return n > .9 || r < .018 ? SOLID : r < .035 ? BUSH : r < .05 ? ROCK2 : g > .44 ? TALL : FLOOR;
-      case 'desert': return n > .82 ? ROCK2 : r < .02 ? SOLID : r < .04 ? ROCK2 : r < .048 ? BUSH : r < .06 ? FLOWER : FLOOR;
+      case 'desert': return n > .82 ? ROCK2 : r < .02 ? ROCK2 : r < .04 ? ROCK2 : r < .048 ? BUSH : r < .06 ? FLOWER : FLOOR;
       case 'mount': return rid < .034 || n > .84 ? SOLID : r < .04 ? ROCK2 : g > .62 ? TALL : FLOOR;
       case 'swamp': return n > .8 || r < .04 ? SOLID : g > .48 ? TALL : r < .06 ? BUSH : FLOOR;
       case 'snow': return n > .79 || r < .03 ? SOLID : r < .05 ? ROCK2 : g > .68 ? TALL : FLOOR;
@@ -132,7 +133,7 @@ class World {
   has(rx, ry) { return this.regs.has(this.key(rx, ry)); }
   get(x, y) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG); return this.region(rx, ry).t[(y - ry * RG) * RG + x - rx * RG]; }
   set(x, y, v) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG); this.region(rx, ry).t[(y - ry * RG) * RG + x - rx * RG] = v; }
-  info(x, y) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG), r = this.region(rx, ry), i = (y - ry * RG) * RG + x - rx * RG; return { b1: r.b1[i], b2: r.b2[i], mix: r.mx[i] / 255, el: r.el[i], obj: r.ob[i] }; }
+  info(x, y) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG), r = this.region(rx, ry), i = (y - ry * RG) * RG + x - rx * RG; return { b1: r.b1[i], b2: r.b2[i], mix: r.mx[i] / 255, el: r.el[i], obj: r.ob[i], fo: r.fo[i] }; }
   bio(x, y) { const rx = Math.floor(x / RG), ry = Math.floor(y / RG); return this.region(rx, ry).ob[(y - ry * RG) * RG + x - rx * RG]; }
   danger(x, y) { return Math.max(0, Math.hypot(x - RG / 2, y - RG / 2) - 14) / 330; }
   // Point de passage entre deux régions voisines, identique vu des deux côtés
@@ -142,8 +143,8 @@ class World {
   zoneName(bx, by) { return mkName(new RNG(hash(this.seed, 78, bx, by))); }
   gen(rx, ry) {
     const X0 = rx * RG, Y0 = ry * RG, N = RG * RG, R = new RNG(hash(this.seed, 2, rx, ry)), sd = this.sd;
-    const t = new Uint8Array(N), b1 = new Uint16Array(N), b2 = new Uint16Array(N), mx = new Uint8Array(N), el = new Uint8Array(N), ob = new Uint16Array(N), keep = new Uint8Array(N);
-    for (let i = 0; i < N; i++) { const x = X0 + i % RG, y = Y0 + ((i / RG) | 0); t[i] = this.base(x, y); this.pays(x, y); b1[i] = this.m1; b2[i] = this.m2; mx[i] = this.mm * 255; ob[i] = bioId(this.bi, h2(x, y, sd + 37) < this.pm ? this.p2 : this.p1); const c = this.c, mt = this.w[8]; el[i] = clamp((c.e - .165) * 135 + mt * 60, 0, 255); }
+    const t = new Uint8Array(N), b1 = new Uint16Array(N), b2 = new Uint16Array(N), mx = new Uint8Array(N), el = new Uint8Array(N), ob = new Uint16Array(N), fo = new Uint8Array(N), keep = new Uint8Array(N);
+    for (let i = 0; i < N; i++) { const x = X0 + i % RG, y = Y0 + ((i / RG) | 0); t[i] = this.base(x, y); fo[i] = this.fo; this.pays(x, y); b1[i] = this.m1; b2[i] = this.m2; mx[i] = this.mm * 255; ob[i] = bioId(this.bi, h2(x, y, sd + 37) < this.pm ? this.p2 : this.p1); const c = this.c, mt = this.w[8]; el[i] = clamp((c.e - .165) * 135 + mt * 60, 0, 255); }
     const I = (x, y) => y * RG + x, far = Math.hypot(rx, ry), first = !rx && !ry, dg = this.danger(X0 + 24, Y0 + 24);
     // Ce que contient la région
     const want = []; if (first) want.push({ type: 'start' }, { type: 'elem', el: 'fire' }, { type: 'camp' });
@@ -184,6 +185,8 @@ class World {
       } else if (p.type === 'ruin') { const lv = famOf(BK[ob[I(x, y)]]) === 'dead' ? LAVA : WATER; clear(x, y, 4, 4, 4); for (const [a, b] of [[-3, -3], [3, -3], [-3, 3], [3, 3], [-3, 0], [3, 0], [0, -3]]) if (R.chance(.8)) S(x + a, y + b, R.chance(.45) ? METAL : WALL); for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) if (R.chance(.75)) S(x + a, y + b, lv); S(x, y, METAL, 1); }
       else { clear(x, y, 2, 1, 2); S(x, y, p.hidden === 'bomb' ? CRACK : p.hidden === 'burn' ? BURN : STAIRS, 1); if (p.type === 'elem') { S(x - 1, y, WALL, 1); S(x + 1, y, WALL, 1); } }
     }
+    // Petites scènes à découvrir, posées avant les chemins qui les contourneront
+    const zn = new Uint8Array(N), LR = { zn, t, keep, ob, pois, I, rx, ry, first }, lieux = vil ? { objs: [], tapis: [], zones: [] } : planLieux(this, LR);
     // Chemins : le lieu principal rejoint les quatre passages, donc tout le monde infini est relié
     const seen = new Uint8Array(N);
     const road = (sx, sy, gx, gy, dirt) => {
@@ -195,7 +198,7 @@ class World {
         const k = pop(); if (k === goal) break; const x = k % RG, y = (k / RG) | 0;
         for (let d = 0; d < 4; d++) {
           if ((d === 0 && y === 0) || (d === 1 && x === RG - 1) || (d === 2 && y === RG - 1) || (d === 3 && x === 0)) continue; const i = k + D4[d]; if (keep[i] && i !== goal) continue; const a = i % RG, b = (i / RG) | 0, v = t[i], edge = (a === 0 || b === 0 || a === RG - 1 || b === RG - 1) && i !== goal ? 4 : 0;
-          const c = _cost[k] + edge + (v === PATH || v === BRIDGE ? .45 : v === WATER || v === LAVA ? 4 : PASS[v] ? 1 + h2(X0 + a, Y0 + b, sd + 20) * 1.1 : 2.6); if (c < _cost[i]) { _cost[i] = c; _prev[i] = k; push(i, c + .45 * (Math.abs(a - gx) + Math.abs(b - gy))); }
+          const c = _cost[k] + edge + (zn[i] ? 2.2 : 0) + (v === PATH || v === BRIDGE ? .45 : v === WATER || v === LAVA ? 4 : PASS[v] ? 1 + h2(X0 + a, Y0 + b, sd + 20) * 1.1 : 2.6); if (c < _cost[i]) { _cost[i] = c; _prev[i] = k; push(i, c + .45 * (Math.abs(a - gx) + Math.abs(b - gy))); }
         }
       }
       const dig = i => { if (keep[i]) return; seen[i] = 1; const v = t[i]; if (v === WATER || v === LAVA) t[i] = BRIDGE; else if (v !== BRIDGE && v !== PATH) t[i] = dirt ? PATH : PASS[v] ? v : FLOOR; };
@@ -213,6 +216,7 @@ class World {
     // Une structure a pu refermer un passage : même remède, sans toucher à la structure
     const inP = i => pois.some(p => p.type === 'puz' && Math.abs(p.x - i % RG) <= p.hw && Math.abs(p.y - ((i / RG) | 0)) <= p.r); seen.fill(0); fill(I(...hub));
     for (let i = 0; i < N; i++) if (!seen[i] && PASSB[t[i]] && !inP(i)) { const c = fill(i), L = []; let k = false; for (let j = 0; j < c; j++) if (!inP(_q[j])) { L.push(_q[j]); if (keep[_q[j]]) k = true; } const g = L.find(q => !keep[q]); if (g !== undefined && (k || L.length >= 22)) road(hub[0], hub[1], g % RG, (g / RG) | 0, false); else for (const q of L) if (!keep[q]) t[q] = SOLID; }
+    if (vil) lieux.map = new Map(); else planSeuls(this, LR, lieux);
     // Monstres
     const groups = [], tier = Math.floor(Math.min(dg, 1) * 3.4 + Math.max(0, dg - 1) * 1.5) + this.ng;
     const add = (x, y, kinds, n, rad, ex = {}) => { const m = []; for (let i = 0; i < 60 && m.length < n; i++) { const a = x + R.int(-rad, rad), b = y + R.int(-rad, rad); if (a > 0 && b > 0 && a < RG - 1 && b < RG - 1 && MOBWALK.has(t[I(a, b)]) && !m.some(q => q.cx === X0 + a && q.cy === Y0 + b)) m.push({ cx: X0 + a, cy: Y0 + b, x: (X0 + a) * T + 8, y: (Y0 + b) * T + 8, type: R.pick(kinds) }); } if (m.length) groups.push(Object.assign({ id: `${rx},${ry},g${groups.length}`, x: (X0 + x) * T + 8, y: (Y0 + y) * T + 8, tier, m }, ex)); };
@@ -221,7 +225,7 @@ class World {
     else for (let gy = 3; gy < RG - 8; gy += 14) for (let gx = 3; gx < RG - 8; gx += 14) { const x = gx + R.int(1, 10), y = gy + R.int(1, 10); if (!R.chance(.44) || pois.some(p => Math.hypot(p.x - x, p.y - y) < (p.type === 'start' ? 15 : 9))) continue; const kinds = dg < .13 ? ['slime', 'slime', 'bat'] : R.shuffle(BIOME_ENEMIES[famOf(BK[ob[I(x, y)]])]).slice(0, 2); const n = 1 + Math.floor(Math.min(dg, 1.2) * 1.2 + R.n() * 1.7); if (R2.chance(first ? .38 : .62)) { let L = ODD[famOf(BK[ob[I(x, y)]])]; if (dg < .35) { const E = L.filter(k => ODDEASY.includes(k)); L = E.length ? E : ['chap', 'cocotte', 'boumbo']; } const k = R2.pick(L), pack = k === 'chef' ? 3 : k === 'fosso' || k === 'glouton' ? 2 : k === 'cocotte' || k === 'mimic' ? 0 : Math.min(2, n - 1); add(x, y, [k], k === 'sangsue' ? 2 : 1, 2); if (pack) add(x, y, k !== 'chef' && R2.chance(.5) ? [R2.pick(L), kinds[0]] : kinds, pack, 3); } else add(x, y, kinds, n, 3); }
     for (const g of groups) for (const m of g.m) { const q = g.camp && pois.find(p => p.id === g.camp && p.th), th = q ? q.th : THN[BK[ob[I(m.cx - X0, m.cy - Y0)]]]; if (q && m === g.m[0] && !THMOB.has(m.type)) m.type = 'gob'; if (th && THMOB.has(m.type)) { m.type += '@' + th; if (q && m === g.m[0]) m.champ = 1; } }
     for (const p of pois) { p.x += X0; p.y += Y0; if (p.v) shiftVillage(p, X0, Y0); }
-    return { rx, ry, t, base: t.slice(), b1, b2, mx, el, ob, pois, groups, hub: [hub[0] + X0, hub[1] + Y0] };
+    return { rx, ry, t, base: t.slice(), b1, b2, mx, el, ob, fo, lieux, pois, groups, hub: [hub[0] + X0, hub[1] + Y0] };
   }
   front(p) { return p.type === 'puz' ? [p.x, p.y + p.r] : p.type === 'tower' || p.type === 'camp' || p.type === 'ruin' || p.type === 'village' ? [p.x, p.y + 2] : [p.x, p.y + 1]; }
   // Lieu de quête, avec ses coordonnées exactes

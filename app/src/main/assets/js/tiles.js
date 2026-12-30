@@ -60,7 +60,7 @@ function blob(px, X, Y, u, r, d, l, col, k = 5) {
 }
 function paintChunk(room, g, ca, cb) {
   const over = room.kind === 'over', x0 = ca * CK, y0 = cb * CK, L = BP(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, CP, CP); g.setTransform(1, 0, 0, 1, -x0 * T, -y0 * T);
-  const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, tt = (x, y) => room.get(x, y), H = (x, y, k) => h2(x, y, k + 900); const D = over ? null : DUNP[room.biome];
+  const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, tt = over ? (x, y) => { const v = room.get(x, y); return v === THING && LIEU.mouille(x, y) ? WATER : v; } : (x, y) => room.get(x, y), H = (x, y, k) => h2(x, y, k + 900); const D = over ? null : DUNP[room.biome];
   const info = new Map(), inf = (x, y) => { const k = TK(x, y); let i = info.get(k); if (!i) info.set(k, i = over ? G.world.info(x, y) : null); return i; }, pal = (x, y) => over ? L[inf(x, y).obj] : D;
   // 1. sol
   for (let y = y0; y < y0 + CK; y++) for (let x = x0; x < x0 + CK; x++) {
@@ -71,14 +71,15 @@ function paintChunk(room, g, ca, cb) {
         const m = (i.mix * (8 - a - b) + (e.b1 === i.b1 ? e.mix : i.mix) * a + (s.b1 === i.b1 ? s.mix : i.mix) * b) / 8, di = (((a + b * 2 + x * 4 + y * 8) & 3) / 3 - .5) * .13, n = vnoise((X + a * 4) / 38, (Y + b * 4) / 38, 5), dk = n > .56 || (n > .5 && (a + b) % 2);
         px(X + a * 4, Y + b * 4, 4, 4, dk ? mixc(A.g2, B.g2, m + di) : mixc(A.g, B.g, m + di));
       }
-      const P = H(x, y, 1) < i.mix ? B : A; for (let k = 0; k < 2; k++) { const u = X + (H(x, y, 2 + k) * 13 | 0), v = Y + (H(x, y, 4 + k) * 13 | 0), q = H(x, y, 6 + k); if (q < .3) { px(u, v, 1, 2, P.lo); px(u + 2, v + 1, 1, 2, P.lo); } else if (q < .5) px(u, v, 2, 1, P.hi); else if (q < .6) { px(u, v, 1, 1, P.hi); px(u + 1, v + 1, 1, 1, P.lo); } }
-      const N = BK[P === A ? i.b1 : i.b2]; if (THN[N] && H(x, y, 8) < .13 && tt(x, y) === FLOOR) decal(px, X + 1 + (H(x, y, 9) * 9 | 0), Y + 2 + (H(x, y, 10) * 8 | 0), TH[THN[N]].o, TH[THN[N]], P);
+      const P = H(x, y, 1) < i.mix ? B : A; TERRE.sol(px, x, y, X, Y, P, i, tt(x, y), tt); for (let k = 0; k < 2; k++) { const u = X + (H(x, y, 2 + k) * 13 | 0), v = Y + (H(x, y, 4 + k) * 13 | 0), q = H(x, y, 6 + k); if (q < .3) { px(u, v, 1, 2, P.lo); px(u + 2, v + 1, 1, 2, P.lo); } else if (q < .5) px(u, v, 2, 1, P.hi); else if (q < .6) { px(u, v, 1, 1, P.hi); px(u + 1, v + 1, 1, 1, P.lo); } }
+      TERRE.fouillis(px, x, y, X, Y, P, i, tt(x, y));
     } else {
       if (D.fl) { floorDun(px, x, y, D, H); continue; }
       const P = D; px(X, Y, T, T, (x + y) % 2 ? P.f : P.f2); px(X, Y, T, 1, P.hi); px(X, Y, 1, T, P.hi); px(X, Y + 15, T, 1, P.lo); px(X + 15, Y, 1, T, P.lo);
       const k = H(x + room.x * 31, y + room.y * 17, 3); if (k < .12) { px(X + 4, Y + 5, 1, 4, P.lo); px(X + 5, Y + 8, 3, 1, P.lo); px(X + 7, Y + 9, 1, 3, P.lo); } else if (k < .2) { px(X + 9, Y + 4, 2, 2, P.lo); px(X + 5, Y + 10, 1, 1, P.lo); } else if (k < .26 && room.biome === 'moss') { px(X + 2, Y + 11, 5, 3, '#4e8a4e'); px(X + 3, Y + 10, 3, 1, '#78b860'); }
     }
   }
+  if (over) LIEU.tapis(room, g, ca, cb);
   // 2. chemins, eau, traces
   for (let y = y0 - 1; y <= y0 + CK; y++) for (let x = x0 - 1; x <= x0 + CK; x++) {
     const v = tt(x, y); if (v === -1) continue; const X = x * T, Y = y * T;
@@ -124,6 +125,7 @@ function obj(kind, biome, k) {
   const key = kind + '|' + biome + '|' + k; let c = OBJ.get(key); if (c) return c; const P = BIO[biome] || BIO.meadow, mk = (w, h) => { const c = mkCanvas(w, h); return [c, (x, y, a, b, col) => { c.g.fillStyle = col; c.g.fillRect(x, y, a, b); }]; }; let px;
   const D = (x, y, r, col) => { c.g.fillStyle = col; disc(c.g, x, y, r); }, L = P.leaf;
   if (kind === 'trunk') { [c, px] = mk(26, 14); const X = 13; px(X - 7, 10, 15, 3, 'rgba(16,8,32,.28)'); if (biome === 'grave' || THN[biome] && NOTRUNK.has(TH[THN[biome]].a)) return OBJ.set(key, c), c; px(X - 3, 0, 6, 12, '#1a1226'); px(X - 4, 9, 8, 3, '#1a1226'); px(X - 2, 0, 4, 12, P.trunk); px(X - 3, 10, 6, 1, P.trunk); px(X - 2, 0, 1, 11, 'rgba(255,220,180,.25)'); }
+  else if (kind === 'crown' && k > 2) c = essenceOf(biome, k);
   else if (kind === 'crown' && THN[biome]) c = crownOf(biome, k);
   else if (kind === 'crown') {
     [c, px] = mk(30, 34); const X = 15;
@@ -145,7 +147,7 @@ function drawObj(g, v, x, y, biome, t) {
   let X = x * T, Y = y * T; const s = SHK.get(TK(x, y)); let ox = 0; if (s) ox = Math.sin(s.t * 55) * Math.exp(-s.t * 9) * 4 * s.s; const wa = EL.wind;
   if (v === TALL) { const w = Math.sin(t * (1.6 + wa.s * 3) - (x * Math.cos(wa.a) + y * Math.sin(wa.a)) * .7) * (.8 + wa.s * 1.6) + Math.cos(wa.a) * wa.s * 1.5 + ox * .9; g.drawImage(obj('grass', biome, clamp(Math.round(w), -3, 3) + 3 + ((x * 7 + y) & 1) * 7), X - 2, Y); return; }
   if (v === SOLID) {
-    const k = (h2(x, y, 77) * 3) | 0, jx = ((h2(x, y, 78) - .5) * 5) | 0, sw = Math.round((Math.sin(t * (1 + wa.s * 2.4) + x * 1.7 + y) * (.35 + wa.s) + ox) * 2) / 2; g.drawImage(obj('trunk', biome, 0), X - 5 + jx, Y + 3); g.drawImage(obj('crown', biome, k), X - 7 + jx + sw, Y - 21 + (biome === 'grave' ? 3 : 0)); return;
+    const k = essence(x, y, biome), cr = obj('crown', biome, k), jx = ((h2(x, y, 78) - .5) * 5) | 0, sw = Math.round((Math.sin(t * (1 + wa.s * 2.4) + x * 1.7 + y) * (.35 + wa.s) + ox) * 2) / 2; g.drawImage(obj('trunk', biome, 0), X - 5 + jx, Y + 3); g.drawImage(cr, X + 8 - cr.width / 2 + jx + sw, Y + 13 - cr.height + (k > 2 ? 3 : biome === 'grave' ? 3 : 0)); return;
   }
   g.drawImage(obj(OBJK[v], biome, v === BURN ? 1 : 0), Math.round((X - 2 + ox) * 2) / 2, Y - 7);
 }

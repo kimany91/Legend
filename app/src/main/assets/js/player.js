@@ -73,7 +73,7 @@ class Player {
     else if (G.S.sword && this.swCd <= 0 && !(this.poly > 0)) {
       const t = this.target(21) || BES.boule(this);
       if (t) this.swing(angTo(this, t)); else if (this.buf > 0) { this.buf = 0; this.swing(this.face); }
-      else if (this.moving) { const cx = Math.floor((this.x + Math.cos(this.face) * 12) / T), cy = Math.floor((this.y + Math.sin(this.face) * 12) / T), v = G.tile(cx, cy); if (v === BUSH || v === POT || v === CRATE) this.swing(Math.atan2(cy * T + 8 - this.y, cx * T + 8 - this.x)); }
+      else if (this.moving) { const cx = Math.floor((this.x + Math.cos(this.face) * 12) / T), cy = Math.floor((this.y + Math.sin(this.face) * 12) / T), v = G.tile(cx, cy); if (v === BUSH || v === POT || v === CRATE || v === THING && LIEU.tape(cx, cy)) this.swing(Math.atan2(cy * T + 8 - this.y, cx * T + 8 - this.x)); }
     }
   }
   // Le corps a du poids : il plonge en avant au départ, se couche dans les virages, part en arrière au freinage, puis se balance avant de se redresser
@@ -139,6 +139,7 @@ class Player {
       if (el === 'fire' && (v === TALL || v === BURN || v === BUSH)) { EL.ignite(a, b); if (v !== BUSH) continue; } if (el === 'ice' && v === WATER) EL.area('ice', x, y, 4); if (el === 'elec' && (v === WATER || v === METAL) && s && !s.zp) { s.zp = 1; EL.shock(a, b, atk(), true); }
       if (v === BARREL && s) { G.put(a, b, FLOOR); shoot(x, y, s.a, 260, 'barrel', 0, { friend: true, d: 9, kick: true }); FX.star(x, y, 20, '#ffd24a'); FX.freeze(.06); AU.play('heavy'); n++; continue; }
       if (v === SOLID && s && G.room.inf && woodyAt(a, b)) { shakeTile(a, b, s.a, 1); FX.burst(x, y - 12, 4, BIO[BK[G.world.bio(a, b)]].leaf.slice(1), { sp: 40, d: .9 }); if (!s.tk) { s.tk = 1; AU.play('chop'); } if (s.spin) { const k = TK(a, b), c = (G.chop.get(k) || 0) + 1; G.chop.set(k, c); if (c > 1) snapTree(a, b, s.a); } }
+      if (v === THING && s) { const q = LIEU.at(a, b); if (q) LIEU.frappe(q, s.a); }
       if ((v === METAL || v === ROCK2) && s && !s.tk) { s.tk = 1; shakeTile(a, b, s.a, .5); FX.sparks(x, y - 4, s.a + Math.PI, 6); AU.play('clang'); }
       if (v === BUSH || v === TALL || v === POT || v === CRATE) { breakTile(a, b, true); if (v !== TALL) n++; }
     }

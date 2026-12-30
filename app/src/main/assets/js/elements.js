@@ -45,7 +45,7 @@ const EL = {
   thaw(k) { const i = this.ice.get(k), x = tkx(k), y = tky(k); if (i) { this.ice.delete(k); G.put(x, y, i.v); } else if (G.tile(x, y) === ICE) G.put(x, y, WATER); },
   // Effet d'un élément sur une zone, en pixels
   area(el, X, Y, r, o = {}) {
-    INC.el(el, X, Y, o); PUZ.el(el, X, Y, r, o); PAY.el(el, X, Y, r); MAT.el(el, X, Y, r, o);
+    INC.el(el, X, Y, o); PUZ.el(el, X, Y, r, o); PAY.el(el, X, Y, r); MAT.el(el, X, Y, r, o); LIEU.el(el, X, Y, r);
     let hot = 0, any = false; const x0 = Math.floor((X - r) / T), x1 = Math.floor((X + r) / T), y0 = Math.floor((Y - r) / T), y1 = Math.floor((Y + r) / T);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const cx = x * T + 8, cy = y * T + 8; if (Math.hypot(cx - X, cy - Y) > r + 5) continue; const v = G.tile(x, y), k = TK(x, y), f = this.fire.get(k); if (v === -1) continue;

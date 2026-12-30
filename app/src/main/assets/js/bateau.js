@@ -4,12 +4,12 @@ Object.assign(SRC, { boat: ['F', '......j.........', '......jRR.......', '......
 const BAT = {
   // Ce que l'eau d'une région cache : un ponton et des trésors à la dérive. Calculé une seule fois, toujours pareil
   eaux(r) {
-    if (r.eaux) return r.eaux; const E = r.eaux = { quai: null, ep: [] }, t = r.base || r.t, N = RG * RG, seen = new Uint8Array(N), big = new Uint8Array(N), q = []; for (let i = 0; i < N; i++) if (t[i] === WATER && !seen[i]) { q.length = 0; q.push(i); seen[i] = 1; for (let a = 0; a < q.length; a++) { const k = q[a], x = k % RG; for (const n of [x > 0 ? k - 1 : -1, x < RG - 1 ? k + 1 : -1, k - RG, k + RG]) if (n >= 0 && n < N && !seen[n] && t[n] === WATER) { seen[n] = 1; q.push(n); } } if (q.length >= 60) for (const k of q) big[k] = 1; }
+    if (r.eaux) return r.eaux; const E = r.eaux = { quai: null, ep: [] }, t = r.base || r.t, N = RG * RG, seen = new Uint8Array(N), big = new Uint8Array(N), q = []; for (let i = 0; i < N; i++) if (t[i] === WATER && !seen[i]) { q.length = 0; q.push(i); seen[i] = 1; for (let a = 0; a < q.length; a++) { const k = q[a], x = k % RG; for (const n of [x > 0 ? k - 1 : -1, x < RG - 1 ? k + 1 : -1, k - RG, k + RG]) if (n >= 0 && n < N && !seen[n] && t[n] === WATER) { seen[n] = 1; q.push(n); } } if (q.length >= 40) for (const k of q) big[k] = 1; }
     const X0 = r.rx * RG, Y0 = r.ry * RG, sd = G.world.sd, W = (x, y) => x >= 0 && y >= 0 && x < RG && y < RG && big[y * RG + x]; let bv = 1e9, ev = []; const near = h2(r.rx, r.ry, sd + 91) < (Math.max(Math.abs(r.rx), Math.abs(r.ry)) < 2 ? 1 : .55);
     for (let y = 4; y < RG - 4; y++) for (let x = 4; x < RG - 4; x++) {
       if (W(x, y)) { let ok = true; for (let b = -1; b <= 1 && ok; b++) for (let a = -1; a <= 1; a++) if (!W(x + a, y + b)) { ok = false; break; } if (ok && !this.zone(r, X0 + x, Y0 + y)) ev.push([h2(X0 + x, Y0 + y, sd + 93), x, y]); continue; }
-      if (!near || !(t[y * RG + x] === FLOOR || t[y * RG + x] === TALL || t[y * RG + x] === FLOWER || t[y * RG + x] === PATH) || r.pois.some(p => Math.abs(p.x - X0 - x) + Math.abs(p.y - Y0 - y) < (p.type === 'village' ? 22 : p.type === 'puz' ? p.r + p.hw + 3 : 6))) continue;
-      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (W(x + a, y + b) && W(x + a * 2, y + b * 2) && W(x + a * 3, y + b * 3) && W(x + a * 4, y + b * 4) && W(x + a * 3 + b, y + b * 3 + a) && W(x + a * 3 - b, y + b * 3 - a)) { const v = h2(X0 + x, Y0 + y, sd + 92) + (r.rx || r.ry ? 0 : Math.hypot(x - 24, y - 24) / 20) + (b ? .15 : 0); if (v < bv) { bv = v; E.quai = { x: X0 + x, y: Y0 + y, a, b }; } }
+      if (!near || !(t[y * RG + x] === FLOOR || t[y * RG + x] === TALL || t[y * RG + x] === FLOWER || t[y * RG + x] === BUSH || t[y * RG + x] === PATH) || r.pois.some(p => Math.abs(p.x - X0 - x) + Math.abs(p.y - Y0 - y) < (p.type === 'village' ? 22 : p.type === 'puz' ? p.r + p.hw + 1 : 5))) continue;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (W(x + a, y + b) && W(x + a * 2, y + b * 2) && W(x + a * 3, y + b * 3)) { const v = (W(x + a * 4, y + b * 4) && W(x + a * 3 + b, y + b * 3 + a) && W(x + a * 3 - b, y + b * 3 - a) ? 0 : 9) + h2(X0 + x, Y0 + y, sd + 92) + (r.rx || r.ry ? 0 : Math.hypot(x - 24, y - 24) / 20) + (b ? .15 : 0); if (v < bv) { bv = v; E.quai = { x: X0 + x, y: Y0 + y, a, b }; } }
     }
     ev.sort((p, q) => p[0] - q[0]); const n = ev.length > 200 ? 3 : ev.length > 60 ? 2 : ev.length > 20 ? 1 : 0; for (const [v, x, y] of ev) { if (E.ep.length >= n) break; if (E.ep.some(o => Math.hypot(o.cx - x, o.cy - y) < 9)) continue; const u = h2(X0 + x, Y0 + y, sd + 94); E.ep.push({ cx: x, cy: y, x: (X0 + x) * T + 8, y: (Y0 + y) * T + 8, k: u < .6 ? 'caisse' : u < .85 ? 'bouteille' : 'coffre', id: `ep:${r.rx},${r.ry}:${E.ep.length}` }); } return E;
   },
@@ -17,7 +17,7 @@ const BAT = {
   zone(r, x, y) { return r.pois.some(p => p.type === 'puz' && Math.abs(p.x - x) <= p.hw + 1 && Math.abs(p.y - y) <= p.r + 1); },
   reg: (x, y) => G.world.region(Math.floor(x / RG), Math.floor(y / RG)),
   // Une région vient de naître ou de se reformer : on y pose le ponton
-  pose(r) { const q = this.eaux(r).quai; if (q) for (const k of [1, 2]) r.t[(q.y + q.b * k - r.ry * RG) * RG + q.x + q.a * k - r.rx * RG] = BRIDGE; },
+  pose(r) { const q = this.eaux(r).quai, i = q ? (q.y - r.ry * RG) * RG + q.x - r.rx * RG : 0; if (q && r.t[i] === BUSH) r.t[i] = FLOOR; if (q) for (const k of [1, 2]) r.t[(q.y + q.b * k - r.ry * RG) * RG + q.x + q.a * k - r.rx * RG] = BRIDGE; },
   a: () => !!(G.S && G.S.items.boat),
   peut(x, y) { return G.room.inf && this.a() && G.tile(x, y) === WATER && !this.zone(this.reg(x, y), x, y); },
   // Une flaque ne mérite pas une barque
